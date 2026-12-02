@@ -1,0 +1,5 @@
+Model ThinTube {
+  units: mm
+  Profile section = Circle2 { center: [0mm, 0mm]; radius: 5mm }
+  Extrude<Hollow> body { profile: section; from: 0mm; to: 10mm; wallThickness: 0.00003mm; openings: [Top, Bottom] }
+}

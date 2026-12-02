@@ -5,11 +5,11 @@
 //! by a slide, a turn or a screw (`build::carried`'s `geom::Carry::{Line, Screw}`,
 //! `build::screwed`, `build::revolve`), each at a constant radius from its axis; none carries a
 //! section outward as it screws, and `build::lofted`/`build::sheets` take caller-made nets, which
-//! would be geometry computed outside the kernel. Nor would the cut follow: the kernel's sweep cut
-//! from a blank (`swept::closed::cut_from`) under a turn seen from another turn reads only a convex
-//! solid of revolution (K2) or a tool all planes and lines (`swept::general`), and refuses a
-//! thread's curved flanks (`Unbuilt::Curved`), as it does the constant-radius worm's in
-//! `worm-wheel-hobbed-by-its-worm` and `helicon-face-gear-hobbed-by-its-worm`.
+//! would be geometry computed outside the kernel. Nor would the cut follow: a tapered thread is no
+//! screw's, so turned about its axis it is not slid along it, and the kernel's rack's road
+//! (`swept::generated`, which builds the worm wheel) does not take it; its other roads under a turn
+//! seen from another turn read only a convex solid of revolution (K2) or a tool all planes and
+//! lines (`swept::general`), and refuse a thread's curved flanks (`Unbuilt::Curved`).
 use cad_kernel::topo::Brep;
 
 pub fn build() -> Result<Brep, String> {

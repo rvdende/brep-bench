@@ -6,12 +6,13 @@
 //! The riding frame is the kernel's own frame carried along a curve (`trajectory::Along`, the
 //! rotation-minimising one: along a curve in the plane z = 0 it keeps z up and its x axis the
 //! tangent, which at the curve's start is the world's x). The motion keeps the plane z = 0, so
-//! `swept::closed::cut_from` takes the planar road (`swept::planar_solid`) and cuts the key's
+//! `swept::sweep` takes the planar road (`swept::planar_solid`) and cuts the key's
 //! sweep from the block.
 use crate::sketch::block;
+use cad_kernel::boolean::{combined, Op};
 use cad_kernel::geom::{tolerance, V};
 use cad_kernel::nurbs::BSpline;
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::swept::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Along, Trajectory};
 use std::sync::Arc;
@@ -26,6 +27,8 @@ pub fn build() -> Result<Brep, String> {
     let curve = BSpline::new(3, vec![0., 0., 0., 0., 1., 1., 1., 1.], CONTROL.to_vec())?;
     let path = Trajectory::General(Arc::new(Along::new(curve)?));
     let size = stock.size().max(key.size());
-    cut_from(&stock, &key, &path, [0., 1.], key.size(), tolerance(size))
-        .map_err(|why| format!("the key's sweep not built: {why:?}"))
+    let tol = tolerance(size);
+    let swept = sweep(&key, &path, [0., 1.], tol)
+        .map_err(|why| format!("the key's sweep not built: {why:?}"))?;
+    Ok(combined(&stock, &swept, Op::Cut, tol)?)
 }

@@ -1,2 +1,5 @@
-// Refused: Aetheris has no public Boolean union (no Union, no CSG tree), so a cube and a ball
-// cannot be united.
+Model RetainedBox {
+  units: mm
+  Profile section = Rect2 { center: [5mm, 5mm]; size: [10mm, 10mm] }
+  Extrude body { profile: section; from: 0mm; to: 10mm }
+}

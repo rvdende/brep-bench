@@ -2,13 +2,14 @@
 //! −8 ≤ y ≤ 8, −1 ≤ z ≤ 1 carried so that, turned by θ about z (right-handed), it has risen
 //! 6s + 0.3s², s = θ/360°, θ from −90° to 1260°: a lead growing from about 6 to about 8.
 //!
-//! A screw whose lead grows is no constant twist, so `swept::closed::cut_from` takes the contact's
+//! A screw whose lead grows is no constant twist, so `swept::sweep` takes the contact's
 //! road under any motion (`swept::general`): each face's contact a chord where its normal is square
 //! to the motion's velocity, walls between them, trimmed by membership and cut from the rod.
 use crate::sketch::block;
+use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{disc, prism};
 use cad_kernel::geom::tolerance;
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::swept::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Pace, Screw, Trajectory};
 use cad_kernel::util::interval::{Error as IntervalError, Interval};
@@ -74,6 +75,8 @@ pub fn build() -> Result<Brep, String> {
     // no constant twist and no path of slides and turns: the kernel's road for any other rigid
     // motion (K2)
     let size = rod.size().max(bar.size());
-    cut_from(&rod, &bar, &path, ROLL, bar.size(), tolerance(size))
-        .map_err(|why| format!("the bar's sweep not built: {why:?}"))
+    let tol = tolerance(size);
+    let swept = sweep(&bar, &path, ROLL, tol)
+        .map_err(|why| format!("the bar's sweep not built: {why:?}"))?;
+    Ok(combined(&rod, &swept, Op::Cut, tol)?)
 }

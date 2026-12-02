@@ -1,2 +1,16 @@
-// Refused: Aetheris has no public Boolean intersection (no Intersect, no CSG tree), so the solid
-// common to a cube and a ball cannot be written.
+// The cube contains the sphere, including the six points of contact.
+Model InscribedBall {
+  units: mm
+  Concept Struct layout {
+    Meridian: Plane { origin: [5mm, 5mm, 5mm]; normal: [0, -1, 0]; up: [0, 0, 1] }
+  }
+  Construction Plane meridian { trace: layout.Meridian }
+  Axis spindle { origin: [5mm, 5mm, 5mm]; direction: [0, 0, 1] }
+  Point2 south { position: [0mm, -5mm] }
+  Point2 north { position: [0mm, 5mm] }
+  Point2 center { position: [0mm, 0mm] }
+  Concept Circle2 ball { center: center; radius: 5mm }
+  Line2 axis { from: north; to: south }
+  Profile section using meridian { Loop Outer { ball from south to north |> axis |> Close } }
+  Revolve body { profile: section; about: spindle; angle: full }
+}

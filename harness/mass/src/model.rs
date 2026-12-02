@@ -118,7 +118,19 @@ impl Model {
         Ok(One(self.args(r)?))
     }
 
+    /// The file's units of length and plane angle: those its solids' representation context
+    /// assigns, where the solids name one context, or one whose units agree; else, as before, the
+    /// last of each the file defines. A file may define other units for its other
+    /// representations (an inch for its annotation, a metre for its validation properties, the
+    /// millimetre an inch is converted through), and the solids' points are in their context's.
     fn units(&mut self) -> R<()> {
+        if let Some((length, angle)) = self.solid_units()? {
+            self.length = length;
+            if let Some(angle) = angle {
+                self.angle = angle;
+            }
+            return Ok(());
+        }
         for k in 0..self.entities.list.len() {
             let e = &self.entities.list[k];
             let id = e.id;
@@ -134,6 +146,51 @@ impl Model {
             }
         }
         Ok(())
+    }
+
+    /// The units of length and of plane angle (the latter where it assigns one) of the context of
+    /// every representation that lists one of the file's solids among its items, where they are
+    /// one; none where no context says, or two say otherwise.
+    fn solid_units(&self) -> R<Option<(f64, Option<f64>)>> {
+        const SOLIDS: [&str; 3] = ["MANIFOLD_SOLID_BREP", "BREP_WITH_VOIDS", "FACETED_BREP"];
+        let solids: Vec<u64> = (self.entities.list.iter())
+            .filter(|e| e.names.iter().any(|n| SOLIDS.contains(&n.as_str())))
+            .map(|e| e.id)
+            .collect();
+        let mut found: Option<(f64, Option<f64>)> = None;
+        for e in &self.entities.list {
+            if !e.names.iter().any(|n| n.ends_with("REPRESENTATION")) {
+                continue;
+            }
+            let a = self.args_of(e.id)?;
+            let Some((_, v)) = a.iter().find(|(n, v)| n.ends_with("REPRESENTATION") && v.len().ok() == Some(3))
+            else {
+                continue;
+            };
+            let Ok(items) = v.at(1)?.items() else { continue };
+            if !items.iter().any(|i| matches!(i, Val::Ref(r) if solids.contains(r))) {
+                continue;
+            }
+            let ctx = self.args(v.at(2)?)?;
+            let Some(units) = part(&ctx, "GLOBAL_UNIT_ASSIGNED_CONTEXT") else { return Ok(None) };
+            let (mut length, mut angle) = (None, None);
+            for u in units.at(0)?.items()? {
+                let Val::Ref(id) = u else { continue };
+                let Some(ue) = self.entities.get(*id) else { continue };
+                if ue.names.iter().any(|n| n == "LENGTH_UNIT") {
+                    length = Some(self.unit(u, true)?);
+                }
+                if ue.names.iter().any(|n| n == "PLANE_ANGLE_UNIT") {
+                    angle = Some(self.unit(u, false)?);
+                }
+            }
+            let Some(length) = length else { return Ok(None) };
+            match found {
+                Some(f) if f != (length, angle) => return Ok(None),
+                _ => found = Some((length, angle)),
+            }
+        }
+        Ok(found)
     }
 
     fn unit(&self, r: &Val, length: bool) -> R<f64> {

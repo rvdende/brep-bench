@@ -3,13 +3,13 @@
 //! upright axis runs from (0, 0) along x to (20, 0), a quarter turn about the vertical line through
 //! (20, 10) to (30, 10), carried rigidly, and along +y to (30, 30).
 //!
-//! Refused by the kernel, after about five minutes: the solid its arrangement selected disagrees
-//! with the sweep's definition at a witness point inside the bend, at the height of the mill's
-//! flat bottom (`Unbuilt::Wrong`), and it never returns a solid built wrong.
+//! The mill's closed swept solid along the whole path (`swept::sweep`: the closed class's one
+//! arrangement of every piece's candidates), cut from the block by the ordinary Boolean.
 use crate::sketch::block;
+use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{revolve, Profile, ProfileEdge};
 use cad_kernel::geom::{tolerance, Frame, V};
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::swept::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Piece, Pose, Screw, Trajectory};
 use std::f64::consts::{FRAC_PI_2, TAU};
@@ -26,9 +26,6 @@ const FIRST: f64 = 20.;
 const ARC_CENTRE: V = [20., 10., 0.];
 const ARC_RADIUS: f64 = 10.;
 const LAST: f64 = 20.;
-/// How closely the mill is meshed for the sweep's membership reads: a two-hundred-and-fiftieth of
-/// its corner's radius.
-const BAR: f64 = 0.002;
 
 /// The mill about the vertical line through the origin: its meridian in the half-plane y = 0
 /// beyond the axis — out along its flat bottom, round its corner, up its side, back across its top
@@ -77,10 +74,12 @@ pub fn build() -> Result<Brep, String> {
     // the kernel's path of pieces, checked to meet itself at each join
     let size = stock.size().max(tool.size());
     let path = Trajectory::pieces(pieces, tolerance(size), size)?;
-    // the kernel's closed swept solid cut from the block on one arrangement, its pieces' sweeps
-    // united: under each slide square to the mill's axis its round's top and bottom rings and its
-    // meridians square to the slide, under the turn about an axis along its own its meridians in
-    // the plane through both axes
-    cut_from(&stock, &tool, &path, [0., end], BAR, tolerance(size))
-        .map_err(|why| format!("the mill's sweep not built: {why:?}"))
+    // the kernel's closed swept solid alone, its pieces' sweeps united on one arrangement — under
+    // each slide square to the mill's axis its round's top and bottom rings and its meridians
+    // square to the slide, under the turn about an axis along its own its meridians in the plane
+    // through both axes — then cut from the block by the Boolean
+    let tol = tolerance(size);
+    let swept = sweep(&tool, &path, [0., end], tol)
+        .map_err(|why| format!("the mill's sweep not built: {why:?}"))?;
+    Ok(combined(&stock, &swept, Op::Cut, tol)?)
 }

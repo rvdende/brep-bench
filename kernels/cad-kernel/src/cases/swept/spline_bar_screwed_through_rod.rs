@@ -4,17 +4,18 @@
 //! from y = −8 to 8; screwed about z — right-handed, rising 6 a turn — from a turn of −90° to
 //! 1350°.
 //!
-//! The kernel's closed sweep (`swept::closed::cut_from`) takes the bar whole: under a screw its
-//! closed class takes planes, balls, and cylinders and cones about axes along the screw's, and
-//! refuses the spline's surface of extrusion (`Unbuilt::Curved`); since 0.12.0 such a tool goes
-//! the contact's road — the contact of its free-form side, a face closed across its own seam, cut
-//! where its burial in the tool changes, and its end rims' fans carried over the roll as sheets,
-//! given their meetings and the end poses, trimmed by membership in the sweep, and the result cut
-//! from the rod.
+//! The kernel's closed sweep (`swept::sweep`, then the ordinary Boolean) takes the bar whole: under
+//! a screw its closed class takes planes, balls, and cylinders and cones about axes along the
+//! screw's, and refuses the spline's surface of extrusion (`Unbuilt::Curved`); since 0.12.0 such a
+//! tool goes the contact's road — the contact of its free-form side, a face closed across its own
+//! seam, cut where its burial in the tool changes, and its end rims' fans carried over the roll as
+//! sheets, given their meetings and the end poses, trimmed by membership in the sweep, and the
+//! result cut from the rod.
+use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{disc, prism, Profile, ProfileEdge};
 use cad_kernel::geom::tolerance;
 use cad_kernel::nurbs::BSpline;
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::swept::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::sync::Arc;
@@ -28,8 +29,6 @@ const DEGREE: usize = 3;
 const HALF_LENGTH: f64 = 8.;
 const LEAD: f64 = 6.;
 const ROLL: [f64; 2] = [-90f64.to_radians(), 1350f64.to_radians()];
-/// How closely the bar is meshed for the sweep's membership reads.
-const BAR: f64 = 0.01;
 
 pub fn build() -> Result<Brep, String> {
     let up = [0., 0., 1.];
@@ -50,6 +49,8 @@ pub fn build() -> Result<Brep, String> {
         origin: [0., 0., 0.], axis: up, ratio: 1., advance: LEAD,
     });
     let size = rod.size().max(bar.size());
-    cut_from(&rod, &bar, &path, ROLL, BAR, tolerance(size))
-        .map_err(|why| format!("the bar's sweep not built: {why:?}"))
+    let tol = tolerance(size);
+    let swept = sweep(&bar, &path, ROLL, tol)
+        .map_err(|why| format!("the bar's sweep not built: {why:?}"))?;
+    Ok(combined(&rod, &swept, Op::Cut, tol)?)
 }

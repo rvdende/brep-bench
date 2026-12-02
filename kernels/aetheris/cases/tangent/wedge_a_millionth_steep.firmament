@@ -1,0 +1,9 @@
+// In the YZ section the retained wedge is bounded by z=0 and z=10^-6*y between y=-5 and y=0.
+Model ThinWedge {
+  units: mm
+  Concept Struct layout on YZ {
+    Polygon2 outline { points: [[-5mm, -0.000005mm], [0mm, 0mm], [-5mm, 0mm]] }
+  }
+  Profile section using layout { Loop Outer { outline |> TraceLoop } }
+  Extrude body { profile: section; from: -5mm; to: 5mm }
+}

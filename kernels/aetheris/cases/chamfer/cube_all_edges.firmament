@@ -1,8 +1,7 @@
-// A Box stands centred on the z axis, not from the origin; every edge of it chamfered at once.
-Model CubeAllEdges {
+Model CubeFlat {
   units: mm
-  Box cube { size: [10mm, 10mm, 10mm] }
-  Modify cube {
-    EdgeFinish<Chamfer> breaks { target: AllEdges; distance: 2mm }
+  Box Body { size: [10mm, 10mm, 10mm] }
+  Modify Body {
+    EdgeFinish<Chamfer> Bevels { target: AllEdges; distance: 2mm; corner: Flat }
   }
 }

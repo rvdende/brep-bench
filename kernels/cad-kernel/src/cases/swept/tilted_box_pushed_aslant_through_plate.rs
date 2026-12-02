@@ -3,9 +3,10 @@
 //! e₁ = (2, 1, 2)/3, e₂ = (−2, 2, 1)/3, e₃ = (1, 2, −2)/3 — slid without
 //! turning along (4, 2, 18), wholly through it.
 use crate::sketch::{block, polygon};
+use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::prism;
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::swept::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use cad_kernel::util::space::{add, norm, scale, unit};
@@ -30,9 +31,11 @@ pub fn build() -> Result<Brep, String> {
     let path = Trajectory::Twist(Screw {
         origin: CENTRE, axis: unit(PUSH), ratio: 0., advance: norm(PUSH),
     });
-    // the kernel's swept solid cut from the plate on one arrangement (a box's flat faces mesh
-    // exactly, at any bar)
+    // the kernel's swept solid alone (`swept::sweep`), then cut from the plate by the Boolean (a
+    // box's flat faces mesh exactly, at any bar)
     let size = plate.size().max(tool.size());
-    cut_from(&plate, &tool, &path, [0., TAU], tool.size(), tolerance(size))
-        .map_err(|why| format!("the box's sweep not built: {why:?}"))
+    let tol = tolerance(size);
+    let swept = sweep(&tool, &path, [0., TAU], tol)
+        .map_err(|why| format!("the box's sweep not built: {why:?}"))?;
+    Ok(combined(&plate, &swept, Op::Cut, tol)?)
 }

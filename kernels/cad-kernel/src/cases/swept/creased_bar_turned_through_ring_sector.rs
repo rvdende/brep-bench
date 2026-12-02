@@ -3,12 +3,13 @@
 //! a u + b v, u = (1, 0, 0), v = (0, cos 20°, −sin 20°), carried 4 each way along its normal
 //! n = (0, sin 20°, cos 20°), its four sides drafted 2° inward both ways from that plane.
 //!
-//! Built by the kernel's closed sweep cut from the sector (`swept::closed::cut_from`), whose
+//! Built by the kernel's closed sweep (`swept::sweep`) cut from the sector by the Boolean, whose
 //! arrangement meets the bar's edges with its turned candidates, surfaces of revolution.
 use crate::sketch::polygon;
+use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{drafted, revolve};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::swept::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use cad_kernel::util::space::{add, scale};
@@ -44,10 +45,12 @@ pub fn build() -> Result<Brep, String> {
     let bar = drafted(&section, -REACH, REACH, DRAFT.to_radians())?;
     // the turn about z: a screw that does not advance, a radian a radian of the roll
     let path = Trajectory::Twist(Screw { origin: [0.; 3], axis: UP, ratio: 1., advance: 0. });
-    // the kernel's closed swept solid cut from the sector on one arrangement (a polyhedron's flat
-    // faces mesh exactly, at any bar)
+    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the sector by the
+    // Boolean (a polyhedron's flat faces mesh exactly, at any bar)
     let size = blank.size().max(bar.size());
     let turn = TURN.to_radians();
-    cut_from(&blank, &bar, &path, [-turn, turn], size, tolerance(size))
-        .map_err(|why| format!("the bar's sweep not built: {why:?}"))
+    let tol = tolerance(size);
+    let swept = sweep(&bar, &path, [-turn, turn], tol)
+        .map_err(|why| format!("the bar's sweep not built: {why:?}"))?;
+    Ok(combined(&blank, &swept, Op::Cut, tol)?)
 }

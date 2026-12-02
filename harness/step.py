@@ -198,6 +198,18 @@ def makeup(schema, entities):
 
     solids = all_of(SOLIDS)
     faces = all_of(FACES)
+    shells = {r for s in solids for r in entities[s].refs
+              if entities.get(r) and entities[r].name in SHELLS}
+    # where the file has solids, the faces are their shells': what it holds beside them (a
+    # construction surface's open shell, a surface model) is no part of the solid
+    of_solids = set()
+    for sh in shells:
+        shell = entities[sh]
+        if shell.name == "ORIENTED_CLOSED_SHELL" and shell.refs and shell.refs[0] in entities:
+            shell = entities[shell.refs[0]]
+        of_solids.update(shell.refs)
+    if of_solids:
+        faces = [f for f in faces if f in of_solids]
     surfaces, curves = {}, {}
     loops, edges, vertices = set(), set(), set()
     # each edge's uses by the faces' loops: two, in a closed shell
@@ -245,8 +257,6 @@ def makeup(schema, entities):
                 break
             curve = entities.get(curve.refs[0])
         tally(curves, kind(curve, CURVES) if curve else "none")
-    shells = {r for s in solids for r in entities[s].refs
-              if entities.get(r) and entities[r].name in SHELLS}
     tessellated = all_of(TESSELLATED)
     if any(name in entities[s].names for s in solids for name in ("FACETED_BREP",)):
         form = "faceted"

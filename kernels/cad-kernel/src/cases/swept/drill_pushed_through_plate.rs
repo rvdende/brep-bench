@@ -2,9 +2,10 @@
 //! vertical line through (10, 0) — a cylinder of radius 2 up to z = 14, ended below by a cone of
 //! 118° whose point is (10, 0, 6) — slid without turning straight down along its axis by 20.
 use crate::sketch::{block, polygon};
+use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::revolve;
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::swept::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::TAU;
@@ -17,8 +18,6 @@ const TOP: f64 = 14.;
 /// Each side of the point's cone from its axis, in degrees.
 const HALF_ANGLE: f64 = 59.;
 const PUSH: f64 = 20.;
-/// How closely the drill is meshed for the sweep's membership reads: a thousandth of its radius.
-const BAR: f64 = 0.002;
 
 pub fn build() -> Result<Brep, String> {
     let plate = block(PLATE_LO, PLATE_HI)?;
@@ -33,9 +32,12 @@ pub fn build() -> Result<Brep, String> {
     // of τ
     let down = [0., 0., -1.];
     let path = Trajectory::Twist(Screw { origin: POINT, axis: down, ratio: 0., advance: PUSH });
-    // the kernel's closed swept solid cut from the plate on one arrangement: the side, a cylinder
-    // along the slide, swept along itself, and the cone's face at both end poses
+    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the plate by the
+    // Boolean: the side, a cylinder along the slide, swept along itself, and the cone's face at
+    // both end poses
     let size = plate.size().max(drill.size());
-    cut_from(&plate, &drill, &path, [0., TAU], BAR, tolerance(size))
-        .map_err(|why| format!("the drill's sweep not built: {why:?}"))
+    let tol = tolerance(size);
+    let swept = sweep(&drill, &path, [0., TAU], tol)
+        .map_err(|why| format!("the drill's sweep not built: {why:?}"))?;
+    Ok(combined(&plate, &swept, Op::Cut, tol)?)
 }

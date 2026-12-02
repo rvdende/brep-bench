@@ -3,9 +3,10 @@
 //! cube 2.5 ≤ p·u ≤ 3.5, −0.5 ≤ p·v ≤ 0.5, 2 ≤ p·w ≤ 3 passes through as it is screwed about w,
 //! rising 4 a turn, for two turns: a sealed helical cavity.
 use crate::sketch::block;
+use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{disc, prism};
 use cad_kernel::geom::{tolerance, Frame, V};
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::swept::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::TAU;
@@ -29,6 +30,8 @@ pub fn build() -> Result<Brep, String> {
     // the screw about w: a radian a radian of the roll, rising `RISE` a turn
     let path = Trajectory::Twist(Screw { origin: [0.; 3], axis: W, ratio: 1., advance: RISE });
     let size = rod.size();
-    cut_from(&rod, &tool, &path, [0., TURNS * TAU], size, tolerance(size))
-        .map_err(|why| format!("the box's sweep not built: {why:?}"))
+    let tol = tolerance(size);
+    let swept = sweep(&tool, &path, [0., TURNS * TAU], tol)
+        .map_err(|why| format!("the box's sweep not built: {why:?}"))?;
+    Ok(combined(&rod, &swept, Op::Cut, tol)?)
 }

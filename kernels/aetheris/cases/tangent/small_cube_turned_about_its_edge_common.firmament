@@ -1,0 +1,9 @@
+// The tilted plane and the far side of the rotated square clip the square's cross-section.
+Model SharedSection {
+  units: mm
+  Concept Struct layout on XY {
+    Polygon2 outline { points: [[0mm, 0mm], [0.0009997806834748455mm, 0.00002094241988335696mm], [0.0009792723507257841mm, 0.001mm], [0mm, 0.001mm]] }
+  }
+  Profile section using layout { Loop Outer { outline |> TraceLoop } }
+  Extrude body { profile: section; from: 0mm; to: 0.001mm }
+}

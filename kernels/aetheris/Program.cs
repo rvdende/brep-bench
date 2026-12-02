@@ -39,6 +39,9 @@ using Aetheris.Kernel.Core.Geometry;
 using Aetheris.Kernel.Core.Step242;
 using Aetheris.Kernel.Core.Topology;
 using Aetheris.Kernel.Firmament;
+using Aetheris.Kernel.Firmament.Assembly;
+using Aetheris.Kernel.Firmament.FirmamentV2;
+using Aetheris.SheetMetal;
 
 static class Runner
 {
@@ -116,23 +119,18 @@ static class Runner
     {
         var source = File.ReadAllText(path);
         if (Code(source).Length == 0) throw new Refused(Refusal(source));
-        var built = FirmamentBuildAndExport.CompileForMeasurement(source, Path.GetDirectoryName(path));
-        if (!built.IsSuccess)
-        {
-            var errors = built.Diagnostics.Where(d => d.Severity == Aetheris.Kernel.Core.Diagnostics.KernelDiagnosticSeverity.Error).ToArray();
-            var words = string.Join("; ", (errors.Length > 0 ? errors : built.Diagnostics).Select(d => d.Message));
-            if ((errors.Length > 0 ? errors : built.Diagnostics).Any(d => AuthoringFault.IsMatch(d.Message.Split(':')[0])))
-                throw new Fault(words);
-            throw new Refused(words);
-        }
+        var assembly = FirmamentLanguageAnalysisService.HasAssemblyRoot(source, path);
+        if (assembly && step is null)
+            throw new Refused("Assembly output requires STEP to preserve AP242 product structure.");
+        var stepText = assembly ? CompileAssemblyStep(path) : CompileStep(source, path);
         // a STEP asked for is the whole answer (SPEC.md, "A runner"): written, and nothing meshed
         if (step is not null)
         {
-            File.WriteAllText(step, built.Value.StepText, new UTF8Encoding(false));
+            File.WriteAllText(step, stepText, new UTF8Encoding(false));
             return Reply(w => w.WriteString("status", "ok"));
         }
         // the body Aetheris exports, read back by its own importer: what `aetheris measure` measures
-        var imported = Step242Importer.ImportBody(built.Value.StepText);
+        var imported = Step242Importer.ImportBody(stepText);
         if (!imported.IsSuccess || imported.Value is null)
             throw new Refused("the exported body does not import: " + string.Join("; ", imported.Diagnostics.Select(d => d.Message)));
         var body = imported.Value;
@@ -161,6 +159,56 @@ static class Runner
             w.WriteEndObject();
             w.WriteBoolean("valid", valid);
         });
+    }
+
+    static string CompileStep(string source, string path)
+    {
+        if (SheetMetalFirmament.LooksLikeSheetMetal(source))
+        {
+            var sheet = SheetMetalFirmament.Compile(source, path);
+            if (!sheet.IsSuccess || sheet.Part?.FormedBody is not { } body)
+                throw Failure(sheet.Diagnostics.Select(diagnostic => (diagnostic.Code, diagnostic.Message)));
+            var exported = Step242Exporter.ExportBody(body, new Step242ExportOptions
+            {
+                BrepExportPreflightMode = BrepExportPreflightMode.Enforce,
+                ProductName = sheet.Spec?.Name ?? "SheetMetalPart",
+            });
+            if (!exported.IsSuccess)
+                throw new Refused(string.Join("; ", exported.Diagnostics.Select(diagnostic => diagnostic.Message)));
+            return exported.Value;
+        }
+
+        var built = FirmamentBuildAndExport.CompileForMeasurement(source, Path.GetDirectoryName(path));
+        if (!built.IsSuccess)
+        {
+            var errors = built.Diagnostics.Where(d => d.Severity == Aetheris.Kernel.Core.Diagnostics.KernelDiagnosticSeverity.Error).ToArray();
+            throw Failure((errors.Length > 0 ? errors : built.Diagnostics)
+                .Select(diagnostic => (diagnostic.Message.Split(':')[0], diagnostic.Message)));
+        }
+        return built.Value.StepText;
+    }
+
+    static string CompileAssemblyStep(string path)
+    {
+        var compilation = new AssemblyM1Pipeline().CompileFile(path);
+        if (!compilation.IsSuccess)
+        {
+            var errors = compilation.Diagnostics.Where(d => d.Severity == AssemblyDiagnosticSeverity.Error).ToArray();
+            throw Failure((errors.Length > 0 ? errors.AsEnumerable() : compilation.Diagnostics)
+                .Select(diagnostic => (diagnostic.Code, diagnostic.Message)));
+        }
+
+        var exported = AssemblyIrAp242Exporter.Export(compilation);
+        if (!exported.IsSuccess)
+            throw new Refused(string.Join("; ", exported.Diagnostics.Select(diagnostic => diagnostic.Message)));
+        return exported.Value;
+    }
+
+    static Exception Failure(IEnumerable<(string Code, string Message)> diagnostics)
+    {
+        var messages = diagnostics.ToArray();
+        var text = string.Join("; ", messages.Select(diagnostic => diagnostic.Message));
+        return messages.Any(diagnostic => AuthoringFault.IsMatch(diagnostic.Code)) ? new Fault(text) : new Refused(text);
     }
 
     [DllImport("libc.so.6", EntryPoint = "raise")]

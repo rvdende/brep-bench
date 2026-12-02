@@ -3,9 +3,10 @@
 //! from 18 to 6 before (0, 0, 2), its ends square to it, slid along u by 24. The core inside it is
 //! cut free and stays: two solids.
 use crate::sketch::block;
+use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{disc, prism, Profile};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::swept::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use cad_kernel::util::space::{add, scale};
@@ -21,8 +22,6 @@ const RADII: [f64; 2] = [1.5, 2.5];
 const START: f64 = -18.;
 const LENGTH: f64 = 12.;
 const PUSH: f64 = 24.;
-/// How closely the tube is meshed for the sweep's membership reads.
-const BAR: f64 = 0.002;
 
 pub fn build() -> Result<Brep, String> {
     let plate = block(PLATE_LO, PLATE_HI)?;
@@ -36,9 +35,12 @@ pub fn build() -> Result<Brep, String> {
     let tube = prism(&Profile { origin: foot, normal: u, loops, names: Vec::new() }, 0., LENGTH)?;
     // the slide along u: a screw that does not turn, advancing its whole length over a roll of τ
     let path = Trajectory::Twist(Screw { origin: CENTRE, axis: u, ratio: 0., advance: PUSH });
-    // the kernel's closed swept solid cut from the plate on one arrangement: each of the tube's
-    // cylinders along the slide swept along itself, its flat ends at both end poses
+    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the plate by the
+    // Boolean: each of the tube's cylinders along the slide swept along itself, its flat ends at
+    // both end poses
     let size = plate.size().max(tube.size());
-    cut_from(&plate, &tube, &path, [0., TAU], BAR, tolerance(size))
-        .map_err(|why| format!("the drill's sweep not built: {why:?}"))
+    let tol = tolerance(size);
+    let swept = sweep(&tube, &path, [0., TAU], tol)
+        .map_err(|why| format!("the drill's sweep not built: {why:?}"))?;
+    Ok(combined(&plate, &swept, Op::Cut, tol)?)
 }

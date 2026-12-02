@@ -247,6 +247,43 @@ fn pause() {
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
 fn pause() {}
 
+/// Under the harness (`BREP_BENCH_WARM` set), finishes loading the runner before its first pause:
+/// reads one byte of every page of the runner's own executable, so that the pages of code and
+/// constants the case will use are in memory when the clock starts, instead of each being brought
+/// in at its first use inside the timed run. SPEC.md, "A runner": "Whatever the runner loads before
+/// its first pause is not timed, so it loads there all it will need (a STEP writer's modules too)
+/// but calls nothing of its kernel's for the case." Nothing of the kernel is called here: the
+/// pages are only read, and the runner's own mappings are found in `/proc/self/maps`.
+#[cfg(target_os = "linux")]
+fn load() {
+    if std::env::var_os("BREP_BENCH_WARM").is_none() {
+        return;
+    }
+    let Some(exe) = std::fs::read_link("/proc/self/exe").ok().and_then(|path| path.to_str().map(str::to_owned))
+    else {
+        return;
+    };
+    let Ok(maps) = std::fs::read_to_string("/proc/self/maps") else {
+        return;
+    };
+    for line in maps.lines().filter(|line| line.ends_with(&exe)) {
+        let mut fields = line.split_whitespace();
+        let (Some(range), Some(permissions)) = (fields.next(), fields.next()) else { continue };
+        if !permissions.starts_with('r') {
+            continue;
+        }
+        let mut ends = range.split('-').filter_map(|end| usize::from_str_radix(end, 16).ok());
+        let (Some(low), Some(high)) = (ends.next(), ends.next()) else { continue };
+        for page in (low..high).step_by(4096) {
+            // SAFETY: a readable page of this process's own executable, mapped for its whole life
+            std::hint::black_box(unsafe { std::ptr::read_volatile(page as *const u8) });
+        }
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn load() {}
+
 /// The runner's own clock, for the kernel's own time (SPEC.md, "A runner"): started as the
 /// runner's first pause ends, and stopped once the kernel has answered, its solid built and
 /// written or its refusal in hand. The harness times the same between the two pauses, but a
@@ -299,6 +336,7 @@ fn main() -> ExitCode {
         eprintln!("no implementation of `{case}`");
         return ExitCode::from(2);
     };
+    load();
     pause();
     let clock = Clock::start();
     let reply = match build().and_then(|solid| report(&solid, out, out_step, case)) {

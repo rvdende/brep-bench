@@ -4,10 +4,11 @@
 //!
 //! The thread is its axial trapezoid screwed (`build::screwed`, exact), cut to its ends and placed.
 //!
-//! Refused by the kernel at run time. Seen from the wheel the worm's turn is no constant twist, and
-//! the kernel's sweep cut from a blank (`swept::closed::cut_from`) reads a tool under such a motion
-//! only as a convex solid of revolution (K2) or as all planes and lines (`swept::general`); the
-//! thread's helicoidal flanks are neither, and it is refused by what it is (`Unbuilt::Curved`).
+//! Built by the kernel's sweep cut from a blank (`swept::closed::cut_from`, through `gears::hobbed`)
+//! on its rack's road (`swept::generated`): seen from the wheel the worm turning about its axis is
+//! its endless thread slid along that axis, so each point of the thread's faces touches at one
+//! instant, in closed form; one tooth space's sheets are trimmed within a sector of the wheel, cut
+//! from the blank's sector and patterned round.
 use crate::gears::hobbed;
 use cad_kernel::build::{disc, prism};
 use cad_kernel::topo::Brep;

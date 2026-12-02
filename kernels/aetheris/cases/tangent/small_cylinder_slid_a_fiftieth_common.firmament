@@ -1,0 +1,18 @@
+// The section origin is on the perpendicular bisector of the two circle centers.
+Model CenteredLens {
+  units: mm
+  Concept Struct layout {
+    MidSection: Plane { origin: [0.0000075mm, 0mm, 0mm]; normal: [0, 0, 1]; up: [0, 1, 0] }
+  }
+  Construction Plane sectionFrame { trace: layout.MidSection }
+  Point2 leftCenter { position: [-0.0000075mm, 0mm] }
+  Point2 rightCenter { position: [0.0000075mm, 0mm] }
+  Point2 lower { position: [0mm, -0.0007499624990624531mm] }
+  Point2 upper { position: [0mm, 0.0007499624990624531mm] }
+  Concept Circle2 left { center: leftCenter; radius: 0.00075mm }
+  Concept Circle2 right { center: rightCenter; radius: 0.00075mm }
+  Profile section using sectionFrame {
+    Loop Outer { left from lower to upper |> right from upper to lower |> Close }
+  }
+  Extrude body { profile: section; from: 0mm; to: 0.0015mm }
+}

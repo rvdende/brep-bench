@@ -79,24 +79,23 @@ function kernels(b) {
     if (k.outcomes) name += `<small class=muted>${esc(k.version)} · run ${esc(k.run.slice(0, 10))}</small>`;
     if (k.note) name += `<small class=muted>${esc(k.note)}</small>`;
     if (k.software) name += `<small class=muted>used in ${softwareLinks(k)}</small>`;
-    const about = `<td class=kernel data-v='${esc(k.name)}'>${name}</td><td>${esc(k.backend || '')}</td>
-      <td class=wrap>${esc(k.frontend || '')}</td><td class=wrap>${esc(k.license || '')}</td>`;
+    const about = `<td class=kernel data-v='${esc(k.name)}'>${name}</td>${languagesCell(k)}
+      <td class=wrap>${esc(k.license || '')}</td>`;
     if (!k.outcomes) {
       return `<tr>${about}<td class=muted colspan=9>awaiting an implementation</td></tr>`;
     }
     const t = tally(k);
     const worked = k.workaround.filter((w, i) => w && solved(k.outcomes[i])).length;
     const faceted = k.faceted.filter((f, i) => f != null && solved(k.outcomes[i])).length;
-    return `<tr>${about}<td class=num data-v=${total - t.missing}>${total - t.missing} <span class=muted>of ${total}</span></td>
+    return `<tr>${about}${missingCell(k, t.missing, total)}
       <td class=spark data-v=${t.pass + t.built}><canvas class=spark data-k='${esc(k.name)}'
         role=img aria-label='${esc(`${words(t)}; a bar a case, its time above and its memory below`)}'></canvas></td>${sumCell(k)}
       <td class='num muted' data-v=${worked}>${worked || ''}</td>
       <td class='num muted' data-v=${faceted}>${faceted ? `<a href='${kernelPage(k.name)}#faceted'>${faceted}</a>` : ''}</td>${stepCell(k)}${timeCell(k)}${locCell(k)}${sizeCell(k)}</tr>`;
   });
   return `<div class=scroll><table><tr><th>kernel</th>
-    <th title='the language the kernel is written in'>back end</th>
-    <th title='the language its implementations of the cases are written in'>front end</th>
-    <th>license</th><th class=num title='cases it has an implementation of'>implemented</th>
+    <th title='the language the kernel is written in, and after a slash the language its implementations of the cases are written in where that is another'>languages</th>
+    <th>license</th><th class=num title='cases it has no implementation of yet: open them in the explorer'>missing</th>
     <th title='a bar a case in its outcome&#39;s colour: its time above the middle, its memory below'>outcomes</th>
     <th class=num title='its own time over every case it ran (the bars above the middle, summed), and the peak memory of those runs summed (the bars below)'>total</th>
     <th class=num title='passed or built by working around a feature the kernel lacks'>workarounds</th>
@@ -109,6 +108,51 @@ function kernels(b) {
 }
 
 const dash = '<td class=num><span class=muted>–</span></td>';
+
+// a language's pill: its colour (GitHub's, where it has one), the text's on it, and its page
+const LANGUAGES = {
+  'Rust': ['#dea584', '#1d1d1f', 'https://www.rust-lang.org/'],
+  'C++': ['#f34b7d', '#1d1d1f', 'https://isocpp.org/'],
+  'Python': ['#3572a5', '#fff', 'https://www.python.org/'],
+  'C#': ['#178600', '#fff', 'https://learn.microsoft.com/dotnet/csharp/'],
+  'Rhai': ['#c0562b', '#fff', 'https://rhai.rs/'],
+  'Firmament': ['#6e5494', '#fff', 'https://github.com/yuechen-li-dev/Aetheris'],
+  'Solvent': ['#2f5fb3', '#fff',
+              'https://github.com/bmander/geomsolver/blob/main/docs/solvent-spec.md'],
+};
+
+/** A language as kernels.json words it, without what it says of it in brackets. */
+const language = (words) => (words || '').replace(/\s*\(.*\)\s*$/, '');
+
+/** A language as a pill in its colour, linked to its page; plain where it has none. */
+function pill(name) {
+  const known = LANGUAGES[name];
+  if (!known) return `<span class=lang>${esc(name)}</span>`;
+  const [bg, fg, url] = known;
+  return `<a class=lang href='${url}' style='background:${bg};color:${fg}'>${esc(name)}</a>`;
+}
+
+/** Kernel `k`'s languages: the one it is written in, and after a slash the one its
+ * implementations of the cases are written in where that is another. */
+function languagesCell(k) {
+  const back = language(k.backend);
+  const front = language(k.frontend);
+  const names = [back, front].filter((n, i, all) => n && all.indexOf(n) === i);
+  const tip = [k.backend && `the kernel written in ${k.backend}`,
+               k.frontend && `its cases in ${k.frontend}`].filter(Boolean).join('; ');
+  return `<td class=langs data-v='${esc(names.join('/'))}' title='${esc(tip)}'>${
+    names.map(pill).join('<span class=muted>/</span>')}</td>`;
+}
+
+/** How many cases kernel `k` has no implementation of, linked to the explorer showing those
+ * cases in its column alone. */
+function missingCell(k, missing, total) {
+  if (!missing) return `<td class='num muted' data-v=0>0</td>`;
+  const n = encodeURIComponent(k.name);
+  return `<td class=num data-v=${missing}><a href='explore.html?show=${n}&amp;f.${n}=missing'
+    title='${esc(`the ${missing} of ${total} cases ${k.name} has no implementation of`)}'>${
+    missing}</a></td>`;
+}
 
 /** A long time in seconds, as a total shows it: as a table does under a minute, else 12.3 min or
  * 4.56 h. */

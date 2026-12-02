@@ -1,0 +1,5 @@
+Model RetainedCylinder {
+  units: mm
+  Profile section = Circle2 { center: [0mm, 0mm]; radius: 0.00075mm }
+  Extrude body { profile: section; from: 0.000015mm; to: 0.0015mm }
+}

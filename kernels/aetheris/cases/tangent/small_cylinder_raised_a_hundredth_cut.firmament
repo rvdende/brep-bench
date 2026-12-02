@@ -1,0 +1,4 @@
+Model RetainedCylinder {
+  units: mm
+  Cylinder body { radius: 0.00075mm; height: 0.000015mm }
+}

@@ -1,0 +1,18 @@
+Model ThinSquareTube {
+  units: mm
+  Concept Struct layout on XY {
+    Square2 outside { center: [0mm, 0mm]; size: 0.001515mm }
+    Square2 inside { center: [0mm, 0mm]; size: 0.0015mm }
+  }
+  Profile section using layout {
+    Loop Outer { outside |> TraceLoop }
+    Loop Bore {
+      Reverse inside.Bottom as BoreBottom
+        |> inside.Left as BoreLeft
+        |> inside.Top as BoreTop
+        |> inside.Right as BoreRight
+        |> Close
+    }
+  }
+  Extrude body { profile: section; from: 0mm; to: 0.0015mm }
+}

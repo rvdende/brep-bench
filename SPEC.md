@@ -495,6 +495,13 @@ One entry per kernel:
 
 ## Versions
 
+- **1.20:** the harness reads a STEP file's lengths and angles in the units its solids'
+  representation context assigns, where the file says, not in the last units it defines: a file
+  may define others for its other representations (an inch for its annotation, the millimetre an
+  inch is converted through), and NIST's CTC files, read in the wrong one, measured 25.4³ off. A
+  file's make-up counts its solids' faces, not those of construction surfaces beside them, so a
+  closed solid with a surface model beside it is a B-rep and not open. A file that defines one
+  unit of each, and holds nothing beside its solids, is read as before.
 - **1.19:** a runner gives the kernel's own time in its reply, `seconds`, by its own clock: from
   its first pause's end until the kernel has answered. The harness takes it where it is no more than what
   it timed between the runner's pauses itself, which counts the stopping and continuing of the

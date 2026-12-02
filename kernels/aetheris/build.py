@@ -23,7 +23,7 @@ PATHS = ["/global.json", "/Directory.Build.props", "/LICENSE", "/docs/public/fie
          "/Aetheris.Cloth3D/", "/Aetheris.Collaboration/", "/Aetheris.Continuum/",
          "/Aetheris.Fields/", "/Aetheris.Firmament.SchemaGenerator/", "/Aetheris.Forge/",
          "/Aetheris.Geometry/", "/Aetheris.Humanoid/", "/Aetheris.Modules/",
-         "/Aetheris.Semantics/", "/Aetheris.Surfacing/"]
+         "/Aetheris.Semantics/", "/Aetheris.SheetMetal/", "/Aetheris.Surfacing/"]
 
 
 def git(*args):
@@ -39,7 +39,7 @@ def main():
         os.makedirs(UPSTREAM, exist_ok=True)
         if not have:
             git("init", "-q")
-            git("sparse-checkout", "set", "--no-cone", *PATHS)
+        git("sparse-checkout", "set", "--no-cone", *PATHS)
         git("fetch", "-q", "--depth", "1", "--filter=blob:none", REPOSITORY, commit)
         git("checkout", "-q", "--detach", "FETCH_HEAD")
     # Native AOT: one native executable, no JIT inside the timed window (bin/aot/).

@@ -8,9 +8,10 @@
 //! (`Unbuilt::Folded`) until 0.14.0, which takes a folded sheet the contact's road, as it does a
 //! curved one: its trim keeps of each folded sheet what bounds the sweep.
 use crate::sketch::block;
+use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::torus;
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::swept::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::TAU;
@@ -20,9 +21,6 @@ const LEAN: f64 = 65f64.to_radians();
 const MAJOR: f64 = 3.;
 const MINOR: f64 = 1.;
 const PUSH: f64 = 8.;
-/// How closely the ring is meshed for the sweep's membership reads: a hundredth of its tube's
-/// radius.
-const BAR: f64 = 0.01;
 
 pub fn build() -> Result<Brep, String> {
     let stock = block([-8., -8., -8.], [8., 8., 0.])?;
@@ -31,10 +29,12 @@ pub fn build() -> Result<Brep, String> {
     let path = Trajectory::Twist(Screw {
         origin: CENTRE, axis: [0., 0., -1.], ratio: 0., advance: PUSH,
     });
-    // the kernel's swept solid cut from the block on one arrangement: a whole ring slid at a lean
-    // to its axis, each of its two contacts swept along the push into the cylinder over its
-    // apparent contour
+    // the kernel's swept solid alone (`swept::sweep`), then cut from the block by the Boolean: a
+    // whole ring slid at a lean to its axis, each of its two contacts swept along the push into the
+    // cylinder over its apparent contour
     let size = stock.size().max(ring.size());
-    cut_from(&stock, &ring, &path, [0., TAU], BAR, tolerance(size))
-        .map_err(|why| format!("the ring's sweep not built: {why:?}"))
+    let tol = tolerance(size);
+    let swept = sweep(&ring, &path, [0., TAU], tol)
+        .map_err(|why| format!("the ring's sweep not built: {why:?}"))?;
+    Ok(combined(&stock, &swept, Op::Cut, tol)?)
 }

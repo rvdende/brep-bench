@@ -8,17 +8,21 @@
 //! slide, turn or screw, nor a path of them, so a motion the kernel reads by evaluating it
 //! (`Trajectory::General`, its K2 road), which takes a convex tool of revolution.
 //!
-//! Refused by the kernel at run time: the sheet each instant's contact sweeps cannot be fitted to
-//! the arrangement's tolerance (`Unbuilt::Failed`: it fits only to about 1.9 along the loop and 1.4
-//! along the roll), before its fold or its return onto itself is reached. The same refusal stands
-//! with the mill carried by the kernel's own frame along the curve (`trajectory::Along`, which
-//! turns it only about its own axis, so sweeps the same set); the mill is no prism, so the planar
-//! road (`swept::planar_solid`) does not take it.
+//! Refused by the kernel at run time once: the sheet each instant's contact sweeps cannot be fitted
+//! to the arrangement's tolerance (`Unbuilt::Failed`: it fits only to about 1.9 along the loop and
+//! 1.4 along the roll), before its fold or its return onto itself is reached. The same refusal
+//! stands with the mill carried by the kernel's own frame along the curve (`trajectory::Along`,
+//! which turns it only about its own axis, so sweeps the same set); the mill is no prism, so the
+//! planar road (`swept::planar_solid`) does not take it. An upright tool of revolution under a
+//! motion keeping its plane is now built by the region each section's disc sweeps
+//! (`swept::upright`), which the front door (`swept::sweep`) asks before K2's road; the solid is
+//! cut from the block by the ordinary Boolean.
 use crate::sketch::block;
+use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{revolve, Profile, ProfileEdge};
 use cad_kernel::geom::{tolerance, Frame, V};
 use cad_kernel::nurbs::BSpline;
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::swept::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Motion, Path, Stretch, Trajectory};
 use cad_kernel::util::interval::Interval;
@@ -35,9 +39,6 @@ const FOOT: V = [0., 0., -1.5];
 const RADIUS: f64 = 2.;
 const CORNER: f64 = 0.5;
 const TOP: f64 = 5.;
-/// How closely the mill is meshed for the sweep's membership reads: a two-hundred-and-fiftieth of
-/// its corner's radius.
-const BAR: f64 = 0.002;
 
 /// The mill about the vertical line through the curve's first point: its meridian in the
 /// half-plane y = 0 beyond the axis — out along its flat bottom, round its corner, up its side,
@@ -106,9 +107,12 @@ pub fn build() -> Result<Brep, String> {
     let knots = vec![0., 0., 0., 0., 1., 1., 1., 1.];
     let curve = BSpline::new(3, knots, CONTROL.to_vec())?;
     let path = Trajectory::General(Arc::new(Along(curve)));
-    // the kernel's closed swept solid cut from the block on one arrangement: the sheet each
-    // instant's contact sweeps, fitted, and the mill where it starts and where it stops
+    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the block by the
+    // Boolean: the sheet each instant's contact sweeps, fitted, and the mill where it starts and
+    // where it stops
     let size = stock.size().max(tool.size());
-    cut_from(&stock, &tool, &path, [0., 1.], BAR, tolerance(size))
-        .map_err(|why| format!("the mill's sweep not built: {why:?}"))
+    let tol = tolerance(size);
+    let swept = sweep(&tool, &path, [0., 1.], tol)
+        .map_err(|why| format!("the mill's sweep not built: {why:?}"))?;
+    Ok(combined(&stock, &swept, Op::Cut, tol)?)
 }

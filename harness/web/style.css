@@ -74,6 +74,12 @@ td.built, .badge.built { background: var(--built); }
 .badge.reference { border: 1px solid var(--accent); color: var(--accent); }
 td.kernel small { display: block; white-space: normal; max-width: 30ch; }
 td.wrap { white-space: normal; min-width: 12ch; max-width: 22ch; }
+/* a kernel's languages, a pill each in the language's colour */
+td.langs { white-space: nowrap; }
+td.langs .muted { margin: 0 3px; }
+.lang { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 0.85em;
+        line-height: 1.5; text-decoration: none; border: 1px solid var(--line); }
+a.lang:hover, a.lang:focus-visible { text-decoration: underline; }
 .wa { color: var(--muted); }
 td.case small { display: block; color: var(--muted); }
 details { margin: 0 0 12px; } summary { cursor: pointer; font-weight: 600; }

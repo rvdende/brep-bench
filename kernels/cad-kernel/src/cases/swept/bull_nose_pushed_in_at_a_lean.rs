@@ -3,13 +3,15 @@
 //! through c = (0, 0, 4) along a = (sin 30°, 0, cos 30°), from c to c + 3a: radius 2, its end
 //! corner rounded to 0.5 (its flat end the disc of radius 1.5 about c).
 //!
-//! Refused by the kernel: the closed sweep's arrangement fails to meet one of the mill's circles
-//! with the sheet its round's contact sweeps (`Unbuilt::Failed`: where a circle meets an extrusion
-//! was not proved, the search reading more boxes than any may).
+//! Refused by the kernel once: the closed sweep's arrangement fails to meet one of the mill's
+//! circles with the sheet its round's contact sweeps (`Unbuilt::Failed`: where a circle meets an
+//! extrusion was not proved, the search reading more boxes than any may). It is built now by the
+//! front door (`swept::sweep`), the sweep alone, and cut from the block by the Boolean.
 use crate::sketch::block;
+use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{revolve, Profile, ProfileEdge};
 use cad_kernel::geom::{tolerance, Frame, V};
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::swept::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use cad_kernel::util::space::{add, cross, scale};
@@ -25,9 +27,6 @@ const RADIUS: f64 = 2.;
 const CORNER: f64 = 0.5;
 const LENGTH: f64 = 3.;
 const PUSH: f64 = 8.;
-/// How closely the mill is meshed for the sweep's membership reads: a two-hundred-and-fiftieth of
-/// its corner's radius.
-const BAR: f64 = 0.002;
 
 /// The bull-nose mill about the axis through `c` along the unit `a`, `e` a unit direction square
 /// to it: its meridian in the half-plane from the axis toward `e` — out along its flat end, round
@@ -56,11 +55,13 @@ pub fn build() -> Result<Brep, String> {
     // of τ
     let down = [0., 0., -1.];
     let path = Trajectory::Twist(Screw { origin: END, axis: down, ratio: 0., advance: PUSH });
-    // the kernel's closed swept solid cut from the block on one arrangement: the round, a band of a
-    // torus's tube leaning to the slide between smooth seams, at both end poses and its contact's
-    // arc swept into the sheet over that arc of its contour; the side's rulings into their tangent
-    // planes; the flat end's rim into an oblique cylinder
+    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the block by the
+    // Boolean: the round, a band of a torus's tube leaning to the slide between smooth seams, at
+    // both end poses and its contact's arc swept into the sheet over that arc of its contour; the
+    // side's rulings into their tangent planes; the flat end's rim into an oblique cylinder
     let size = stock.size().max(tool.size());
-    cut_from(&stock, &tool, &path, [0., TAU], BAR, tolerance(size))
-        .map_err(|why| format!("the mill's sweep not built: {why:?}"))
+    let tol = tolerance(size);
+    let swept = sweep(&tool, &path, [0., TAU], tol)
+        .map_err(|why| format!("the mill's sweep not built: {why:?}"))?;
+    Ok(combined(&stock, &swept, Op::Cut, tol)?)
 }

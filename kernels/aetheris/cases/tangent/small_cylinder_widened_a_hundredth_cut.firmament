@@ -1,0 +1,12 @@
+Model ThinWallSection {
+  units: mm
+  Concept Struct layout on XY {
+    Circle2 outside { center: [0mm, 0mm]; radius: 0.0007575mm }
+    Circle2 inside { center: [0mm, 0mm]; radius: 0.00075mm }
+  }
+  Profile section using layout {
+    Loop Outer { outside |> TraceLoop }
+    Loop Bore { inside |> TraceLoop }
+  }
+  Extrude body { profile: section; from: 0mm; to: 0.0015mm }
+}

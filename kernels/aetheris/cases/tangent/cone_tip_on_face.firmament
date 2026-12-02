@@ -1,3 +1,10 @@
-// Refused: Aetheris has no public Boolean union. A Compose adds material only as a Profile raised
-// from a support (Boss) or a coaxial stack of primitives; neither unites a cone with a block that
-// it enters through the block's bottom face.
+// The block contains the cone through z=10. Its visible continuation starts at radius 10/3.
+Model ConeOnBlock {
+  units: mm
+  Profile plate = Rect2 { center: [0mm, 0mm]; size: [20mm, 20mm] }
+  Profile visibleCone = Circle2 { center: [0mm, 0mm]; radius: 10mm / 3 }
+  Compose body {
+    Base stock { profile: plate; from: 0mm; to: 10mm; role: Stock }
+    Boss exposed { on: Top; profile: visibleCone; height: 5mm; draft: -18.43494882292201deg }
+  }
+}

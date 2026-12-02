@@ -1,0 +1,13 @@
+Model BallSegmentTwoDistances {
+  units: mm
+  // Contact circles in the finished axial section.
+  Static capZ: Length = 2.1440100503147mm
+  Static capRadius: Length = 4.516992462264mm
+  Concept Struct Layout {
+    Axis Z { origin: [0mm, 0mm, 0mm]; direction: [0, 0, 1] }
+    Sphere Ball { center: [0mm, 0mm, 0mm]; radius: 5mm }
+    Frustum Top { axis: Z; from: capZ; to: 3mm; bottomRadius: capRadius; topRadius: 2mm }
+    Plane BallJoin { origin: [0mm, 0mm, capZ]; normal: [0, 0, 1] }
+  }
+  Compose Body { region: AnyOf(Below(Layout.Ball, Layout.BallJoin), Layout.Top) }
+}

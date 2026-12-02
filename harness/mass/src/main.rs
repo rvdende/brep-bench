@@ -62,7 +62,8 @@
 //! Supported: planes, cylinders, cones, spheres, tori (degenerate too), B-spline surfaces
 //! (rational too), surfaces of revolution and of linear extrusion; lines, circles, ellipses,
 //! B-spline curves (rational too), polylines and trimmed curves; MANIFOLD_SOLID_BREP,
-//! BREP_WITH_VOIDS and FACETED_BREP; lengths in any unit, given in millimetres. Anything else is
+//! BREP_WITH_VOIDS and FACETED_BREP; lengths in any unit, the one the solids' own representation
+//! context assigns (model.rs, `units`), given in millimetres. Anything else is
 //! said, as an error.
 //!
 //! It was first written in Python (harness/mass.py, since removed) and then in Rust step for step,
@@ -746,6 +747,47 @@ mod tests {
             );
             assert!(out.ends_with("\"solids\": 1, \"faces\": 6}"), "{}", out);
         }
+    }
+
+    /// A unit cube as a faceted B-rep in its representation's context, which measures in inches,
+    /// in a file that also defines a millimetre (the inch's conversion) and a metre (another
+    /// representation's), after it: the cube is 25.4 millimetres a side, whatever the file
+    /// defines last (NIST's CTC files, an inch part with a millimetre in it, or a millimetre part
+    /// with an inch for its annotation).
+    #[test]
+    fn a_cube_in_its_own_contexts_units() {
+        let mut s = String::from("ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n");
+        s += "#1=(CONVERSION_BASED_UNIT('INCH',#2) LENGTH_UNIT() NAMED_UNIT(*));\n";
+        s += "#2=LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(25.4),#3);\n";
+        s += "#3=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.));\n";
+        s += "#4=(NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.));\n";
+        s += "#5=(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNIT_ASSIGNED_CONTEXT((#1,#4)) \
+              REPRESENTATION_CONTEXT('',''));\n";
+        for (i, p) in CORNERS.iter().enumerate() {
+            s += &format!("#{}=CARTESIAN_POINT('',({:?},{:?},{:?}));\n", 10 + i, p[0], p[1], p[2]);
+        }
+        for (i, f) in SIDES.iter().enumerate() {
+            s += &format!(
+                "#{}=POLY_LOOP('',(#{},#{},#{},#{}));\n",
+                20 + i,
+                10 + f[0],
+                10 + f[1],
+                10 + f[2],
+                10 + f[3]
+            );
+            s += &format!("#{}=FACE_OUTER_BOUND('',#{},.T.);\n", 30 + i, 20 + i);
+            s += &format!("#{}=FACE('',(#{}));\n", 40 + i, 30 + i);
+        }
+        s += "#50=CLOSED_SHELL('',(#40,#41,#42,#43,#44,#45));\n#51=FACETED_BREP('',#50);\n";
+        s += "#52=FACETED_BREP_SHAPE_REPRESENTATION('',(#51),#5);\n";
+        s += "#60=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT($,.METRE.));\n";
+        s += "#61=(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNIT_ASSIGNED_CONTEXT((#60,#4)) \
+              REPRESENTATION_CONTEXT('',''));\n";
+        s += "#62=REPRESENTATION('',(#10),#61);\nENDSEC;\nEND-ISO-10303-21;\n";
+        let (out, _) = answer(&s, 1);
+        let (volume, area) = (number(&out, "\"volume\": "), number(&out, "\"area\": "));
+        assert!((volume / 25.4f64.powi(3) - 1.0).abs() < 1e-12, "{}", out);
+        assert!((area / (6.0 * 25.4f64.powi(2)) - 1.0).abs() < 1e-12, "{}", out);
     }
 
     /// A unit cube of advanced faces, each a plane bounded by four lines; with `wound` false, its

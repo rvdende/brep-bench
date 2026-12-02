@@ -1,0 +1,15 @@
+schema Sculpting
+Model VariableSemicircularRim {
+    units: mm
+    BodyState Body {
+        Blend Bevel {
+            kind: Chamfer
+            section: Semicircle
+            radius: 5mm
+            height: 6mm
+            startAngle: -90deg
+            setbacks: [1mm, 2mm]
+        }
+    }
+    output: Body
+}

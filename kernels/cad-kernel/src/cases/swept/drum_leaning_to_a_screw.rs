@@ -3,15 +3,16 @@
 //! (10, 0, 0) and whose axis runs along (0, sin 25°, cos 25°) — screwed about z, right-handed and
 //! rising 1 a turn, from a turn of −140° to +140°.
 //!
-//! The kernel's closed sweep (`swept::closed::cut_from`) takes the drum whole: its closed class
-//! refuses a cylinder about an axis leaning to the screw (`Unbuilt::Curved`), and since 0.9.0 such
-//! a tool goes the contact's road — the side's contact and each sharp rim's fan carried over the
-//! roll as sheets, given their meetings and the end poses, trimmed by membership in the sweep, and
-//! the result cut from the sector.
+//! The kernel's closed sweep (`swept::sweep`, then the ordinary Boolean) takes the drum whole: its
+//! closed class refuses a cylinder about an axis leaning to the screw (`Unbuilt::Curved`), and
+//! since 0.9.0 such a tool goes the contact's road — the side's contact and each sharp rim's fan
+//! carried over the roll as sheets, given their meetings and the end poses, trimmed by membership
+//! in the sweep, and the result cut from the sector.
 use crate::sketch::polygon;
+use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{disc, prism, revolve};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::swept::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use cad_kernel::util::space::{scale, sub};
@@ -27,8 +28,6 @@ const LEAN: f64 = 25.;
 const RISE: f64 = 1.;
 /// How far the screw turns each way from where the drum is drawn, in degrees.
 const TURN: f64 = 140.;
-/// How closely the drum is meshed for the sweep's membership reads.
-const BAR: f64 = 0.002;
 
 /// The ring sector: its section in the half-plane at 0° turned 60° about z.
 fn sector() -> Result<Brep, String> {
@@ -45,6 +44,8 @@ pub fn build() -> Result<Brep, String> {
     let path = Trajectory::Twist(Screw { origin: [0.; 3], axis: UP, ratio: 1., advance: RISE });
     let size = blank.size().max(drum.size());
     let turn = TURN.to_radians();
-    cut_from(&blank, &drum, &path, [-turn, turn], BAR, tolerance(size))
-        .map_err(|why| format!("the drum's sweep not built: {why:?}"))
+    let tol = tolerance(size);
+    let swept = sweep(&drum, &path, [-turn, turn], tol)
+        .map_err(|why| format!("the drum's sweep not built: {why:?}"))?;
+    Ok(combined(&blank, &swept, Op::Cut, tol)?)
 }

@@ -1,10 +1,9 @@
 //! A thicker torus under the nearly perpendicular tumble. See cases/swept/tumbling-torus-near-orthogonal-thick.md for the continuous solid.
 //!
 //! Swept by the kernel's road for a ring under a motion no constant twist takes
-//! (`swept::closed::ring`, through `crate::tumble`), which builds the half-turn, full-turn and thin
-//! tumbling tori; it refuses this one at run time in cad-kernel 0.21.0 (that road, #942, is still
-//! in progress): it fits a tube whose B-spline's pieces do not close
-//! (`Unbuilt::Failed`).
+//! (`swept::closed::ring`, through `crate::tumble`). Its ring road refuses it in the arrangement;
+//! after cad-kernel 0.29.1 the tube road builds it: the torus's sweep as the points
+//! within its tube of the surface its core circle sweeps (`swept::tube`).
 use crate::tumble::Tumble;
 use cad_kernel::topo::Brep;
 

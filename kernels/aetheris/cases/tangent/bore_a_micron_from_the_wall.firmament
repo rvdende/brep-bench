@@ -1,0 +1,12 @@
+Model NearWall {
+  units: mm
+  Concept Struct layout on XY {
+    Circle2 stock { center: [0mm, 0mm]; radius: 5mm }
+    Circle2 bore { center: [0.999999mm, 0mm]; radius: 4mm }
+  }
+  Profile section using layout {
+    Loop Outer { stock |> TraceLoop }
+    Loop Inner { bore |> TraceLoop }
+  }
+  Extrude tube { profile: section; from: 0mm; to: 10mm }
+}

@@ -6,7 +6,7 @@ use crate::sketch::polygon;
 use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{disc, prism, revolve, sphere};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::swept::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::FRAC_PI_3;
@@ -21,9 +21,6 @@ const LEAN: f64 = 20.;
 /// The turn's start and stop, in degrees.
 const FROM: f64 = -140.;
 const TO: f64 = 30.;
-/// How closely the tool is meshed for the sweep's membership reads: a two-hundredth of the stem's
-/// radius.
-const BAR: f64 = 0.002;
 
 /// The ring sector: its section in the half-plane at 0° turned 60° about z.
 fn sector() -> Result<Brep, String> {
@@ -41,11 +38,13 @@ pub fn build() -> Result<Brep, String> {
     let tool = combined(&ball, &stem, Op::Union, 0.)?;
     // the turn about z: a screw that does not advance, a radian a radian of the roll
     let path = Trajectory::Twist(Screw { origin: [0.; 3], axis: UP, ratio: 1., advance: 0. });
-    // the kernel's closed swept solid cut from the sector on one arrangement: the ball's great
-    // circle through the axis turned into a torus, the stem's side (about an axis leaning to the
-    // turn's) touching along a curve turned into a surface of revolution, its flat end's rim a
-    // sharp circle leaning to the axis
+    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the sector by the
+    // Boolean: the ball's great circle through the axis turned into a torus, the stem's side (about
+    // an axis leaning to the turn's) touching along a curve turned into a surface of revolution,
+    // its flat end's rim a sharp circle leaning to the axis
     let size = blank.size().max(tool.size());
-    cut_from(&blank, &tool, &path, [FROM.to_radians(), TO.to_radians()], BAR, tolerance(size))
-        .map_err(|why| format!("the tool's sweep not built: {why:?}"))
+    let tol = tolerance(size);
+    let swept = sweep(&tool, &path, [FROM.to_radians(), TO.to_radians()], tol)
+        .map_err(|why| format!("the tool's sweep not built: {why:?}"))?;
+    Ok(combined(&blank, &swept, Op::Cut, tol)?)
 }

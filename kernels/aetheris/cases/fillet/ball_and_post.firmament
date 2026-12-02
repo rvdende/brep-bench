@@ -1,5 +1,12 @@
-// A ball with a post joined to it, the edge where they meet rounded.
-//
-// Refused: Firmament has no union of solids. A Sphere is a standalone body, a coaxial Compose joins
-// only Cylinder and Frustum spans, and Revolve admits an arc in its meridian only as a semicircle
-// closed by its diameter, so the ball and post cannot be made one solid, nor their edge rounded.
+Model BallAndPost {
+    units: mm
+    Concept Struct Layout {
+        Axis Z { origin: [0mm, 0mm, 0mm]; direction: [0, 0, 1] }
+        Sphere Ball { center: [0mm, 0mm, 0mm]; radius: 10mm }
+        Cylinder Post { axis: Z; from: 0mm; to: 15mm; radius: 4mm }
+    }
+    Compose Body { region: AnyOf(Layout.Ball, Layout.Post) }
+    Modify Body {
+        EdgeFinish<Fillet> Root { where: Ball meets Post; radius: 2mm }
+    }
+}

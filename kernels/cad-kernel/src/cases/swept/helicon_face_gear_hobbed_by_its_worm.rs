@@ -5,10 +5,14 @@
 //! The ring is a disc less a disc, each a prism; the thread its axial trapezoid screwed
 //! (`build::screwed`, exact), cut to its ends and placed.
 //!
-//! Refused by the kernel at run time. Seen from the gear the worm's turn is no constant twist, and
-//! the kernel's sweep cut from a blank (`swept::closed::cut_from`) reads a tool under such a motion
-//! only as a convex solid of revolution (K2) or as all planes and lines (`swept::general`); the
-//! thread's helicoidal flanks are neither, and it is refused by what it is (`Unbuilt::Curved`).
+//! Refused by the kernel at run time, by name. Its sweep cut from a blank (`swept::closed::cut_from`)
+//! takes the worm on its rack's road (`swept::generated`), as it does the worm wheel's: read within
+//! the ring, the worm's end at x = 0 plays no part. But the worm's crest and root touch the gear only
+//! at that end, so the tooth spaces' floors are the crest corners' fans, and within the turns where
+//! a flank reaches the ring it has points that touch at no instant of the roll (their normals square
+//! to the motion's change over it), across which a crest corner's fan lies outside its faces'
+//! instants: the road's chart over the screw's turn cannot hold the flank's sheet, and it says so
+//! (`generated::touching`).
 use crate::gears::hobbed;
 use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{disc, prism};

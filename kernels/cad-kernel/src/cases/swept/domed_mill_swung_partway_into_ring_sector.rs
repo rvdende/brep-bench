@@ -7,7 +7,7 @@ use crate::sketch::polygon;
 use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{disc, prism, revolve, sphere};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::swept::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::FRAC_PI_3;
@@ -21,8 +21,6 @@ const TOP: f64 = 3.;
 /// The turn's start and stop, in degrees.
 const FROM: f64 = -140.;
 const TO: f64 = 30.;
-/// How closely the mill is meshed for the sweep's membership reads: a five-hundredth of its radius.
-const BAR: f64 = 0.002;
 
 /// The ring sector: its section in the half-plane at 0° turned 60° about z.
 fn sector() -> Result<Brep, String> {
@@ -50,10 +48,12 @@ pub fn build() -> Result<Brep, String> {
     let tool = mill()?;
     // the turn about z: a screw that does not advance, a radian a radian of the roll
     let path = Trajectory::Twist(Screw { origin: [0.; 3], axis: UP, ratio: 1., advance: 0. });
-    // the kernel's closed swept solid cut from the sector on one arrangement: the cap's meridian
-    // in the plane through both axes turned into tori about z, the side's generators into
-    // cylinders, the sharp rim a circle square to the axis kept in its plane
+    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the sector by the
+    // Boolean: the cap's meridian in the plane through both axes turned into tori about z, the
+    // side's generators into cylinders, the sharp rim a circle square to the axis kept in its plane
     let size = blank.size().max(tool.size());
-    cut_from(&blank, &tool, &path, [FROM.to_radians(), TO.to_radians()], BAR, tolerance(size))
-        .map_err(|why| format!("the mill's sweep not built: {why:?}"))
+    let tol = tolerance(size);
+    let swept = sweep(&tool, &path, [FROM.to_radians(), TO.to_radians()], tol)
+        .map_err(|why| format!("the mill's sweep not built: {why:?}"))?;
+    Ok(combined(&blank, &swept, Op::Cut, tol)?)
 }

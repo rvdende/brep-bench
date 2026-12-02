@@ -1,5 +1,9 @@
-// A plate with a hole through it, both rims of the hole rounded.
-//
-// Refused: Aetheris finishes the rim of a face's outer boundary (a Box face, a Profile's cap), not
-// the rim of a hole: a hole's entry and exit loops can be selected only for PMI, and the only
-// finish of a hole's entry is a countersink's cone, never a round.
+Model HoleWaist {
+    units: mm
+    Concept Struct Layout {
+        Box Plate { min: [-10mm, -10mm, 0mm]; max: [10mm, 10mm, 2mm] }
+        Axis Z { origin: [0mm, 0mm, 1mm]; direction: [0, 0, 1] }
+        Torus Waist { axis: Z; majorRadius: 4mm; minorRadius: 1mm }
+    }
+    Compose Body { region: Except(Layout.Plate, Bore(Layout.Waist)) }
+}

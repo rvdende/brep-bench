@@ -2,13 +2,14 @@
 //! the bar 4 ≤ x ≤ 12, −8 ≤ y ≤ 8, −1 ≤ z ≤ 1 screwed about z — right-handed, rising 6 a turn —
 //! from a turn of −90° to 1350°.
 //!
-//! Built by the kernel's closed sweep cut from the rod: `cut_from` takes the bar (its edges run
-//! along the screw's axis or square to it) over all four turns, as it does stopped after two
-//! (`square-bar-screwed-partway-up-rod`).
+//! Built by the kernel's closed sweep (`swept::sweep`), cut from the rod by the Boolean: it takes
+//! the bar (its edges run along the screw's axis or square to it) over all four turns, as it does
+//! stopped after two (`square-bar-screwed-partway-up-rod`).
 use crate::sketch::block;
+use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{disc, prism};
 use cad_kernel::geom::tolerance;
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::swept::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 
@@ -25,10 +26,12 @@ pub fn build() -> Result<Brep, String> {
     let path = Trajectory::Twist(Screw {
         origin: [0., 0., 0.], axis: up, ratio: 1., advance: LEAD,
     });
-    // the kernel's swept solid cut from the rod on one arrangement: the bar's edges along the axis
-    // and square to it, screwed into cylinders and helicoidal sheets (a box's flat faces mesh
-    // exactly, at any bar)
+    // the kernel's swept solid alone (`swept::sweep`), then cut from the rod by the Boolean: the
+    // bar's edges along the axis and square to it, screwed into cylinders and helicoidal sheets (a
+    // box's flat faces mesh exactly, at any bar)
     let size = rod.size().max(bar.size());
-    cut_from(&rod, &bar, &path, ROLL, bar.size(), tolerance(size))
-        .map_err(|why| format!("the bar's sweep not built: {why:?}"))
+    let tol = tolerance(size);
+    let swept = sweep(&bar, &path, ROLL, tol)
+        .map_err(|why| format!("the bar's sweep not built: {why:?}"))?;
+    Ok(combined(&rod, &swept, Op::Cut, tol)?)
 }
