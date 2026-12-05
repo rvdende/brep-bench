@@ -3,17 +3,17 @@
 //! turned about the axis through (14, 0, 0) along (0, cos h, −sin h), h = atan(2π·4.5 / 30) —
 //! screwed about z, rising 30 a turn, from a turn of −144° to +384°.
 //!
-//! The kernel's closed sweep (`swept::sweep`, then the ordinary Boolean) takes the wheel whole: its
+//! The kernel's closed sweep (`sweeps::sweep`, then the ordinary Boolean) takes the wheel whole: its
 //! closed class refuses cones about an axis leaning to the screw (`Unbuilt::Curved`), and since
 //! 0.9.0 such a tool goes the contact's road — each flank's contact carried over the roll as a
 //! sheet, the sharp rim's fan (where the two flanks face either way along the motion) as a sheet of
 //! its own, given their meetings and the end poses, trimmed by membership in the sweep, and the
 //! result cut from the rod. No envelope is computed here.
 use crate::sketch::polygon;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{disc, prism, revolve};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use cad_kernel::util::space::{add, scale, sub};

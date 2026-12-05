@@ -12,5 +12,5 @@ pub fn build() -> Result<Brep, String> {
     // every edge, rounded together: the kernel puts a cylinder along each edge, shrinks each face to
     // where the rounds touch it and closes each corner with the ball touching its three faces
     let edges: Vec<usize> = (0..cube.edges.len()).collect();
-    rounded(&cube, &edges, ROUND, tolerance(cube.size()))
+    Ok(rounded(&cube, &edges, ROUND, tolerance(cube.size()))?)
 }

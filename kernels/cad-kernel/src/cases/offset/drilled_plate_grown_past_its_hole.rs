@@ -12,5 +12,5 @@ pub fn build() -> Result<Brep, String> {
     let plate = block([-10., -10., 0.], [10., 10., 4.])?;
     // the drill runs 1 past both faces of the plate
     let drill = prism(&disc([0., 0., -1.], [0., 0., 1.], 3.), 0., 6.)?;
-    grown(&combined(&plate, &drill, Op::Cut, 0.)?, GROWTH, Join::Round)
+    Ok(grown(&combined(&plate, &drill, Op::Cut, 0.)?, GROWTH, Join::Round)?)
 }

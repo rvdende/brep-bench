@@ -7,8 +7,10 @@ use crate::prelude::*;
 
 pub fn build(_: &mut Scene) -> Built {
     let dome = bezier_dome()?;
+    // (The top edge in the side y = 0, from x = 0 to x = 20: not the
+    // floor's, nor the upright edges at its ends.)
     let edge = pick(&dome, |a, m, b| {
-        near(a.y, 0.0) && near(m.y, 0.0) && near(b.y, 0.0) && m.z > 1.0
+        near(a.y, 0.0) && near(m.y, 0.0) && near(b.y, 0.0) && m.z > 1.0 && (b.x - a.x).abs() > 1.0
     });
     blended(&dome, &edge, &round(1.0), true)
 }

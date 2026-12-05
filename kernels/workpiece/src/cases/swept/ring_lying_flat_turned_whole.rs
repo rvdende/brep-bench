@@ -1,29 +1,13 @@
 //! The solid a ring fills as it is turned a whole turn about an upright line beside it.
 use crate::sweeps::*;
 use crate::prelude::*;
-use crate::scene::Piece;
+use workpiece_shape::moved::Motion;
 
-pub fn build(_: &mut Scene) -> Built {
-    // No sweep of a solid. Turned a whole turn about the z axis, the
-    // ring fills every circle about it that it meets: the revolve of its
-    // shadow on a half-plane through the axis. At height z its level
-    // section is the annulus about (8, 0) between 3 ∓ √(1 − z²), which
-    // circles about the axis meet from 5 − √(1 − z²) out to
-    // 11 + √(1 − z²): the stadium the case gives.
-    let arc = |center: [f64; 2]| Piece::Arc {
-        center,
-        clockwise: false,
-    };
-    turned_through(
-        [0.0, 0.0],
-        [5.0, -1.0],
-        &[
-            (Piece::Line, [11.0, -1.0]),
-            (arc([11.0, 0.0]), [11.0, 1.0]),
-            (Piece::Line, [5.0, 1.0]),
-            (arc([5.0, 0.0]), [5.0, -1.0]),
-        ],
-        0.0,
-        360.0,
-    )
+pub fn build(s: &mut Scene) -> Built {
+    let ring = placed(&torus(s, 3.0, 1.0, 0.0)?, &|p| p + Point3::X * 8.0)?;
+    // (Its top and bottom circles cross the meridians nearest and
+    // farthest from the line: what they sweep runs into itself, and is
+    // trimmed.)
+    let turn = Motion::turn(Point3::ZERO, Point3::Z, 0.0, std::f64::consts::TAU);
+    swept_whole(&ring, &turn, "swept")
 }

@@ -11,5 +11,5 @@ const TURN_DEGREES: f64 = 90.;
 pub fn build() -> Result<Brep, String> {
     let section = polygon(&[[INNER, 0., 0.], [OUTER, 0., 0.], [OUTER, 0., HEIGHT], [INNER, 0., HEIGHT]]);
     // a positive angle turns right-handed about the axis: from +x towards +y about +z
-    revolve(&section, [0., 0., 0.], [0., 0., 1.], TURN_DEGREES.to_radians())
+    Ok(revolve(&section, [0., 0., 0.], [0., 0., 1.], TURN_DEGREES.to_radians())?)
 }

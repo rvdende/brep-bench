@@ -5,5 +5,5 @@ use cad_kernel::topo::Brep;
 
 pub fn build() -> Result<Brep, String> {
     let body = torus([0., 0., 0.], [0., 0., 1.], 6., 2.)?;
-    shelled(&body, &[], 0.5, Side::In, Join::Round)
+    Ok(shelled(&body, &[], 0.5, Side::In, Join::Round)?)
 }

@@ -2,10 +2,10 @@
 //! solid cylinder of radius 2 about the vertical line through (−5, 0) from z = 7 to 15, slid
 //! without turning 30 along x.
 use crate::sketch::block;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{disc, prism};
 use cad_kernel::geom::tolerance;
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::TAU;
@@ -23,7 +23,7 @@ pub fn build() -> Result<Brep, String> {
     let path = Trajectory::Twist(Screw {
         origin: [-5., 0., FLOOR], axis: [1., 0., 0.], ratio: 0., advance: SLIDE,
     });
-    // the kernel's swept solid alone (`swept::sweep`), then cut from the block by the Boolean: the
+    // the kernel's swept solid alone (`sweeps::sweep`), then cut from the block by the Boolean: the
     // mill's flat end kept in its plane, its side's two rulings square to the slide swept into the
     // slot's walls
     let size = stock.size().max(mill.size());

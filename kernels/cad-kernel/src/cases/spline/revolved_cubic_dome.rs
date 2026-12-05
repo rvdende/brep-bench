@@ -27,5 +27,5 @@ pub fn build() -> Result<Brep, String> {
         ]],
         names: Vec::new(),
     };
-    revolve(&section, ORIGIN, [0., 0., 1.], TAU)
+    Ok(revolve(&section, ORIGIN, [0., 0., 1.], TAU)?)
 }

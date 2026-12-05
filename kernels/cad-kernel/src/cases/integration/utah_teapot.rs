@@ -74,13 +74,13 @@ fn mirrored(patch: &Patch) -> Patch {
 }
 
 fn bezier(row: &Row) -> Result<BSpline, String> {
-    BSpline::new(3, vec![0., 0., 0., 0., 1., 1., 1., 1.], row.to_vec())
+    Ok(BSpline::new(3, vec![0., 0., 0., 0., 1., 1., 1., 1.], row.to_vec())?)
 }
 
 fn patch(p: &Patch) -> Result<Brep, String> {
     let knots = vec![0., 0., 0., 0., 1., 1., 1., 1.];
-    sheet(Net { du: 3, dv: 3, uknots: knots.clone(), vknots: knots,
-                poles: p.iter().map(|row| row.to_vec()).collect(), weights: None })
+    Ok(sheet(Net { du: 3, dv: 3, uknots: knots.clone(), vknots: knots,
+                poles: p.iter().map(|row| row.to_vec()).collect(), weights: None })?)
 }
 
 /// The flat face inside the closed loop of cubic Bézier curves on `rows`, in the plane with
@@ -88,7 +88,7 @@ fn patch(p: &Patch) -> Result<Brep, String> {
 fn cap(rows: &[Row], normal: V) -> Result<Brep, String> {
     let loop_ = rows.iter().map(|r| Ok(ProfileEdge::Spline(Arc::new(bezier(r)?))))
         .collect::<Result<Vec<_>, String>>()?;
-    face(&Profile { origin: rows[0][0], normal, loops: vec![loop_], names: Vec::new() })
+    Ok(face(&Profile { origin: rows[0][0], normal, loops: vec![loop_], names: Vec::new() })?)
 }
 
 /// The solid the patches and the caps bound.

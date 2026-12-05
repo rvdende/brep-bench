@@ -14,5 +14,5 @@ use cad_kernel::topo::Brep;
 const ROUND: f64 = 1.;
 
 pub fn build() -> Result<Brep, String> {
-    grown(&shrunk(&half_pipe()?, ROUND, Join::Round)?, ROUND, Join::Round)
+    Ok(grown(&shrunk(&half_pipe()?, ROUND, Join::Round)?, ROUND, Join::Round)?)
 }

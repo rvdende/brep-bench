@@ -12,5 +12,5 @@ pub fn build() -> Result<Brep, String> {
     // the ball kept under the plane z = 3, then over the plane z = −3
     let barrel = kept(&ball, [0., 0., HALF_HEIGHT], [0., 0., -1.], 0.)?;
     let barrel = kept(&barrel, [0., 0., -HALF_HEIGHT], [0., 0., 1.], 0.)?;
-    shrunk(&barrel, 1., Join::Round)
+    Ok(shrunk(&barrel, 1., Join::Round)?)
 }

@@ -3,7 +3,7 @@
 //! slid without turning along the x axis by 30, from clear before the block to clear past it.
 //! Everything the mill passes through, cut.
 //!
-//! The mill's sweep is kentron's sweep of a solid (`sweep::solid`, one slide), cut from the block.
+//! The mill's sweep is kentron's cut by a sweep of a solid (`sweep::cut`, one slide), cut from the block.
 use crate::bench::{frame, p, v};
 use kentron::math::Direction;
 use kentron::primitives::{Cuboid, Cylinder};
@@ -13,6 +13,5 @@ use kentron::topology::{Model, Shape};
 pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let block = Cuboid::from_corners(p(0.0, -5.0, 0.0), p(20.0, 5.0, 10.0)).build(m)?;
     let mill = Cylinder::new(2.0, 8.0).with_frame(frame(p(-5.0, 0.0, 7.0), Direction::Z)).build(m)?;
-    let swept = sweep::solid(m, mill, &RigidMotion::Slide { by: v(30.0, 0.0, 0.0) })?;
-    kentron::boolean::difference(m, block, swept)
+    sweep::cut(m, block, mill, &RigidMotion::Slide { by: v(30.0, 0.0, 0.0) })
 }

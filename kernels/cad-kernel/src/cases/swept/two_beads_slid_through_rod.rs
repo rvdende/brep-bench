@@ -4,7 +4,7 @@
 use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{disc, prism, torus};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::sweeps::cut_from;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::TAU;

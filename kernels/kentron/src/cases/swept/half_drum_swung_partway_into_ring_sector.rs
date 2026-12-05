@@ -4,7 +4,7 @@
 //! flat face the rectangle 9 ≤ x ≤ 11, y = 0, turned rigidly about the z axis from −140° to +30°.
 //! Everything the half drum passes through, cut.
 //!
-//! The half drum's sweep is kentron's sweep of a solid (`sweep::solid`, one turn), cut from the
+//! The half drum's sweep is kentron's cut by a sweep of a solid (`sweep::cut`, one turn), cut from the
 //! block.
 use crate::bench::p;
 use crate::shared::swept::ring_sector;
@@ -20,6 +20,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let axis = Frame::new(p(10.0, 0.0, -0.5), Direction::Z, Direction::NEG_X);
     let half = Cylinder::new(1.0, 1.0).with_angle(PI).with_frame(axis).build(m)?;
     let turn = RigidMotion::Turn { axis: Axis::Z, from: (-140f64).to_radians(), to: 30f64.to_radians() };
-    let swept = sweep::solid(m, half, &turn)?;
-    kentron::boolean::difference(m, block, swept)
+    sweep::cut(m, block, half, &turn)
 }

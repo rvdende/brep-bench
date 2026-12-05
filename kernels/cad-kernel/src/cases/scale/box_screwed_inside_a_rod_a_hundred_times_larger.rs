@@ -3,10 +3,10 @@
 //! 200 ≤ z ≤ 300 passes through as it is screwed about z, rising 400 a turn, for two turns: a
 //! sealed helical cavity.
 use crate::sketch::block;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{disc, prism};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::TAU;
@@ -25,7 +25,7 @@ pub fn build() -> Result<Brep, String> {
     let tool = block(BOX_LO, BOX_HI)?;
     // the screw about z: a radian a radian of the roll, rising `RISE` a turn
     let path = Trajectory::Twist(Screw { origin: [0.; 3], axis: up, ratio: 1., advance: RISE });
-    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the rod by the Boolean
+    // the kernel's closed swept solid alone (`sweeps::sweep`), then cut from the rod by the Boolean
     // (a box's flat faces mesh exactly, at any bar)
     let size = rod.size();
     let tol = tolerance(size);

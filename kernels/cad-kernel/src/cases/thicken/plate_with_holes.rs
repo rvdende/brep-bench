@@ -11,5 +11,5 @@ pub fn build() -> Result<Brep, String> {
     let mut solid = plate;
     for x in [-5., 5.] { solid = combined(&solid, &prism(&disc([x, 0., -2.], [0., 0., 1.], 3.), 0., 4.)?, Op::Cut, 0.)?; }
     let faces = faces_through(&solid, &[[0., 5., 0.]])?;
-    thickened(&sheet_of(&solid, &faces)?, [-1., 1.], Join::Round)
+    Ok(thickened(&sheet_of(&solid, &faces)?, [-1., 1.], Join::Round)?)
 }

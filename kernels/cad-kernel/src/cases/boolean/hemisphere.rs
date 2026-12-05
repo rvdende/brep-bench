@@ -9,5 +9,5 @@ pub fn build() -> Result<Brep, String> {
     // the ball, its poles on the vertical through its centre
     let ball = sphere(centre, [0., 0., 1.], RADIUS)?;
     // the part above the xy plane
-    kept(&ball, centre, [0., 0., 1.], 0.)
+    Ok(kept(&ball, centre, [0., 0., 1.], 0.)?)
 }

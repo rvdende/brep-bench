@@ -24,5 +24,5 @@ pub fn build() -> Result<Brep, String> {
         names: Vec::new(),
     };
     // a sweep round an arc square to its plane's axis is a revolution: from +x towards +y
-    revolve(&section, [0., 0., 0.], [0., 0., 1.], FRAC_PI_2)
+    Ok(revolve(&section, [0., 0., 0.], [0., 0., 1.], FRAC_PI_2)?)
 }

@@ -2,7 +2,7 @@
 //! ground around it by a wheel carried along a screw, as a thread is ground.
 use crate::sweeps::*;
 use crate::prelude::*;
-use workpiece_shape::moved::{Motion, passed};
+use workpiece_shape::moved::Motion;
 
 pub fn build(s: &mut Scene) -> Built {
     let rod = rod(s, 2, [0.0, 0.0], 0.0, 20.0, 5.0, 0.0)?;
@@ -25,5 +25,5 @@ pub fn groove(s: &mut Scene) -> Built {
         to: 348f64.to_radians(),
         rise: 30.0 / std::f64::consts::TAU,
     };
-    kernel(passed(&wheel, &screw, "groove"))
+    swept_whole(&wheel, &screw, "groove")
 }

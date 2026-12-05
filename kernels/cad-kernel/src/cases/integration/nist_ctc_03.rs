@@ -118,7 +118,7 @@ impl Plane {
     fn slab(&self, loops: Vec<Vec<ProfileEdge>>, lo: f64, hi: f64) -> Result<Brep, String> {
         let n = self.normal();
         let k = (0..3).max_by(|&i, &j| n[i].abs().total_cmp(&n[j].abs())).unwrap_or(0);
-        prism(&self.profile(loops), lo * n[k], hi * n[k])
+        Ok(prism(&self.profile(loops), lo * n[k], hi * n[k])?)
     }
     /// The bend about `c` from `from` to `to` degrees: the ring between the inside radius and the
     /// outside one, closed by the sheet's two ends.

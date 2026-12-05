@@ -3,13 +3,13 @@
 //! upright axis runs from (0, 0) along x to (20, 0), a quarter turn about the vertical line through
 //! (20, 10) to (30, 10), carried rigidly, and along +y to (30, 30).
 //!
-//! The mill's closed swept solid along the whole path (`swept::sweep`: the closed class's one
+//! The mill's closed swept solid along the whole path (`sweeps::sweep`: the closed class's one
 //! arrangement of every piece's candidates), cut from the block by the ordinary Boolean.
 use crate::sketch::block;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{revolve, Profile, ProfileEdge};
 use cad_kernel::geom::{tolerance, Frame, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Piece, Pose, Screw, Trajectory};
 use std::f64::consts::{FRAC_PI_2, TAU};
@@ -43,7 +43,7 @@ fn mill() -> Result<Brep, String> {
     ];
     let meridian = Profile { origin: FOOT, normal: [0., 1., 0.], loops: vec![edges],
                              names: Vec::new() };
-    revolve(&meridian, FOOT, [0., 0., 1.], TAU)
+    Ok(revolve(&meridian, FOOT, [0., 0., 1.], TAU)?)
 }
 
 /// The constant twist `twist` taken up over the roll from `start` where the piece before it left

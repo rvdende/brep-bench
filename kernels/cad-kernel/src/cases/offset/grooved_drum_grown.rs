@@ -15,5 +15,5 @@ pub fn build() -> Result<Brep, String> {
         vec![ProfileEdge::Arc { frame: Frame::about(o, [0., 0., 1.]), r: 7., span: None }],
     ] };
     let groove = prism(&ring, 0., 1.6)?;
-    grown(&combined(&drum, &groove, Op::Cut, 0.)?, 1., Join::Round)
+    Ok(grown(&combined(&drum, &groove, Op::Cut, 0.)?, 1., Join::Round)?)
 }

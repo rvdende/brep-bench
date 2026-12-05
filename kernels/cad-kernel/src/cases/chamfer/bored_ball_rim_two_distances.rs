@@ -46,5 +46,5 @@ pub fn bored() -> Result<Region, String> {
         line([r, reach], [-r, reach], 0),
         line([-r, reach], [-r, -reach], 0),
     ]]);
-    boolean(&ball, &bore, Op::Cut, 1e-9 * RADIUS)
+    Ok(boolean(&ball, &bore, Op::Cut, 1e-9 * RADIUS)?)
 }

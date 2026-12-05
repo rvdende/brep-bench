@@ -2,10 +2,10 @@
 //! it.
 use crate::sweeps::*;
 use crate::prelude::*;
-use workpiece_shape::moved::{Motion, passed};
+use workpiece_shape::moved::Motion;
 
 pub fn build(s: &mut Scene) -> Built {
-    kernel(passed(&cone_on_w(s, 1.0)?, &spin(), "spun"))
+    swept_whole(&cone_on_w(s, 1.0)?, &spin(), "spun")
 }
 
 /// The cone along w = (cos 30°, 0, sin 30°), its point at −2w, opening at 50° to its base at +5w,

@@ -4,7 +4,7 @@
 use crate::cnc::{cutter, Cutter, Program};
 use crate::sketch::block;
 use cad_kernel::geom::tolerance;
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::sweeps::cut_from;
 use cad_kernel::topo::Brep;
 use std::f64::consts::PI;
 

@@ -4,7 +4,7 @@
 //! z = 1.4, carried along the screw about the z axis, right-handed, rising 2 a turn, from a turn
 //! of −140° to +140°. Everything the cutter passes through, cut.
 //!
-//! The cutter's sweep is kentron's sweep of a solid (`sweep::solid`, one screw), cut from the block.
+//! The cutter's sweep is kentron's cut by a sweep of a solid (`sweep::cut`, one screw), cut from the block.
 use crate::bench::{d, frame, p};
 use crate::shared::swept::ring_sector;
 use kentron::math::{Axis, Direction};
@@ -16,6 +16,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let block = ring_sector(m)?;
     let cutter = Cone::new(0.4, 1.0, 2.0).with_frame(frame(p(10.0, 0.0, -0.6), d(0.0, 0.0, 1.0))).build(m)?;
     let screw = RigidMotion::Screw { axis: Axis::new(p(0.0, 0.0, 0.0), Direction::Z), lead: 2.0, from: (-140f64).to_radians(), to: 140f64.to_radians() };
-    let swept = sweep::solid(m, cutter, &screw)?;
-    kentron::boolean::difference(m, block, swept)
+    sweep::cut(m, block, cutter, &screw)
 }

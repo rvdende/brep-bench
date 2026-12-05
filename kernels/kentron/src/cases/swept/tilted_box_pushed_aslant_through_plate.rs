@@ -4,7 +4,7 @@
 //! without turning along (4, 2, 18), from wholly below the plate to wholly above it. Everything the
 //! box passes through, cut.
 //!
-//! The box's sweep is kentron's sweep of a solid (`sweep::solid`, one slide), cut from the plate.
+//! The box's sweep is kentron's cut by a sweep of a solid (`sweep::cut`, one slide), cut from the plate.
 use crate::bench::{d, p, v};
 use kentron::math::Frame;
 use kentron::primitives::Cuboid;
@@ -17,6 +17,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let (e1, e2, e3) = (v(2.0, 1.0, 2.0) / 3.0, v(-2.0, 2.0, 1.0) / 3.0, v(1.0, 2.0, -2.0) / 3.0);
     let corner = p(-2.0, -1.0, -8.0) - e1 * 2.0 - e2 * 1.5 + e3;
     let tilted = Cuboid::new(4.0, 3.0, 2.0).with_frame(Frame::new(corner, d(-e3.x, -e3.y, -e3.z), d(e1.x, e1.y, e1.z))).build(m)?;
-    let swept = sweep::solid(m, tilted, &RigidMotion::Slide { by: v(4.0, 2.0, 18.0) })?;
-    kentron::boolean::difference(m, plate, swept)
+    sweep::cut(m, plate, tilted, &RigidMotion::Slide { by: v(4.0, 2.0, 18.0) })
 }

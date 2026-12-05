@@ -1,7 +1,7 @@
 //! A square column from z = 0 to 40 whose section at height z is the square of side 30 − z/2
 //! centred on the z axis, turned right-handed about it by 4.5° a unit of height: its corners on
 //! four conical spirals, its walls the segments between them; flat ends.
-use cad_kernel::family::{family, Run, Sheet, Stations, Wall, NODES};
+use cad_kernel::{family, Run, Sheet, Stations, Wall, NODES};
 use cad_kernel::geom::V;
 use cad_kernel::topo::Brep;
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, SQRT_2};
@@ -40,5 +40,5 @@ pub fn build() -> Result<Brep, String> {
         let sheet = Sheet::new(Run::Line, stations.clone(), nodes, false)?;
         Ok(Wall { sheet: Arc::new(sheet), name: "side".into() })
     }).collect::<Result<Vec<_>, String>>()?;
-    family(&[walls], 0., None)
+    Ok(family(&[walls], 0., None)?)
 }

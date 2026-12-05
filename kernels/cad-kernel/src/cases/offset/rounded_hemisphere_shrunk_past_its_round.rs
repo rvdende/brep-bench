@@ -44,5 +44,5 @@ pub fn build() -> Result<Brep, String> {
     let (origin, axis) = ([0., 0., 0.], [0., 0., 1.]);
     let profile = region_profile(&rounded, origin, [1., 0., 0.], axis, &|_| String::new());
     let hemisphere = revolve(&profile, origin, axis, TAU)?;
-    shrunk(&shrunk(&hemisphere, ROUND, Join::Round)?, SHRINK - ROUND, Join::Round)
+    Ok(shrunk(&shrunk(&hemisphere, ROUND, Join::Round)?, SHRINK - ROUND, Join::Round)?)
 }

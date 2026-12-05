@@ -8,5 +8,5 @@ pub fn build() -> Result<Brep, String> {
     // the concave upright edge, picked by its middle, filled with the quarter cylinder about the
     // line x = 9, y = 9
     let rounded = rolled(&l_block()?, &[[5., 5., 4.]], 4.)?;
-    grown(&rounded, 5., Join::Round)
+    Ok(grown(&rounded, 5., Join::Round)?)
 }

@@ -15,5 +15,5 @@ pub fn build() -> Result<Brep, String> {
         [0., 15., 0.],
     ]);
     // counter-clockwise from above, so its normal is +z and the prism rises along it
-    prism(&outline, 0., THICKNESS)
+    Ok(prism(&outline, 0., THICKNESS)?)
 }

@@ -3,7 +3,7 @@
 //! turning by 8 along (0.3, 0, √0.91), stopping inside the plate. Everything the bar passes
 //! through, cut.
 //!
-//! The bar's sweep is kentron's sweep of a solid (`sweep::solid`, one slide), cut from the plate.
+//! The bar's sweep is kentron's cut by a sweep of a solid (`sweep::cut`, one slide), cut from the plate.
 use crate::bench::{d, p, v};
 use kentron::math::{Direction, Frame};
 use kentron::primitives::Cuboid;
@@ -15,6 +15,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     // The bar: a √2 square along x from its lowest edge (y, z) = (0, −7), its sides along
     // (0, 1, 1) and (0, −1, 1).
     let bar = Cuboid::new(2f64.sqrt(), 2f64.sqrt(), 8.0).with_frame(Frame::new(p(6.0, 0.0, -7.0), Direction::X, d(0.0, 1.0, 1.0))).build(m)?;
-    let swept = sweep::solid(m, bar, &RigidMotion::Slide { by: v(0.3, 0.0, 0.91f64.sqrt()) * 8.0 })?;
-    kentron::boolean::difference(m, plate, swept)
+    sweep::cut(m, plate, bar, &RigidMotion::Slide { by: v(0.3, 0.0, 0.91f64.sqrt()) * 8.0 })
 }

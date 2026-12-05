@@ -10,9 +10,13 @@ use crate::prelude::*;
 
 pub fn build(_: &mut Scene) -> Built {
     Err(Grade::Refused(
-        "not built: the reference's 1385 faces (361 B-spline nets and 506 surfaces of extrusion \
-         among them) would have to be transcribed into code; the kernel cannot read them at run \
-         time, and a lofted likeness is graded wrong"
+        "not built: Workpiece has what the reference is made of (a surface from a control net, \
+         a curve extruded, booleans, rounds), but a pass is the original within 2e-5: its 361 \
+         B-spline nets and 506 extruded curves measured off the file, and each of its 1385 faces \
+         bounded again by the operation that bounds it (the deck well, the frames round the doors \
+         and windows, the wheel, the chimney, the lettering, the fillets). That remodelling has \
+         not been done; a lofted likeness is graded wrong, and the reference's faces sewn in as \
+         numbers would be the file taken in, not a build"
             .into(),
     ))
 }

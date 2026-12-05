@@ -1,7 +1,7 @@
 //! A square-to-octagon transition: the square ±20 at z = 0 to the octagon at z = 30 (the square
 //! ±14 with its corners cut off), each side of the square joined by a flat trapezoid to the
 //! octagon's side parallel to it, each corner by a flat triangle to the cut side facing it.
-use cad_kernel::family::{family, Run, Sheet, Stations, Wall, NODES};
+use cad_kernel::{family, Run, Sheet, Stations, Wall, NODES};
 use cad_kernel::geom::V;
 use cad_kernel::topo::Brep;
 use std::sync::Arc;
@@ -48,5 +48,5 @@ pub fn build() -> Result<Brep, String> {
         Ok(Wall { sheet: Arc::new(sheet), name: "side".into() })
     }).collect::<Result<Vec<_>, String>>()?;
     // an edge no longer than a billionth at an end has vanished there
-    family(&[walls], 1e-9, None)
+    Ok(family(&[walls], 1e-9, None)?)
 }

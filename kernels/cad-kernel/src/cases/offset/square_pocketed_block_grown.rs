@@ -9,5 +9,5 @@ pub fn build() -> Result<Brep, String> {
     let solid = block([0., 0., 0.], [20., 20., 6.])?;
     // the cutter from the pocket's floor on 1 past the top
     let pocket = block([6., 6., 3.], [14., 14., 7.])?;
-    grown(&combined(&solid, &pocket, Op::Cut, 0.)?, 1., Join::Round)
+    Ok(grown(&combined(&solid, &pocket, Op::Cut, 0.)?, 1., Join::Round)?)
 }

@@ -11,5 +11,5 @@ pub fn build() -> Result<Brep, String> {
     let rib = block([0., 0., 0.], [4., 8., 5.])?;
     // both upright edges of the end, each picked halfway up, rounded together
     let edges = edges_through(&rib, &[[0., 8., 2.5], [4., 8., 2.5]])?;
-    rounded(&rib, &edges, ROUND, tolerance(rib.size()))
+    Ok(rounded(&rib, &edges, ROUND, tolerance(rib.size()))?)
 }

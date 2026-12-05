@@ -70,5 +70,5 @@ pub fn chamfered_at(region: &Region, at: [f64; 2], legs: [(u32, Leg); 2], tag: u
         Step { seg: n.seg.part(0., t_n), ..n },
         Step { seg: across.reversed(), chart: None, tag },
     ]]);
-    boolean(region, &piece, if side > 0. { Op::Cut } else { Op::Union }, tol)
+    Ok(boolean(region, &piece, if side > 0. { Op::Cut } else { Op::Union }, tol)?)
 }

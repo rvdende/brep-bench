@@ -8,9 +8,10 @@ use crate::prelude::*;
 
 pub fn build(_: &mut Scene) -> Built {
     Err(Grade::Refused(
-        "the kernel has no sweep of a solid along a rigid motion: the leaning ball-end mill turned \
-         about the trunnion's level axes, and the bull-nose mill turned about z, sweep envelopes \
-         it cannot make, over a thousand moves"
+        "every move here is a slide or a turn, which the kernel sweeps a solid under \
+         (workpiece_shape::moved::cut_in_turn), but what over a thousand moves sweep, crowding \
+         together toward the pole, is joined by booleans that take about a second each where \
+         sweeps overlap: far beyond the time a case is given"
             .into(),
     ))
 }

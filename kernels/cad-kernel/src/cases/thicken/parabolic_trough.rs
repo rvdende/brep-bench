@@ -24,5 +24,5 @@ pub fn build() -> Result<Brep, String> {
     let trough = sheet(net)?;
     // its concave side, toward the focus: the side its normal points to, or the other
     let up = trough.faces[0].surface.normal([0.5, 0.5]).map_or(false, |n| n[2] > 0.) != trough.faces[0].reversed;
-    thickened(&trough, if up { [0., 1.] } else { [-1., 0.] }, Join::Round)
+    Ok(thickened(&trough, if up { [0., 1.] } else { [-1., 0.] }, Join::Round)?)
 }

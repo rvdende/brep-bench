@@ -26,5 +26,5 @@ pub fn build() -> Result<Brep, String> {
         if k != CONCAVE { on.push([ax, ay, HEIGHT / 2.]); }
     }
     let edges = edges_through(&prism, &on)?;
-    rounded(&prism, &edges, ROUND, tolerance(prism.size()))
+    Ok(rounded(&prism, &edges, ROUND, tolerance(prism.size()))?)
 }

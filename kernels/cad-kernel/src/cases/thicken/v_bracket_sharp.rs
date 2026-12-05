@@ -16,5 +16,5 @@ pub fn build() -> Result<Brep, String> {
     let end = polygon(&[[0., 0., 0.], [5., 0., h], [10., 0., 0.]]);
     let solid = prism(&end, 0., WIDTH)?;
     let faces = faces_through(&solid, &[[5., WIDTH / 2., 0.], [2.5, WIDTH / 2., h / 2.]])?;
-    thickened(&sheet_of(&solid, &faces)?, [0., 1.], Join::Sharp)
+    Ok(thickened(&sheet_of(&solid, &faces)?, [0., 1.], Join::Sharp)?)
 }

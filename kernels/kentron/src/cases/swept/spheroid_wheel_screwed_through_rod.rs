@@ -5,7 +5,7 @@
 //! wheel passes through, cut.
 //!
 //! The wheel is its meridian (half an ellipse and its axis) revolved and placed; its sweep is
-//! kentron's sweep of a solid (`sweep::solid`, one screw), cut from the rod.
+//! kentron's cut by a sweep of a solid (`sweep::cut`, one screw), cut from the rod.
 use crate::bench::p;
 use kentron::geometry::curve::{Curve, Ellipse};
 use kentron::make;
@@ -33,6 +33,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let place = Transform::translation(Vector::new(10.5, 0.0, 0.0)) * Transform::rotation(Axis::X, -(FRAC_PI_2 + h));
     let wheel = kentron::modify::transform(m, upright, &place, Default::default())?;
     let screw = RigidMotion::Screw { axis: Axis::new(p(0.0, 0.0, 0.0), Direction::Z), lead: 30.0, from: -FRAC_PI_2, to: 330f64.to_radians() };
-    let swept = sweep::solid(m, wheel, &screw)?;
-    kentron::boolean::difference(m, rod, swept)
+    sweep::cut(m, rod, wheel, &screw)
 }

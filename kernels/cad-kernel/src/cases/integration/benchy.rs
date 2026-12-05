@@ -322,14 +322,14 @@ fn op(a: Brep, bs: &[Brep], op: Op) -> Result<Brep, String> {
 
 /// The common part of the half-spaces a·x + b·y + c·z ≤ d: a block kept under each plane.
 fn convex(planes: &[[f64; 4]]) -> Result<Brep, String> {
-    planes.iter().try_fold(block([-60.; 3], [60.; 3])?, |piece, &[a, b, c, d]| {
+    Ok(planes.iter().try_fold(block([-60.; 3], [60.; 3])?, |piece, &[a, b, c, d]| {
         let k = a * a + b * b + c * c;
         kept(&piece, [a * d / k, b * d / k, c * d / k], unit([-a, -b, -c]), 0.)
-    })
+    })?)
 }
 
 fn cylinder(foot: V, along: V, r: f64, h: f64) -> Result<Brep, String> {
-    prism(&disc(foot, unit(along), r), 0., h)
+    Ok(prism(&disc(foot, unit(along), r), 0., h)?)
 }
 
 /// The edges in the plane through `o` spanned by `x` and `y` of an open outline in its
@@ -386,7 +386,7 @@ fn splines(loops: &[[&[f64]; 2]], z: f64) -> Result<Profile, String> {
 
 /// The prism through y = ±20 of an outline in the xz plane (`outline`'s corners).
 fn across(corners: &[Corner]) -> Result<Brep, String> {
-    prism(&outline([0.; 3], [1., 0., 0.], [0., 0., 1.], corners), -20., 20.)
+    Ok(prism(&outline([0.; 3], [1., 0., 0.], [0., 0., 1.], corners), -20., 20.)?)
 }
 
 /// The gunwale's band: aft, its outline in plan stood upright and kept between the sheer and the
@@ -464,7 +464,7 @@ fn hull() -> Result<Brep, String> {
 /// A sheet of the poles `poles` (rows along u, `du` the degree across them) over the knots given.
 fn net(du: usize, uknots: &[f64], dv: usize, vknots: &[f64], poles: Vec<Vec<V>>)
     -> Result<Brep, String> {
-    sheet(Net { du, dv, uknots: uknots.to_vec(), vknots: vknots.to_vec(), poles, weights: None })
+    Ok(sheet(Net { du, dv, uknots: uknots.to_vec(), vknots: vknots.to_vec(), poles, weights: None })?)
 }
 
 /// A point of the hull's edge along its net's row `i` (the stem the last, the transom's corner the

@@ -11,5 +11,5 @@ pub fn build() -> Result<Brep, String> {
     let plate = block([-10., -10., 0.], [10., 10., 4.])?;
     // the cutter from the recess's floor on 1 past the top
     let recess = prism(&disc([0., 0., 3.], [0., 0., 1.], 3.), 0., 2.)?;
-    grown(&combined(&plate, &recess, Op::Cut, 0.)?, 4., Join::Round)
+    Ok(grown(&combined(&plate, &recess, Op::Cut, 0.)?, 4., Join::Round)?)
 }

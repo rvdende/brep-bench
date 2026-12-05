@@ -8,5 +8,5 @@ use cad_kernel::topo::Brep;
 pub fn build() -> Result<Brep, String> {
     let body = kept(&torus([0., 0., 0.], [0., 0., 1.], 6., 2.)?, [0., 0., 0.], [0., 1., 0.], 0.)?;
     let open = faces_through(&body, &[[6.5, 0., 0.5], [-6.5, 0., 0.5]])?;
-    shelled(&body, &open, 0.5, Side::In, Join::Round)
+    Ok(shelled(&body, &open, 0.5, Side::In, Join::Round)?)
 }

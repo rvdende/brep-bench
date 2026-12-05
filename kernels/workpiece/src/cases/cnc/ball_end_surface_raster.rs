@@ -7,9 +7,10 @@ use crate::prelude::*;
 
 pub fn build(_: &mut Scene) -> Built {
     Err(Grade::Refused(
-        "the kernel has no sweep of a solid along a path: each of the 944 aslant moves of the \
-         ball-end mill would have to be built as the hull of two of its places (a slanted box, \
-         tubes and balls, some 3700 solids cut one by one), beyond the time a case is given"
+        "the kernel's sweep of a solid (workpiece_shape::moved) does not follow a contour that \
+         passes a hair from a pole of the face it crosses, as the great circle of the ball-end \
+         mill slid a little downhill does past the ball's tip; and joining 944 overlapping sweeps \
+         by booleans, at about a second each, is beyond the time a case is given"
             .into(),
     ))
 }

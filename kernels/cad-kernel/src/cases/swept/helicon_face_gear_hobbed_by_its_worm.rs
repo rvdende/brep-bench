@@ -5,7 +5,7 @@
 //! The ring is a disc less a disc, each a prism; the thread its axial trapezoid screwed
 //! (`build::screwed`, exact), cut to its ends and placed.
 //!
-//! Refused by the kernel at run time, by name. Its sweep cut from a blank (`swept::closed::cut_from`)
+//! Refused by the kernel at run time, by name. Its sweep cut from a blank (`sweeps::cut_from`)
 //! takes the worm on its rack's road (`swept::generated`), as it does the worm wheel's: read within
 //! the ring, the worm's end at x = 0 plays no part. But the worm's crest and root touch the gear only
 //! at that end, so the tooth spaces' floors are the crest corners' fans, and within the turns where

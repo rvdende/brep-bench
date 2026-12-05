@@ -445,7 +445,7 @@ fn turned(entry: V, axis: V, meridian: &[[f64; 2]]) -> Result<Brep, String> {
         .collect();
     let p = Profile { origin: entry, normal: unit(cross(a, u)), loops: vec![edges],
                       names: Vec::new() };
-    revolve(&p, entry, a, TAU)
+    Ok(revolve(&p, entry, a, TAU)?)
 }
 
 /// A drilled hole's meridian: each `(radius, depth)` bore in turn, from 1 short of the entry to its

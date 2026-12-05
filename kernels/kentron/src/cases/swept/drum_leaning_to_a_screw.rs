@@ -5,7 +5,7 @@
 //! right-handed, rising 1 a turn, from a turn of −140° to +140°. Everything the drum passes
 //! through, cut.
 //!
-//! The drum's sweep is kentron's sweep of a solid (`sweep::solid`, one screw), cut from the block.
+//! The drum's sweep is kentron's cut by a sweep of a solid (`sweep::cut`, one screw), cut from the block.
 use crate::bench::{frame, p};
 use crate::shared::swept::ring_sector;
 use kentron::math::{Axis, Direction, Vector};
@@ -19,6 +19,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let axis = Vector::new(0.0, lean.sin(), lean.cos());
     let drum = Cylinder::new(0.8, 3.0).with_frame(frame(p(10.0, 0.0, 0.0) - axis * 1.5, Direction::from_vector(axis))).build(m)?;
     let screw = RigidMotion::Screw { axis: Axis::new(p(0.0, 0.0, 0.0), Direction::Z), lead: 1.0, from: (-140f64).to_radians(), to: 140f64.to_radians() };
-    let swept = sweep::solid(m, drum, &screw)?;
-    kentron::boolean::difference(m, block, swept)
+    sweep::cut(m, block, drum, &screw)
 }

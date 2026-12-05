@@ -1,7 +1,7 @@
 //! A slab lofted through rectangles centred on the z axis, sides along x and y, from z = 0 to 24:
 //! their corners on the cubic Bézier guide (12, 3.2, 0), (18, −2.8, 8), (15, 0.2, 19),
 //! (3, 12.2, 24) and its mirror images in the xz plane, the yz plane and both; flat ends.
-use cad_kernel::family::{family, Run, Sheet, Stations, Wall, NODES};
+use cad_kernel::{family, Run, Sheet, Stations, Wall, NODES};
 use cad_kernel::geom::V;
 use cad_kernel::nurbs::BSpline;
 use cad_kernel::topo::Brep;
@@ -19,7 +19,7 @@ pub fn build() -> Result<Brep, String> {
     let guides = MIRRORS.iter().map(|&[sx, sy]| {
         let poles = GUIDE.iter().map(|p| [sx * p[0], sy * p[1], p[2]]).collect();
         BSpline::new(3, knots.clone(), poles)
-    }).collect::<Result<Vec<_>, String>>()?;
+    }).collect::<Result<Vec<_>, cad_kernel::KernelError>>()?;
     // The loft is a face family over the guides' common parameter t: the four guides share their
     // heights (mirror images), so at each t their points are a rectangle's corners at one height.
     // One piece with its six stations at the Gauss–Lobatto nodes: every corner is a cubic in t,
@@ -34,6 +34,6 @@ pub fn build() -> Result<Brep, String> {
         }).collect();
         let sheet = Sheet::new(Run::Line, stations.clone(), nodes, false)?;
         Ok(Wall { sheet: Arc::new(sheet), name: "side".into() })
-    }).collect::<Result<Vec<_>, String>>()?;
-    family(&[walls], 0., None)
+    }).collect::<Result<Vec<_>, cad_kernel::KernelError>>()?;
+    Ok(family(&[walls], 0., None)?)
 }

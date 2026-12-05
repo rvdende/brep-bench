@@ -7,7 +7,7 @@
 use crate::cnc::{cutter, rounded_loop, Cutter, Program};
 use crate::sketch::block;
 use cad_kernel::geom::tolerance;
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::sweeps::cut_from;
 use cad_kernel::topo::Brep;
 
 const ROUGHER: Cutter = Cutter::Flat { radius: 5., length: 30. };

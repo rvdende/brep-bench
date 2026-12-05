@@ -17,5 +17,5 @@ pub fn build() -> Result<Brep, String> {
     let tube = Profile { origin: centre, normal: axis.y, loops: vec![vec![section]], names: Vec::new() };
     let torus = revolve(&tube, axis.o, axis.z, TAU)?;
     // the side of the plane its unit normal (3, 0, −4)/5 points to, where z ≤ 3x/4
-    kept(&torus, [0., 0., 0.], [0.6, 0., -0.8], 0.)
+    Ok(kept(&torus, [0., 0., 0.], [0.6, 0., -0.8], 0.)?)
 }

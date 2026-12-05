@@ -36,7 +36,7 @@ pub fn build() -> Result<Brep, String> {
     let axis = [x + R[0], 0., z + R[0]];
     let corner = |b: &Brep| -> Result<Brep, String> {
         let b = kept(b, axis, unit([-1., slope, 0.]), 0.)?;
-        kept(&b, axis, unit([0., slope, -1.]), 0.)
+        Ok(kept(&b, axis, unit([0., slope, -1.]), 0.)?)
     };
     // the corner: the block over it out to the greatest radius, short of the two planes
     let reach = [x + R[1], DEPTH, z + R[1]];

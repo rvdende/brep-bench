@@ -15,7 +15,7 @@
 //! ellipse of `elliptic-cylinder-rim` passes as the kernel's exact `Curve::Ellipse`; a bean has
 //! no such curve. Nor is there another road: `build::drafted` (a 45° draft from z = 5 would be
 //! this chamfer) and `build::offset` refuse a spline, and the solid a 90° cone sweeps with its tip
-//! riding the spline at z = 5 (`swept::closed::cut_from` along `trajectory::Along`) is refused by
+//! riding the spline at z = 5 (`sweeps::cut_from` along `trajectory::Along`) is refused by
 //! the sweep's own judge (`Unbuilt::Wrong`).
 use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{prism, Profile, ProfileEdge};

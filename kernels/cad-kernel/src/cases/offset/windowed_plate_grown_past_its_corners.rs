@@ -11,5 +11,5 @@ pub fn build() -> Result<Brep, String> {
     let plate = block([-20., -15., 0.], [20., 15., 4.])?;
     // the window's punch runs 1 past both faces of the plate
     let window = prism(&rounded_rectangle([-10., -7.], [10., 7.], 2., -1.), 0., 6.)?;
-    grown(&combined(&plate, &window, Op::Cut, 0.)?, 3., Join::Round)
+    Ok(grown(&combined(&plate, &window, Op::Cut, 0.)?, 3., Join::Round)?)
 }

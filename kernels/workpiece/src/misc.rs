@@ -217,3 +217,57 @@ pub fn carried_round(outline: &hand::Sided, path: &Curve3, size: f64) -> Built {
         true,
     ))
 }
+
+/// A machine tool's program: the moves of its cutter, one after another, by where its tip goes.
+/// A straight move slides the cutter; an arc (G2 or G3, about an upright line) turns it about that
+/// line. (A cutter is round about its own axis, which the spindle spins it about all along: carried
+/// round an arc without turning, it passes through what it does turned about the arc's centre.)
+pub struct Program {
+    /// Where the tip starts.
+    pub start: Point3,
+    /// Where the tip is.
+    pub at: Point3,
+    moves: Vec<workpiece_shape::moved::Motion>,
+}
+
+impl Program {
+    /// A program whose tip starts at (`x`, `y`, `z`).
+    pub fn from(x: f64, y: f64, z: f64) -> Self {
+        Program {
+            start: Point3::new(x, y, z),
+            at: Point3::new(x, y, z),
+            moves: Vec::new(),
+        }
+    }
+
+    /// Straight on to (`x`, `y`, `z`).
+    pub fn to(&mut self, x: f64, y: f64, z: f64) {
+        let to = Point3::new(x, y, z);
+        self.moves
+            .push(workpiece_shape::moved::Motion::Slide { by: to - self.at });
+        self.at = to;
+    }
+
+    /// Straight on to (`x`, `y`) at the height the tip is at.
+    pub fn line(&mut self, x: f64, y: f64) {
+        self.to(x, y, self.at.z);
+    }
+
+    /// Round the upright line through (`x`, `y`) by the angle `turn` (anticlockwise seen from above
+    /// where it is more than nothing).
+    pub fn arc(&mut self, x: f64, y: f64, turn: f64) {
+        let centre = Point3::new(x, y, 0.0);
+        self.moves.push(workpiece_shape::moved::Motion::turn(
+            centre,
+            Point3::Z,
+            0.0,
+            turn,
+        ));
+        self.at = centre + rotation_z(turn) * (self.at - centre);
+    }
+
+    /// The moves.
+    pub fn moves(&self) -> &[workpiece_shape::moved::Motion] {
+        &self.moves
+    }
+}

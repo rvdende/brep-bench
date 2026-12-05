@@ -2,10 +2,10 @@
 //! solid cylinder of radius 3 about the vertical line through (1.5, 0) from z = −2 to 4, turned
 //! rigidly 120° about the z axis, which passes through its flat end.
 use crate::sketch::block;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{disc, prism};
 use cad_kernel::geom::tolerance;
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 
@@ -21,7 +21,7 @@ pub fn build() -> Result<Brep, String> {
     let mill = prism(&disc([OFF_AXIS, 0., FLOOR], up, RADIUS), 0., LENGTH)?;
     // the turn about z: a screw that does not advance, turning a radian a radian of the roll
     let path = Trajectory::Twist(Screw { origin: [0., 0., 0.], axis: up, ratio: 1., advance: 0. });
-    // the kernel's swept solid alone (`swept::sweep`), then cut from the block by the Boolean: the
+    // the kernel's swept solid alone (`sweeps::sweep`), then cut from the block by the Boolean: the
     // mill's side about an axis along the turn's, its end square to it kept in its own plane
     let size = stock.size().max(mill.size());
     let tol = tolerance(size);

@@ -10,7 +10,7 @@ const APART: f64 = 9.999999;
 
 /// The ball of radius `RADIUS` about `centre`, its poles on the vertical through it.
 fn ball(centre: V) -> Result<Brep, String> {
-    sphere(centre, [0., 0., 1.], RADIUS)
+    Ok(sphere(centre, [0., 0., 1.], RADIUS)?)
 }
 
 pub fn build() -> Result<Brep, String> {

@@ -7,5 +7,5 @@ use cad_kernel::topo::Brep;
 pub fn build() -> Result<Brep, String> {
     // the rounded box's floor swept up with its sides tapered from z = 0: each line moves inward
     // and each arc's radius shrinks about its centre, so the cones stay tangent to the planes
-    drafted(&rounded_rectangle([0., 0.], [30., 20.], 4., 0.), 0., 10., 5f64.to_radians())
+    Ok(drafted(&rounded_rectangle([0., 0.], [30., 20.], 4., 0.), 0., 10., 5f64.to_radians())?)
 }

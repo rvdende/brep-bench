@@ -1,29 +1,18 @@
 //! The cylinder of `fillet/elliptic-section-cylinder-rim` at a hundredth of its size: a pin a tenth
 //! of a millimetre across, if a unit is a millimetre.
 use crate::prelude::*;
-use crate::scene::Piece;
 
 pub fn build(s: &mut Scene) -> Built {
-    // The pin's half section, its corner rounded by the quarter of the
-    // ellipse about (0.04, 0.07) of semi-axes 0.01 across and 0.03 up
-    // (one rational quadratic), turned about the axis.
-    let w = std::f64::consts::FRAC_1_SQRT_2;
-    let quarter = Piece::Spline {
-        between: vec![[0.05, 0.1]],
-        degree: 2,
-        knots: Vec::new(),
-        weights: vec![1.0, w, 1.0],
+    let solid = rod(s, 2, [0.0, 0.0], 0.0, 0.1, 0.05, 0.0)?;
+    let rim = pick(&solid, |_, m, _| near(m.z, 0.1) && near(m.x.hypot(m.y), 0.05));
+    let Some(&edge) = rim.first() else {
+        return Err(Grade::Crashed("setup: no rim".into()));
     };
-    setup(s.outlined(
-        [0.0; 3],
-        upright(),
-        [0.0, 0.0],
-        &[
-            (Piece::Line, [0.05, 0.0]),
-            (Piece::Line, [0.05, 0.07]),
-            (quarter, [0.04, 0.1]),
-            (Piece::Line, [0.0, 0.1]),
-            (Piece::Line, [0.0, 0.0]),
-        ],
-    ))
+    // 0.01 across the top, 0.03 down the side: a round of two distances.
+    let shape = if is_top(&solid, first_face(&solid, edge)) {
+        unequal(0.01, 0.03)
+    } else {
+        unequal(0.03, 0.01)
+    };
+    blended(&solid, &rim, &shape, false)
 }

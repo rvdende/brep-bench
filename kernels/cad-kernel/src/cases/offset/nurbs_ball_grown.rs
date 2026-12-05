@@ -12,5 +12,5 @@ use cad_kernel::offset::{grown, Join};
 use cad_kernel::topo::Brep;
 
 pub fn build() -> Result<Brep, String> {
-    grown(&nurbs_sphere::build()?, 2., Join::Round)
+    Ok(grown(&nurbs_sphere::build()?, 2., Join::Round)?)
 }

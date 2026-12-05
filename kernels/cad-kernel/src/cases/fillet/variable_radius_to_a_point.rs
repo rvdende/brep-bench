@@ -30,7 +30,7 @@ pub fn build() -> Result<Brep, String> {
     let at = SIDE - R0;
     let corner = |b: &Brep| -> Result<Brep, String> {
         let b = kept(b, [at, at, 0.], unit([1., 0., slope]), 0.)?;
-        kept(&b, [at, at, 0.], unit([0., 1., slope]), 0.)
+        Ok(kept(&b, [at, at, 0.], unit([0., 1., slope]), 0.)?)
     };
     // the cone: radius R0 about the z axis at z = 0, its apex SIDE above, sheared so its section
     // at height z is centred at (SIDE − r(z), SIDE − r(z))

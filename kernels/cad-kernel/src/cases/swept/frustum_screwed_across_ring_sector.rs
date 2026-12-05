@@ -3,7 +3,7 @@
 //! z = −0.6 widening to 1 at z = 1.4, screwed about z — right-handed, rising 2 a turn — from a turn
 //! of −140° to +140°.
 //!
-//! Built by the kernel's swept solid alone (`swept::sweep`), then cut from the sector by the
+//! Built by the kernel's swept solid alone (`sweeps::sweep`), then cut from the sector by the
 //! Boolean. Until cad-kernel 0.29.1 it was refused as built wrong (`Unbuilt::Wrong`,
 //! its own judge): the sector's end through the axis at polar angle 0 cuts each groove wall — the
 //! patch a contact ruling of the frustum, turned a hundredth of a radian off the plane through both
@@ -11,10 +11,10 @@
 //! and the Boolean read the cut as far from both faces by samples that missed it (and at the other
 //! end as shorter than the tolerance by a speed read nought), leaving the walls uncut there.
 use crate::sketch::polygon;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{cone, revolve};
 use cad_kernel::geom::tolerance;
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 
@@ -26,7 +26,7 @@ const ROLL: [f64; 2] = [-140f64.to_radians(), 140f64.to_radians()];
 /// the half-plane y = 0, x > 0 turned right-handed about z.
 fn sector() -> Result<Brep, String> {
     let section = polygon(&[[8., 0., -1.], [12., 0., -1.], [12., 0., 1.], [8., 0., 1.]]);
-    revolve(&section, [0., 0., 0.], [0., 0., 1.], SECTOR)
+    Ok(revolve(&section, [0., 0., 0.], [0., 0., 1.], SECTOR)?)
 }
 
 pub fn build() -> Result<Brep, String> {
@@ -36,7 +36,7 @@ pub fn build() -> Result<Brep, String> {
     let path = Trajectory::Twist(Screw {
         origin: [0., 0., 0.], axis: up, ratio: 1., advance: LEAD,
     });
-    // the kernel's swept solid alone (`swept::sweep`), then cut from the sector by the Boolean: a
+    // the kernel's swept solid alone (`sweeps::sweep`), then cut from the sector by the Boolean: a
     // cone about an axis along the screw's, touching along the two rulings where its normal is
     // square to the screw's velocity, its rims' discs screwed into ramps
     let blank = sector()?;

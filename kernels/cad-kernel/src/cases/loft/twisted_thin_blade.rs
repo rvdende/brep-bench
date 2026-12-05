@@ -1,7 +1,7 @@
 //! A blade from z = 0 to 60 whose section at height z is the rectangle 40 × 0.4 centred on the
 //! z axis, turned right-handed about it by 6° a unit of height: a whole turn, its corners on four
 //! helices, its walls the segments between them; flat ends.
-use cad_kernel::family::{family, Run, Sheet, Stations, Wall, NODES};
+use cad_kernel::{family, Run, Sheet, Stations, Wall, NODES};
 use cad_kernel::geom::{Carry, V};
 use cad_kernel::topo::Brep;
 use std::f64::consts::TAU;
@@ -40,5 +40,5 @@ pub fn build() -> Result<Brep, String> {
     }).collect::<Result<Vec<_>, String>>()?;
     // the section carried rigidly, as stated: every wall lies exactly on what its foot's side
     // sweeps under the screw
-    family(&[walls], 0., Some(screw))
+    Ok(family(&[walls], 0., Some(screw))?)
 }

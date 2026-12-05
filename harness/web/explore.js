@@ -1,5 +1,6 @@
 // The explorer: every case, a row each, and each shown kernel's outcome of it, filtered by words,
-// category, tag, whether it is settled, a view, and each kernel's outcome.  What it shows is in
+// category, tag, whether it is settled, whether an implementation is elegant, a view, and each
+// kernel's outcome.  What it shows is in
 // the address, so a view can be linked to.  Only the rows in sight are in the page.
 import { load, tally, words, bar, legend, esc, casePage, kernelPage, thumbOf,
          failed, secondsText, megabytesText, solved, option, STEP_VERDICTS } from './board.js';
@@ -21,11 +22,15 @@ const FILTERS = [
   ['timeout', 'timeout'],
   ['implemented', 'implemented'],
   ['missing', 'missing'],
+  ['elegant', 'elegant ✦'],
 ];
 const FILTER_LABEL = Object.fromEntries(FILTERS);
-function admits(filter, o) {
+// whether kernel `k`'s outcome of case `i` is one its column's `filter` admits
+function admits(filter, k, i) {
+  const o = k.outcomes[i];
   switch (filter) {
     case '': return true;
+    case 'elegant': return !!k.elegance[i];
     case 'not-pass': return !solved(o) && o !== 'missing';
     case 'failed': return o === 'wrong' || o === 'crashed' || o === 'timeout';
     case 'implemented': return o !== 'missing';
@@ -39,7 +44,6 @@ const VIEWS = [
   ['onepass', 'where one kernel alone passes'],
   ['differ', 'where the shown kernels differ'],
   ['workaround', 'with a workaround'],
-  ['elegance', 'with an elegant solution'],
   ['faceted', 'with a faceted solid'],
   ['step', 'with a STEP that is not a closed B-rep'],
 ];
@@ -57,7 +61,10 @@ function start(b) {
     cats: new Set(params.getAll('cat')),
     tags: new Set(params.getAll('tag')),
     settled: params.get('settled') || '',
-    view: params.get('view') || '',
+    // only the cases one of the shown kernels solves elegantly (the view of that name, before it
+    // was a filter, is read as it)
+    elegant: params.has('elegant') || params.get('view') === 'elegance',
+    view: VIEWS.some(([v]) => v === params.get('view')) ? params.get('view') : '',
     // what a cell shows: its outcome, or what the run cost (its colour is the outcome's)
     cells: ['time', 'memory'].includes(params.get('cells')) ? params.get('cells') : '',
     shown: params.get('show')
@@ -85,6 +92,7 @@ function start(b) {
     for (const c of state.cats) p.append('cat', c);
     for (const t of state.tags) p.append('tag', t);
     if (state.settled) p.set('settled', state.settled);
+    if (state.elegant) p.set('elegant', '');
     if (state.view) p.set('view', state.view);
     if (state.cells) p.set('cells', state.cells);
     if (state.sort) p.set('sort', state.sort);
@@ -106,6 +114,8 @@ function start(b) {
       <select name=settled aria-label='Settled or not'>
         ${option('', 'settled or not', state.settled)}${option('yes', 'settled', state.settled)}
         ${option('no', 'unsettled', state.settled)}</select>
+      <button type=button class=chip data-toggle=elegant aria-pressed=${state.elegant}
+        title='Only the cases a shown kernel solves elegantly'>✦ elegant</button>
       <select name=view aria-label='View'>
         ${VIEWS.map(([v, l]) => option(v, l, state.view)).join('')}</select>
       <select name=cells aria-label='What a cell shows'>
@@ -123,7 +133,8 @@ function start(b) {
     <p class=muted>A cell's outcome links to the case's results; point at it for why, or how long
       it took (<em>cells: time</em> and <em>cells: memory</em> show what each run cost, coloured
       by outcome;
-      <a href='performance.html'>Performance</a> compares them). † marks a result reached by working around a feature the kernel lacks. Choose
+      <a href='performance.html'>Performance</a> compares them). † marks a result reached by working around a feature the kernel lacks; ✦ an implementation that stands out as elegant (point at it for why, or filter by
+      <em>✦ elegant</em>, or a kernel's column by <em>elegant ✦</em>, to list them). Choose
       kernels above to compare only them: <em>where the shown kernels differ</em> then lists the
       cases they do not agree on.</p>`;
 
@@ -149,7 +160,8 @@ function start(b) {
       if (state.settled === 'yes' && !c.settled) return false;
       if (state.settled === 'no' && c.settled) return false;
       for (const w of terms) if (!hay[i].includes(w)) return false;
-      for (const [k, f] of kernelFilters) if (!admits(f, k.outcomes[i])) return false;
+      for (const [k, f] of kernelFilters) if (!admits(f, k, i)) return false;
+      if (state.elegant && !shown.some((k) => k.elegance[i])) return false;
       switch (state.view) {
         case 'nopass': return !b.ran.some((k) => solved(k.outcomes[i]));
         case 'onepass': return b.ran.filter((k) => solved(k.outcomes[i])).length === 1;
@@ -158,7 +170,6 @@ function start(b) {
           return seen.size > 1;
         }
         case 'workaround': return shown.some((k) => k.workaround[i]);
-        case 'elegance': return shown.some((k) => k.elegance[i]);
         case 'faceted': return shown.some((k) => k.faceted[i] != null);
         case 'step': return shown.some((k) => k.stepVerdict[i] && k.stepVerdict[i] !== 'brep');
         default: return true;
@@ -190,6 +201,7 @@ function start(b) {
     const out = [];
     for (const c of state.cats) out.push(['cat', c, `category: ${c}`]);
     for (const t of state.tags) out.push(['tag', t, `tag: ${t}`]);
+    if (state.elegant) out.push(['elegant', '', 'elegant ✦']);
     for (const k of state.shown) {
       const f = state.filters.get(k);
       if (f) out.push(['filter', k, `${k}: ${FILTER_LABEL[f]}`]);
@@ -317,7 +329,11 @@ function start(b) {
     } else if (el.dataset.remove === 'cat') state.cats.delete(el.dataset.value);
     else if (el.dataset.remove === 'tag') state.tags.delete(el.dataset.value);
     else if (el.dataset.remove === 'filter') state.filters.delete(el.dataset.value);
-    else return;
+    else if (el.dataset.remove === 'elegant' || el.dataset.toggle === 'elegant') {
+      state.elegant = !state.elegant;
+      main.querySelector('[data-toggle=elegant]').setAttribute('aria-pressed', String(state.elegant));
+      frame.scrollTop = 0;
+    } else return;
     update();
   });
   frame.addEventListener('scroll', () => requestAnimationFrame(() => body(false)));

@@ -6,12 +6,12 @@
 //! Refused by the kernel once: the closed sweep's arrangement fails to meet one of the mill's
 //! circles with the sheet its round's contact sweeps (`Unbuilt::Failed`: where a circle meets an
 //! extrusion was not proved, the search reading more boxes than any may). It is built now by the
-//! front door (`swept::sweep`), the sweep alone, and cut from the block by the Boolean.
+//! front door (`sweeps::sweep`), the sweep alone, and cut from the block by the Boolean.
 use crate::sketch::block;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{revolve, Profile, ProfileEdge};
 use cad_kernel::geom::{tolerance, Frame, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use cad_kernel::util::space::{add, cross, scale};
@@ -44,7 +44,7 @@ fn mill(c: V, a: V, e: V) -> Result<Brep, String> {
     ];
     let meridian = Profile { origin: c, normal: cross(a, e), loops: vec![edges],
                              names: Vec::new() };
-    revolve(&meridian, c, a, TAU)
+    Ok(revolve(&meridian, c, a, TAU)?)
 }
 
 pub fn build() -> Result<Brep, String> {
@@ -55,7 +55,7 @@ pub fn build() -> Result<Brep, String> {
     // of τ
     let down = [0., 0., -1.];
     let path = Trajectory::Twist(Screw { origin: END, axis: down, ratio: 0., advance: PUSH });
-    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the block by the
+    // the kernel's closed swept solid alone (`sweeps::sweep`), then cut from the block by the
     // Boolean: the round, a band of a torus's tube leaning to the slide between smooth seams, at
     // both end poses and its contact's arc swept into the sheet over that arc of its contour; the
     // side's rulings into their tangent planes; the flat end's rim into an oblique cylinder

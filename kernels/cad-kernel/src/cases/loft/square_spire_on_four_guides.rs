@@ -2,7 +2,7 @@
 //! square 18 × 18 at z = 0 to the apex (0, 0, 24): their corners on the cubic Bézier ridge
 //! (9, 9, 0), (15, 15, 8), (12, 12, 19), (0, 0, 24) and its mirror images in the xz plane, the yz
 //! plane and both; a flat floor.
-use cad_kernel::family::{family, Run, Sheet, Stations, Wall, NODES};
+use cad_kernel::{family, Run, Sheet, Stations, Wall, NODES};
 use cad_kernel::geom::V;
 use cad_kernel::nurbs::BSpline;
 use cad_kernel::topo::Brep;
@@ -20,7 +20,7 @@ pub fn build() -> Result<Brep, String> {
     let ridges = MIRRORS.iter().map(|&[sx, sy]| {
         let poles = RIDGE.iter().map(|p| [sx * p[0], sy * p[1], p[2]]).collect();
         BSpline::new(3, knots.clone(), poles)
-    }).collect::<Result<Vec<_>, String>>()?;
+    }).collect::<Result<Vec<_>, cad_kernel::KernelError>>()?;
     // The loft is a face family over the ridges' common parameter t: the four ridges share their
     // heights (mirror images), so at each t their points are a square's corners at one height.
     // One piece with its six stations at the Gauss–Lobatto nodes: every corner is a cubic in t,
@@ -35,8 +35,8 @@ pub fn build() -> Result<Brep, String> {
         }).collect();
         let sheet = Sheet::new(Run::Line, stations.clone(), nodes, false)?;
         Ok(Wall { sheet: Arc::new(sheet), name: "side".into() })
-    }).collect::<Result<Vec<_>, String>>()?;
+    }).collect::<Result<Vec<_>, cad_kernel::KernelError>>()?;
     // at the top every side has vanished (no longer than a billionth): the section closes to the
     // apex, with no cap
-    family(&[walls], 1e-9, None)
+    Ok(family(&[walls], 1e-9, None)?)
 }

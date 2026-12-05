@@ -59,5 +59,5 @@ pub fn build() -> Result<Brep, String> {
     let (origin, axis) = ([0., 0., 0.], [0., 0., 1.]);
     let profile = region_profile(&filleted, origin, [1., 0., 0.], axis, &|_| String::new());
     let part = revolve(&profile, origin, axis, TAU)?;
-    grown(&grown(&part, FILLET, Join::Round)?, GROWTH - FILLET, Join::Round)
+    Ok(grown(&grown(&part, FILLET, Join::Round)?, GROWTH - FILLET, Join::Round)?)
 }

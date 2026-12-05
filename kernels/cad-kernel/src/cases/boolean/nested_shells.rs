@@ -8,7 +8,7 @@ use cad_kernel::topo::Brep;
 
 /// The ball of radius `r` about `centre`, its poles on the vertical through it.
 fn ball(centre: V, r: f64) -> Result<Brep, String> {
-    sphere(centre, [0., 0., 1.], r)
+    Ok(sphere(centre, [0., 0., 1.], r)?)
 }
 
 pub fn build() -> Result<Brep, String> {

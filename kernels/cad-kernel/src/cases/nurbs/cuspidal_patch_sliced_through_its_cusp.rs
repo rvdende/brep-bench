@@ -26,5 +26,5 @@ pub fn build() -> Result<Brep, String> {
     );
     let a = under(&patch, [11. / 20., 1.], [0., 1.])?;
     // below the plane: against its upward normal (0, −11/10, 1)
-    kept(&a, [0.5, 0.5, 0.55], unit([0., 1.1, -1.]), 0.)
+    Ok(kept(&a, [0.5, 0.5, 0.55], unit([0., 1.1, -1.]), 0.)?)
 }

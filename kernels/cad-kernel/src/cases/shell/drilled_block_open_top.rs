@@ -7,5 +7,5 @@ use cad_kernel::topo::Brep;
 pub fn build() -> Result<Brep, String> {
     let body = drilled(10.)?;
     let open = faces_through(&body, &[[2., 2., 10.]])?;
-    shelled(&body, &open, 1., Side::In, Join::Round)
+    Ok(shelled(&body, &open, 1., Side::In, Join::Round)?)
 }

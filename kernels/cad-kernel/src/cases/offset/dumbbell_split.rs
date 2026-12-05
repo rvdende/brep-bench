@@ -13,5 +13,5 @@ pub fn build() -> Result<Brep, String> {
     let outline = polygon(&[[0., 0., 0.], [10., 0., 0.], [10., 4., 0.], [14., 4., 0.],
         [14., 0., 0.], [24., 0., 0.], [24., 10., 0.], [14., 10., 0.], [14., 6., 0.],
         [10., 6., 0.], [10., 10., 0.], [0., 10., 0.]]);
-    shrunk(&prism(&outline, 0., THICKNESS)?, SHRINK, Join::Round)
+    Ok(shrunk(&prism(&outline, 0., THICKNESS)?, SHRINK, Join::Round)?)
 }

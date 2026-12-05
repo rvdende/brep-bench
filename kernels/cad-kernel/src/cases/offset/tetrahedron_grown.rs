@@ -6,5 +6,5 @@ use cad_kernel::topo::Brep;
 pub fn build() -> Result<Brep, String> {
     let corners = [[3., 3., 3.], [3., -3., -3.], [-3., 3., -3.], [-3., -3., 3.]];
     // the tetrahedron: its corners' convex hull
-    grown(&hull(&corners)?, 1., Join::Round)
+    Ok(grown(&hull(&corners)?, 1., Join::Round)?)
 }

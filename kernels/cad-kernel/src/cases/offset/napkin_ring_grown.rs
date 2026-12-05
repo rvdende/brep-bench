@@ -7,5 +7,5 @@ use cad_kernel::topo::Brep;
 pub fn build() -> Result<Brep, String> {
     let ball = sphere([0., 0., 0.], [0., 0., 1.], 5.)?;
     let bore = prism(&disc([0., 0., -6.], [0., 0., 1.], 3.), 0., 12.)?;
-    grown(&combined(&ball, &bore, Op::Cut, 0.)?, 1., Join::Round)
+    Ok(grown(&combined(&ball, &bore, Op::Cut, 0.)?, 1., Join::Round)?)
 }

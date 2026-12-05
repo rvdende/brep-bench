@@ -4,7 +4,7 @@
 //! union slid 40 along the z axis from below the rod to above it. Everything the wheel passes
 //! through, cut.
 //!
-//! The wheel is the beads' union; its sweep is kentron's sweep of a solid (`sweep::solid`, one
+//! The wheel is the beads' union; its sweep is kentron's cut by a sweep of a solid (`sweep::cut`, one
 //! slide), cut from the rod.
 use crate::bench::{d, frame, p, v};
 use kentron::primitives::{Cylinder, Torus};
@@ -16,6 +16,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let first = Torus::new(6.0, 2.0).with_frame(frame(p(11.5, 0.0, -9.0), d(0.0, 1.0, 0.0))).build(m)?;
     let second = Torus::new(6.0, 1.5).with_frame(frame(p(11.5, 1.5, -9.0), d(0.0, 1.0, 0.0))).build(m)?;
     let wheel = kentron::boolean::union(m, first, second)?;
-    let swept = sweep::solid(m, wheel, &RigidMotion::Slide { by: v(0.0, 0.0, 40.0) })?;
-    kentron::boolean::difference(m, rod, swept)
+    sweep::cut(m, rod, wheel, &RigidMotion::Slide { by: v(0.0, 0.0, 40.0) })
 }

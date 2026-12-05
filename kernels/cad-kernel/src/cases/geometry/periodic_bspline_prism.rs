@@ -28,5 +28,5 @@ pub fn build() -> Result<Brep, String> {
     let end = Profile { origin: [0., 0., 0.], normal: [0., 0., 1.],
                         loops: vec![vec![ProfileEdge::Spline(Arc::new(curve))]],
                         names: Vec::new() };
-    prism(&end, 0., HEIGHT)
+    Ok(prism(&end, 0., HEIGHT)?)
 }

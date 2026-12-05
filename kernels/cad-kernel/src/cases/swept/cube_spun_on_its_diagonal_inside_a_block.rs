@@ -3,7 +3,7 @@
 //! (−1, −1, −1) and (1, 1, 1).
 use crate::sketch::block;
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::sweeps::cut_from;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use cad_kernel::util::space::unit;

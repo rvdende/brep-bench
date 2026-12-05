@@ -2,10 +2,10 @@
 //! w = (1, 2, 2)/3: the cylinder of radius 5 about w from the origin to 20w, less everything a wheel
 //! passes through, the torus of radii 6 and 2 about 11.5u set along the helix the screw carries 5.5u
 //! along, screwed about w, rising 30 a turn, from a turn of −108° to one of 348°.
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{disc, prism, torus};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use cad_kernel::util::space::{scale, sub};

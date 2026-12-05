@@ -9,5 +9,5 @@ pub fn build() -> Result<Brep, String> {
     // the upper half ball's sphere
     let solid = kept(&sphere([0., 0., 0.], [0., 0., 1.], 5.)?, [0., 0., 0.], [0., 0., 1.], 0.)?;
     let faces = faces_through(&solid, &[[3., 0., 4.]])?;
-    thickened(&sheet_of(&solid, &faces)?, [-5., 0.], Join::Round)
+    Ok(thickened(&sheet_of(&solid, &faces)?, [-5., 0.], Join::Round)?)
 }

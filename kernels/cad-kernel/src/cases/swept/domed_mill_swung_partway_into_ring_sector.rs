@@ -4,10 +4,10 @@
 //! z = 1.2 − √3. It turns rigidly about z, right-handed, from −140° to +30°: it starts clear and
 //! stops halfway across.
 use crate::sketch::polygon;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{disc, prism, revolve, sphere};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::FRAC_PI_3;
@@ -25,7 +25,7 @@ const TO: f64 = 30.;
 /// The ring sector: its section in the half-plane at 0° turned 60° about z.
 fn sector() -> Result<Brep, String> {
     let section = polygon(&[[8., 0., -1.], [12., 0., -1.], [12., 0., 1.], [8., 0., 1.]]);
-    revolve(&section, [0.; 3], UP, FRAC_PI_3)
+    Ok(revolve(&section, [0.; 3], UP, FRAC_PI_3)?)
 }
 
 /// The mill: the cylinder of radius 1 about its axis from below the dome's lowest point up to
@@ -48,7 +48,7 @@ pub fn build() -> Result<Brep, String> {
     let tool = mill()?;
     // the turn about z: a screw that does not advance, a radian a radian of the roll
     let path = Trajectory::Twist(Screw { origin: [0.; 3], axis: UP, ratio: 1., advance: 0. });
-    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the sector by the
+    // the kernel's closed swept solid alone (`sweeps::sweep`), then cut from the sector by the
     // Boolean: the cap's meridian in the plane through both axes turned into tori about z, the
     // side's generators into cylinders, the sharp rim a circle square to the axis kept in its plane
     let size = blank.size().max(tool.size());

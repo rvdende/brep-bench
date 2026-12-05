@@ -32,5 +32,5 @@ pub fn build() -> Result<Brep, String> {
     let swept = slid(&inner, &path, [0., TAU], size, tolerance(size))
         .map_err(|why| format!("the inner box's sweep not built: {why:?}"))?;
     // everything within 1 of it: the kernel's offset with round joins
-    grown(&swept, ROUND, Join::Round)
+    Ok(grown(&swept, ROUND, Join::Round)?)
 }

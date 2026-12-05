@@ -3,10 +3,10 @@
 //! e₁ = (2, 1, 2)/3, e₂ = (−2, 2, 1)/3, e₃ = (1, 2, −2)/3 — slid without
 //! turning along (4, 2, 18), wholly through it.
 use crate::sketch::{block, polygon};
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::prism;
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use cad_kernel::util::space::{add, norm, scale, unit};
@@ -31,7 +31,7 @@ pub fn build() -> Result<Brep, String> {
     let path = Trajectory::Twist(Screw {
         origin: CENTRE, axis: unit(PUSH), ratio: 0., advance: norm(PUSH),
     });
-    // the kernel's swept solid alone (`swept::sweep`), then cut from the plate by the Boolean (a
+    // the kernel's swept solid alone (`sweeps::sweep`), then cut from the plate by the Boolean (a
     // box's flat faces mesh exactly, at any bar)
     let size = plate.size().max(tool.size());
     let tol = tolerance(size);

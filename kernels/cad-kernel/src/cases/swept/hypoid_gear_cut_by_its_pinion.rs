@@ -5,13 +5,13 @@
 //!
 //! As in the straight bevel case, the tooth's turn seen from the gear's is no constant twist, and the
 //! tooth is all planes and lines, so the kernel's sweep cut from the blank
-//! (`swept::closed::cut_from`) takes the contact's road under any motion (`swept::general`).
+//! (`sweeps::cut_from`) takes the contact's road under any motion (`swept::general`).
 //!
 //! Refused by the kernel at run time, after about 40 s: its trim finds a piece of a wall's family
 //! both the sweep's boundary and off it, parted by a meeting it was not given (`Unbuilt::Failed`).
 use crate::gears::{bevel_blank, bevel_tooth, in_mesh, turn};
 use cad_kernel::geom::{tolerance, Rigid};
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::sweeps::cut_from;
 use cad_kernel::topo::Brep;
 
 const BAR: f64 = 0.01;

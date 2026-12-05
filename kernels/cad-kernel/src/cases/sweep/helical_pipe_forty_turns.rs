@@ -20,5 +20,5 @@ pub fn build() -> Result<Brep, String> {
     // the path's tangent at (10, 0, 0), where the disc starts
     let tangent = unit([0., TAU * HELIX_RADIUS, PITCH]);
     let section = disc([HELIX_RADIUS, 0., 0.], tangent, RADIUS);
-    screwed(&section, [0., 0., 0.], [0., 0., 1.], TURNS * TAU, TURNS * PITCH)
+    Ok(screwed(&section, [0., 0., 0.], [0., 0., 1.], TURNS * TAU, TURNS * PITCH)?)
 }

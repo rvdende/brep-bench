@@ -4,5 +4,5 @@ use cad_kernel::topo::Brep;
 
 pub fn build() -> Result<Brep, String> {
     // the kernel's ellipsoid: its third axis along z, its first along x
-    ellipsoid([0., 0., 0.], [0., 0., 1.], [1., 0., 0.], [6., 4., 3.])
+    Ok(ellipsoid([0., 0., 0.], [0., 0., 1.], [1., 0., 0.], [6., 4., 3.])?)
 }

@@ -24,5 +24,5 @@ pub fn build() -> Result<Brep, String> {
     // the pyramid: the convex hull of its base's corners and its apex
     let solid = hull(&[[-a, -b, 0.], [a, -b, 0.], [a, b, 0.], [-a, b, 0.], APEX])?;
     // the union of every ball of radius ROUND inside it: shrunk by ROUND, then grown by it
-    grown(&shrunk(&solid, ROUND, Join::Round)?, ROUND, Join::Round)
+    Ok(grown(&shrunk(&solid, ROUND, Join::Round)?, ROUND, Join::Round)?)
 }

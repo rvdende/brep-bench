@@ -5,7 +5,7 @@
 //!
 //! The spring is the kernel's own sweep of the ball (`build::canal`: its disc screwed along the
 //! helix, a half ball at each end), and the push the kernel's closed sweep of that solid
-//! (`swept::sweep`, then the ordinary Boolean), which takes the spring whole: under a slide its
+//! (`sweeps::sweep`, then the ordinary Boolean), which takes the spring whole: under a slide its
 //! closed class takes faces that are planes, cylinders, cones, balls and tori and refuses the
 //! spring's coil, a screwed sheet (`Unbuilt::Curved`), and since 0.12.0 such a tool goes the
 //! contact's road — the coil's contact with the slide, read on its free-form face, and the half
@@ -13,10 +13,10 @@
 //! given their meetings and the end poses, trimmed by membership in the sweep, and the result cut
 //! from the plate.
 use crate::sketch::block;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::canal;
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use cad_kernel::util::space::{norm, unit};

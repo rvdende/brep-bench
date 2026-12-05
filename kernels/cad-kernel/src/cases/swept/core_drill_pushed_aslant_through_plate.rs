@@ -3,10 +3,10 @@
 //! from 18 to 6 before (0, 0, 2), its ends square to it, slid along u by 24. The core inside it is
 //! cut free and stays: two solids.
 use crate::sketch::block;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{disc, prism, Profile};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use cad_kernel::util::space::{add, scale};
@@ -35,7 +35,7 @@ pub fn build() -> Result<Brep, String> {
     let tube = prism(&Profile { origin: foot, normal: u, loops, names: Vec::new() }, 0., LENGTH)?;
     // the slide along u: a screw that does not turn, advancing its whole length over a roll of τ
     let path = Trajectory::Twist(Screw { origin: CENTRE, axis: u, ratio: 0., advance: PUSH });
-    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the plate by the
+    // the kernel's closed swept solid alone (`sweeps::sweep`), then cut from the plate by the
     // Boolean: each of the tube's cylinders along the slide swept along itself, its flat ends at
     // both end poses
     let size = plate.size().max(tube.size());

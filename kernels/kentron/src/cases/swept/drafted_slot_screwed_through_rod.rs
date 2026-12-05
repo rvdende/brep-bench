@@ -33,6 +33,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let slot = make::planar_face(m, wire)?;
     let bar = sweep::extrude_drafted(m, slot, Vector::new(-8.0, 0.0, 0.0), 3f64.to_radians())?;
     let screw = RigidMotion::Screw { axis: Axis::new(p(0.0, 0.0, 0.0), Direction::Z), lead: 6.0, from: -FRAC_PI_2, to: 1350f64.to_radians() };
-    let swept = sweep::solid(m, bar, &screw)?;
-    kentron::boolean::difference(m, rod, swept)
+    sweep::cut(m, rod, bar, &screw)
 }

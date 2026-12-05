@@ -10,5 +10,5 @@ pub fn build() -> Result<Brep, String> {
     // the ball, its poles on the vertical through its centre
     let ball = sphere([0., 0., 0.], [0., 0., 1.], RADIUS)?;
     // the plane through the pole, kept on the side of the centre: towards −(1, 0, 1)
-    kept(&ball, [0., 0., RADIUS], unit([-1., 0., -1.]), 0.)
+    Ok(kept(&ball, [0., 0., RADIUS], unit([-1., 0., -1.]), 0.)?)
 }

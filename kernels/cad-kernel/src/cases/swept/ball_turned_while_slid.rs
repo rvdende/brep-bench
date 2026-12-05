@@ -4,14 +4,14 @@
 //! then slid by (25t, 0, 0). The solid is everything the ball passes through: its centre runs along
 //! a curtate trochoid from (5, 0, 0) to (20, 0, 0), no tighter than the ball's radius.
 //!
-//! The kernel's sweep of a ball (`swept::canal`): it reads the ball's centre's path off the
+//! The kernel's sweep of a ball (`sweeps::ball`, `sweeps::tube`): it reads the ball's centre's path off the
 //! trajectory and carries the ball's disc square to it, a face family no closed form carries,
 //! capped by a half ball at each end (the recipe's `Canal` node, as a document's ball sweep is
 //! built).
 use cad_kernel::build::sphere;
 use cad_kernel::geom::V;
 use cad_kernel::recipe::{node, Node};
-use cad_kernel::swept::canal::{ball, tube};
+use cad_kernel::sweeps::{ball, tube};
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::collections::BTreeMap;
@@ -39,5 +39,5 @@ pub fn build() -> Result<Brep, String> {
         .ok_or("the ball's tube is a screw's meeting itself")?;
     let canal =
         Node::Canal { centre: swept.centre, radius: swept.radius, spine: swept.spine, face };
-    node(&canal, &BTreeMap::new())
+    Ok(node(&canal, &BTreeMap::new())?)
 }

@@ -4,5 +4,5 @@ use cad_kernel::offset::{shrunk, Join};
 use cad_kernel::topo::Brep;
 
 pub fn build() -> Result<Brep, String> {
-    shrunk(&torus([0., 0., 0.], [0., 0., 1.], 10., 3.)?, 1.5, Join::Round)
+    Ok(shrunk(&torus([0., 0., 0.], [0., 0., 1.], 10., 3.)?, 1.5, Join::Round)?)
 }

@@ -3,10 +3,10 @@
 //! (−8, 0, 14) along y: a sharp rim of radius 6, flanks leaning 30° either side, a bore of radius
 //! 3 — slid without turning 36 along x.
 use crate::sketch::{block, polygon};
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::revolve;
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::TAU;
@@ -25,7 +25,7 @@ pub fn build() -> Result<Brep, String> {
     let path = Trajectory::Twist(Screw {
         origin: CENTRE, axis: [1., 0., 0.], ratio: 0., advance: SLIDE,
     });
-    // the kernel's swept solid alone (`swept::sweep`), then cut from the block by the Boolean: each
+    // the kernel's swept solid alone (`sweeps::sweep`), then cut from the block by the Boolean: each
     // flank's ruling square to the slide swept into a plane, the rim's circle swept into an oblique
     // cylinder
     let size = stock.size().max(wheel.size());

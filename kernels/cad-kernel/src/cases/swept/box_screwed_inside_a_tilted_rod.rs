@@ -3,10 +3,10 @@
 //! cube 2.5 ≤ p·u ≤ 3.5, −0.5 ≤ p·v ≤ 0.5, 2 ≤ p·w ≤ 3 passes through as it is screwed about w,
 //! rising 4 a turn, for two turns: a sealed helical cavity.
 use crate::sketch::block;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{disc, prism};
 use cad_kernel::geom::{tolerance, Frame, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::TAU;

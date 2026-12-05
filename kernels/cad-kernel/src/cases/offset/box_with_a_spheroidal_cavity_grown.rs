@@ -10,5 +10,5 @@ use cad_kernel::topo::Brep;
 pub fn build() -> Result<Brep, String> {
     let cube = block([-10., -10., -10.], [10., 10., 10.])?;
     let hollow = combined(&cube, &oblate_spheroid::build()?, Op::Cut, 0.)?;
-    grown(&hollow, 1., Join::Round)
+    Ok(grown(&hollow, 1., Join::Round)?)
 }

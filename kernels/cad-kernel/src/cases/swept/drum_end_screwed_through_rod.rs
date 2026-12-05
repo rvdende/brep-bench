@@ -2,17 +2,17 @@
 //! mill — the cylinder of radius 1.2 about the x axis from x = 4 to 12 — screwed about z,
 //! right-handed and rising 6 a turn, from a turn of −90° to 1350°.
 //!
-//! The kernel's closed sweep (`swept::sweep`, then the ordinary Boolean) takes the mill whole: its
+//! The kernel's closed sweep (`sweeps::sweep`, then the ordinary Boolean) takes the mill whole: its
 //! closed class takes under a screw a cylinder only about an axis along the screw's, and a circle
 //! only square to it, and refuses this mill, which stands square to it (`Unbuilt::Curved`: its
 //! side's contact and its rims screwed are curved past what the candidates hold); since 0.10.0 such
 //! a tool goes the contact's road — the side's contact and each sharp rim's fan carried over the
 //! roll as sheets, given their meetings and the end poses, trimmed by membership in the sweep, and
 //! the result cut from the rod.
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{disc, prism};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 

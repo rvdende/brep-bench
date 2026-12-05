@@ -36,7 +36,7 @@ fn vault() -> Result<Brep, String> {
         ]],
         names: Vec::new(),
     };
-    prism(&section, 0., 2. * HALF)
+    Ok(prism(&section, 0., 2. * HALF)?)
 }
 
 pub fn build() -> Result<Brep, String> {

@@ -70,5 +70,5 @@ pub fn build() -> Result<Brep, String> {
     let outline = Profile { origin: [0., 0., 0.], normal, loops: vec![edges], names: Vec::new() };
     // the section at y = h is the outline moved h·tan 2° into its material: straight sides
     // inward, tip arcs smaller and fillet arcs larger about their centres
-    drafted(&outline, 0., HEIGHT, DRAFT_DEGREES.to_radians())
+    Ok(drafted(&outline, 0., HEIGHT, DRAFT_DEGREES.to_radians())?)
 }

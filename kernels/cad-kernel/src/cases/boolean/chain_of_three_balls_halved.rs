@@ -13,5 +13,5 @@ pub fn build() -> Result<Brep, String> {
     let two = combined(&first, &second, Op::Union, 0.)?;
     let chain = combined(&two, &third, Op::Union, 0.)?;
     // the part above the xy plane
-    kept(&chain, [0., 0., 0.], [0., 0., 1.], 0.)
+    Ok(kept(&chain, [0., 0., 0.], [0., 0., 1.], 0.)?)
 }

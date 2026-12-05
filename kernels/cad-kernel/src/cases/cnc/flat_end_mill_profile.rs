@@ -4,7 +4,7 @@
 use crate::cnc::{cutter, rounded_loop, Cutter, Program};
 use crate::sketch::block;
 use cad_kernel::geom::tolerance;
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::sweeps::cut_from;
 use cad_kernel::topo::Brep;
 
 /// The cross the tip runs round, anticlockwise from the middle of its lowest side.

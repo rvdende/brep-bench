@@ -8,7 +8,7 @@
 use crate::sketch::polygon;
 use cad_kernel::build::{revolve, Profile, ProfileEdge};
 use cad_kernel::geom::{tolerance, Frame, V};
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::sweeps::cut_from;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::{FRAC_PI_2, TAU};
@@ -36,7 +36,7 @@ fn sector() -> Result<Brep, String> {
     let [inner, outer] = RADII;
     let section = polygon(&[at(inner, -HALF_HEIGHT), at(outer, -HALF_HEIGHT),
                             at(outer, HALF_HEIGHT), at(inner, HALF_HEIGHT)]);
-    revolve(&section, [0.; 3], UP, 2. * HALF_ANGLE.to_radians())
+    Ok(revolve(&section, [0.; 3], UP, 2. * HALF_ANGLE.to_radians())?)
 }
 
 /// The mill: its meridian in the half-plane y = 0 beyond its axis — from the ball's lowest point
@@ -53,7 +53,7 @@ fn mill() -> Result<Brep, String> {
     ];
     let meridian = Profile { origin: CENTRE, normal: [0., 1., 0.], loops: vec![edges],
                              names: Vec::new() };
-    revolve(&meridian, CENTRE, UP, TAU)
+    Ok(revolve(&meridian, CENTRE, UP, TAU)?)
 }
 
 pub fn build() -> Result<Brep, String> {

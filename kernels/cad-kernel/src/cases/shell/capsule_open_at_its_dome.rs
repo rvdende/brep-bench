@@ -7,5 +7,5 @@ use cad_kernel::topo::Brep;
 pub fn build() -> Result<Brep, String> {
     let body = capsule(5., 10.)?;
     let open = faces_through(&body, &[[3., 0., 14.]])?;
-    shelled(&body, &open, 1., Side::In, Join::Round)
+    Ok(shelled(&body, &open, 1., Side::In, Join::Round)?)
 }

@@ -7,5 +7,5 @@ use cad_kernel::topo::Brep;
 pub fn build() -> Result<Brep, String> {
     let body = rounded_plate([0., 0.], [20., 14.], 2., 10.)?;
     let open = faces_through(&body, &[[10., 7., 10.]])?;
-    shelled(&body, &open, 3., Side::In, Join::Round)
+    Ok(shelled(&body, &open, 3., Side::In, Join::Round)?)
 }

@@ -40,5 +40,5 @@ pub fn build() -> Result<Brep, String> {
         names: Vec::new(),
     };
     // swept along its normal from −5 to 5: y from 5 to −5
-    prism(&outline, -HALF_THICKNESS, HALF_THICKNESS)
+    Ok(prism(&outline, -HALF_THICKNESS, HALF_THICKNESS)?)
 }

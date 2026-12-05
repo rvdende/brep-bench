@@ -2,10 +2,10 @@
 //! of radius 2 about the line y = 0, z = −5 from x = 6 to 14, its ends flat — slid without turning
 //! straight up by 16, from wholly below the plate to wholly above it.
 use crate::sketch::block;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{disc, prism};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::TAU;
@@ -24,7 +24,7 @@ pub fn build() -> Result<Brep, String> {
     // the slide up z: a screw that does not turn, advancing its whole length over a roll of τ
     let up = [0., 0., 1.];
     let path = Trajectory::Twist(Screw { origin: END, axis: up, ratio: 0., advance: PUSH });
-    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the plate by the
+    // the kernel's closed swept solid alone (`sweeps::sweep`), then cut from the plate by the
     // Boolean: the side's rulings whose normal is square to the push swept into the planes tangent
     // along them, the flat ends kept in their planes, the rims swept along their own planes
     let size = plate.size().max(drum.size());

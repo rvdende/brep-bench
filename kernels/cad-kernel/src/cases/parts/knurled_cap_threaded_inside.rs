@@ -31,7 +31,7 @@ fn knurl() -> Result<Brep, String> {
     // the hole, walked the other way about
     let mut loops = vec![outline];
     loops.extend(disc([0., 0., from], [0., 0., -1.], OUTSIDE - 0.15).loops);
-    prism(&Profile { origin: [0., 0., from], normal: [0., 0., 1.], loops, names: vec![] }, 0., to - from)
+    Ok(prism(&Profile { origin: [0., 0., from], normal: [0., 0., 1.], loops, names: vec![] }, 0., to - from)?)
 }
 
 /// The thread's ridge inside the skirt: its trapezoid in the half-plane y = 0, centred on z = −0.7
@@ -47,7 +47,7 @@ fn thread() -> Result<Brep, String> {
     let turns = (to - from + 2. * pitch) / pitch;
     let ridge = screwed(&section, [0.; 3], [0., 0., 1.], TAU * turns, pitch * turns)?;
     let ridge = kept(&ridge, [0., 0., from], [0., 0., 1.], 0.)?;
-    kept(&ridge, [0., 0., to], [0., 0., -1.], 0.)
+    Ok(kept(&ridge, [0., 0., to], [0., 0., -1.], 0.)?)
 }
 
 pub fn build() -> Result<Brep, String> {

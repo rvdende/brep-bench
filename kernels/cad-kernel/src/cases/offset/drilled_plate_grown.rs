@@ -9,5 +9,5 @@ use cad_kernel::topo::Brep;
 pub fn build() -> Result<Brep, String> {
     let plate = block([-10., -10., 0.], [10., 10., 4.])?;
     let drill = prism(&disc([0., 0., -1.], [0., 0., 1.], 3.), 0., 6.)?;
-    grown(&combined(&plate, &drill, Op::Cut, 0.)?, 1., Join::Round)
+    Ok(grown(&combined(&plate, &drill, Op::Cut, 0.)?, 1., Join::Round)?)
 }

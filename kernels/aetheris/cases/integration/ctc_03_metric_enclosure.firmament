@@ -1,189 +1,21 @@
-// CTC-03 metric manufacturing release.
-Static sheetThickness: Length = 2mm tol 0.12mm
-Static deckWidth: Length = 240mm tol 0.5mm
-Static deckLength: Length = 370mm tol 0.5mm
-Static insideBendRadius: Length = 6mm
-Static fastenerDiameter: Length = 16mm tol 0.15mm
-Static largeAccessDiameter: Length = 51mm tol 0.2mm
-Static smallAccessDiameter: Length = 38mm tol 0.2mm
-Static mountDiameter: Length = 11mm tol 0.15mm
-Static serviceDiameter: Length = 27mm tol 0.15mm
-Static serviceFastenerDiameter: Length = 5mm tol 0.15mm
+// Metric manufacturing release of the CTC-03 enclosure.
+Include "ctc03-enclosure-family.firmament";
 
-Profile DeckBlank = Rect2 { center: [deckWidth / 2, deckLength / 2]; size: [deckWidth, deckLength] }
+SheetMetal Ctc03 = Ctc03Enclosure<
+    spec: Metric,
+    squareMouthFoot: RearMountingFlange.Outer,
+    roundMouthFoot: FrontMountingFlange.Outer
+>
 
-Concept Ctc03ManufacturedIntent {
-    MainDeck: SheetRegion
-    BaseFastenerPattern: SheetPattern
-    VentSlots: SheetPattern
-    RearMountHoles: SheetPattern
-    FrontMountHoles: SheetPattern
-    ServiceHole: SheetPattern
-    ServiceInnerHoles: SheetPattern
-    ServiceOuterHoles: SheetPattern
-    Flat: FlatPattern
-}
-
-SheetMetal Ctc03 : Ctc03ManufacturedIntent {
-    manufacturing: Ctc03MetricRelease;
-    Intent: Manufacturing;
-    Thickness: sheetThickness;
-    KFactor: 0.42;
-    Material: "ASTM B209 5052-H32 aluminium sheet";
-
-    Base MainDeck {
-        Profile: DeckBlank;
-        // Retained M8 model frame for provenance/comparison only; this is not controlled PMI.
-        Origin: (-241.3mm, 58.08726mm, 76.2mm);
-    }
-
-    Flange FrontWall { From: MainDeck.Front; Height: 62mm; Angle: 90deg; insideRadius: insideBendRadius; Direction: Down; StartTermination: Trimmed; StartTerminationSetback: 9mm; EndTermination: Trimmed; EndTerminationSetback: 9mm; }
-    Flange RearWall  { From: MainDeck.Rear;  Height: 62mm; Angle: 90deg; insideRadius: insideBendRadius; Direction: Down; StartTermination: Trimmed; StartTerminationSetback: 9mm; EndTermination: Trimmed; EndTerminationSetback: 9mm; }
-    Flange LeftWall  { From: MainDeck.Left;  Height: 45mm; Angle: 90deg; insideRadius: insideBendRadius; Direction: Up; }
-    Flange RightWall { From: MainDeck.Right; Height: 32mm; Angle: 90deg; insideRadius: insideBendRadius; Direction: Up; }
-
-    Flange FrontMountingFlange { From: FrontWall.Outer; Length: 44mm; Angle: 90deg; insideRadius: insideBendRadius; Direction: Up; }
-    Flange RearMountingFlange  { From: RearWall.Outer; Length: 44mm; Angle: 90deg; insideRadius: insideBendRadius; Direction: Up; }
-    Flange AngledServiceFlange { From: RightWall.ServiceFlangeAttachment; Length: 49mm; Angle: 45deg; insideRadius: insideBendRadius; Direction: Down; }
-}
-
-// Right wall edge in local U/inset coordinates, centered on the flange.
-Static serviceLandHalf: Length = 125mm / 2
-Static recessHalf: Length = serviceLandHalf + 64mm
-Static recessDepth: Length = 15mm
-Static landInset: Length = 3mm
-
-Path ServiceRecessGuide {
-    start: Point2(-recessHalf - 15mm, 0mm)
-    Line LeadIn { to: Point2(-recessHalf, recessDepth) }
-    Line LeftRecessRun { to: Point2(-serviceLandHalf, recessDepth) }
-    Line RiseToAttachment { to: Point2(-serviceLandHalf, landInset) }
-    Line AttachmentLand { to: Point2(serviceLandHalf, landInset) }
-    Line FallFromAttachment { to: Point2(serviceLandHalf, recessDepth) }
-    Line RightRecessRun { to: Point2(recessHalf, recessDepth) }
-    Line LeadOut { to: Point2(recessHalf + 15mm, 0mm) }
-}
-
-EdgeProfile RightWall.Outer {
-    Replace RightWallServiceProfile {
-        anchor: CenteredAt(deckLength / 2)
-        trace: ServiceRecessGuide
-        expose: [ServiceFlangeAttachment: AttachmentLand]
-    }
-}
-
-Static connectorRound: Length = 12.5mm
-Path ServiceConnectorGuide {
-    start: Point2(0mm, 0mm)
-    heading: -90deg
-    Arc EnterRound { radius: connectorRound; turn: 90deg }
-    Line Crown { length: 100mm }
-    Arc ExitRound { radius: connectorRound; turn: 90deg }
-}
-
-EdgeProfile AngledServiceFlange.Outer {
-    Replace ServiceConnectorProfile {
-        anchor: CenteredAt(62.5mm)
-        trace: ServiceConnectorGuide
-    }
-}
-
-Concept Struct Ctc03Layout {
-    Datum RearMountCenter { On: RearMountingFlange; At: (120mm, 25mm); }
-    Datum FrontMountCenter { On: FrontMountingFlange; At: (120mm, 25mm); }
-    Datum ServiceHoleCenter { On: AngledServiceFlange; At: (62.5mm, 31mm); }
-
-    ProfileDelta RearConnectorRelief {
-        On: RearMountingFlange.Outer;
-        Anchor: CenteredAt(120mm);
-        Side: Inward;
-        Level Carrier { Offset: 0mm; }
-        Level Shoulder { Offset: 25mm; }
-        Level Deep { Offset: 32mm; }
-        Transition EnterShoulder { Kind: Step; To: Shoulder; }
-        Transition EnterRound { Kind: Round; Run: 6mm; To: Deep; Radius: 6mm; Concave: true; }
-        Span Floor { Run: 114mm; At: Deep; }
-        Transition ExitRound { Kind: Round; Run: 6mm; To: Shoulder; Radius: 6mm; Concave: true; }
-        Transition ExitShoulder { Kind: Step; To: Carrier; }
-    }
-    ProfileDelta FrontConnectorRelief {
-        On: FrontMountingFlange.Outer;
-        Anchor: CenteredAt(120mm);
-        Side: Inward;
-        Level Carrier { Offset: 0mm; }
-        Level OuterShoulder { Offset: 6mm; }
-        Level InnerShoulder { Offset: 25mm; }
-        Level Deep { Offset: 32mm; }
-        Transition EnterOuterRound { Kind: Round; Run: 6mm; To: OuterShoulder; Radius: 6mm; }
-        Transition EnterShoulder { Kind: Step; To: InnerShoulder; }
-        Transition EnterInnerRound { Kind: Round; Run: 6mm; To: Deep; Radius: 6mm; Concave: true; }
-        Span Floor { Run: 114mm; At: Deep; }
-        Transition ExitInnerRound { Kind: Round; Run: 6mm; To: InnerShoulder; Radius: 6mm; Concave: true; }
-        Transition ExitShoulder { Kind: Step; To: OuterShoulder; }
-        Transition ExitOuterRound { Kind: Round; Run: 6mm; To: Carrier; Radius: 6mm; }
-    }
-
-    CornerProfile FrontWall.RootEnd   { NotchCorner RearEndStep { SetbackA: 9mm; SetbackB: 12.5mm; } }
-    CornerProfile FrontWall.RootStart { NotchCorner FrontEndStep { SetbackA: 12.5mm; SetbackB: 9mm; } }
-    CornerProfile RearWall.RootEnd    { NotchCorner FrontEndStep { SetbackA: 9mm; SetbackB: 12.5mm; } }
-    CornerProfile RearWall.RootStart  { NotchCorner RearEndStep { SetbackA: 12.5mm; SetbackB: 9mm; } }
-
-    CornerProfile LeftWall.OuterStart { Chamfer RearEndTaper { Setback: 25mm; } }
-    CornerProfile LeftWall.OuterEnd   { Chamfer FrontEndTaper { Setback: 25mm; } }
-    CornerProfile RightWall.OuterStart { Round RearEndRound { Radius: 12.5mm; } }
-    CornerProfile RightWall.OuterEnd   { Round FrontEndRound { Radius: 12.5mm; } }
-
-    CornerProfile FrontMountingFlange.OuterStart { Chamfer RightEndChamfer { Setback: 12.5mm; } }
-    CornerProfile FrontMountingFlange.OuterEnd   { Chamfer LeftEndChamfer { Setback: 12.5mm; } }
-    CornerProfile RearMountingFlange.OuterStart  { Chamfer LeftEndChamfer { Setback: 12.5mm; } }
-    CornerProfile RearMountingFlange.OuterEnd    { Chamfer RightEndChamfer { Setback: 12.5mm; } }
-
-    Pattern BaseFastenerPattern {
-        On: MainDeck; Feature: Circle { Diameter: fastenerDiameter; };
-        Center: MainDeck.Center + (82mm, -80mm); Count: 4; Pitch: (0mm, 45mm);
-    }
-
-    Pattern LargeAccess51 {
-        On: MainDeck; Feature: Circle { Diameter: largeAccessDiameter; };
-        Center: MainDeck.Center + (-30mm, 115mm); Count: 1; Pitch: (0mm, 0mm);
-    }
-
-    Pattern LargeAccess38 {
-        On: MainDeck; Feature: Circle { Diameter: smallAccessDiameter; };
-        Center: MainDeck.Center + (60mm, 90mm); Count: 1; Pitch: (0mm, 0mm);
-    }
-
-    // The legacy slot pattern takes straight-run length. These capsules are 110 mm overall.
-    Pattern VentSlots {
-        On: MainDeck; Feature: Slot { Length: 20mm; Width: 90mm; };
-        Center: MainDeck.Center + (-35mm, -75mm); Count: 2; Pitch: (65mm, 0mm);
-    }
-
-    Pattern RearMountHoles {
-        On: RearMountingFlange; Feature: Circle { Diameter: mountDiameter; };
-        Center: RearMountCenter; Count: 2; Pitch: (200mm, 0mm);
-    }
-
-    Pattern FrontMountHoles {
-        On: FrontMountingFlange; Feature: Circle { Diameter: mountDiameter; };
-        Center: FrontMountCenter; Count: 2; Pitch: (200mm, 0mm);
-    }
-
-    Pattern ServiceHole {
-        On: AngledServiceFlange; Feature: Circle { Diameter: serviceDiameter; };
-        Center: ServiceHoleCenter; Count: 1; Pitch: (0mm, 0mm);
-    }
-
-    Pattern ServiceInnerHoles {
-        On: AngledServiceFlange; Feature: Circle { Diameter: serviceFastenerDiameter; };
-        Center: AngledServiceFlange.Center + (0mm, -7.5mm); Count: 2; Pitch: (38mm, 0mm);
-    }
-
-    Pattern ServiceOuterHoles {
-        On: AngledServiceFlange; Feature: Circle { Diameter: serviceFastenerDiameter; };
-        Center: AngledServiceFlange.Center + (0mm, 24.5mm); Count: 2; Pitch: (38mm, 0mm);
-    }
-}
+Static sheetThickness: Length = Metric.thickness tol 0.12mm
+Static deckWidth: Length = Metric.deckWidth tol 0.5mm
+Static deckLength: Length = Metric.deckLength tol 0.5mm
+Static fastenerDiameter: Length = Metric.fastenerDiameter tol 0.15mm
+Static largeAccessDiameter: Length = Metric.largeAccessDiameter tol 0.2mm
+Static smallAccessDiameter: Length = Metric.smallAccessDiameter tol 0.2mm
+Static mountDiameter: Length = Metric.mountDiameter tol 0.15mm
+Static serviceDiameter: Length = Metric.serviceDiameter tol 0.15mm
+Static serviceFastenerDiameter: Length = Metric.serviceFastenerDiameter tol 0.15mm
 
 Manufacturing Ctc03MetricRelease {
     MaterialSpecification: "ASTM B209 5052-H32 aluminium sheet, mill finish";
@@ -203,22 +35,22 @@ Pmi Ctc03ReleasePmi {
     Dimension SheetThickness { Kind: Thickness; Target: Ctc03; dimension: sheetThickness; }
     Dimension DeckWidth { Kind: Linear; Target: MainDeck; dimension: deckWidth; }
     Dimension DeckLength { Kind: Linear; Target: MainDeck; dimension: deckLength; }
-    Dimension BaseFastenerDiameter { Kind: Diameter; Target: Ctc03Layout.BaseFastenerPattern; dimension: fastenerDiameter; Quantity: 4; }
-    Dimension LargeAccess51Diameter { Kind: Diameter; Target: Ctc03Layout.LargeAccess51; dimension: largeAccessDiameter; }
-    Dimension LargeAccess38Diameter { Kind: Diameter; Target: Ctc03Layout.LargeAccess38; dimension: smallAccessDiameter; }
-    Dimension VentSlotWidth { Kind: Linear; Target: Ctc03Layout.VentSlots; Value: 20mm; Tolerance: PlusMinus(0.2mm, 0.2mm); Quantity: 2; }
-    Dimension VentSlotLength { Kind: Linear; Target: Ctc03Layout.VentSlots; Value: 90mm; Tolerance: PlusMinus(0.2mm, 0.2mm); Quantity: 2; }
-    Dimension FrontMountDiameter { Kind: Diameter; Target: Ctc03Layout.FrontMountHoles; dimension: mountDiameter; Quantity: 2; }
-    Dimension RearMountDiameter { Kind: Diameter; Target: Ctc03Layout.RearMountHoles; dimension: mountDiameter; Quantity: 2; }
-    Dimension ServiceClearanceDiameter { Kind: Diameter; Target: Ctc03Layout.ServiceHole; dimension: serviceDiameter; }
-    Dimension ServiceInnerDiameter { Kind: Diameter; Target: Ctc03Layout.ServiceInnerHoles; dimension: serviceFastenerDiameter; Quantity: 2; }
-    Dimension ServiceOuterDiameter { Kind: Diameter; Target: Ctc03Layout.ServiceOuterHoles; dimension: serviceFastenerDiameter; Quantity: 2; }
+    Dimension BaseFastenerDiameter { Kind: Diameter; Target: BaseFastenerPattern; dimension: fastenerDiameter; Quantity: 4; }
+    Dimension LargeAccess51Diameter { Kind: Diameter; Target: LargeAccess51; dimension: largeAccessDiameter; }
+    Dimension LargeAccess38Diameter { Kind: Diameter; Target: LargeAccess38; dimension: smallAccessDiameter; }
+    Dimension VentSlotWidth { Kind: Linear; Target: VentSlots; Value: Metric.ventWidth; Tolerance: PlusMinus(0.2mm, 0.2mm); Quantity: 2; }
+    Dimension VentSlotLength { Kind: Linear; Target: VentSlots; Value: Metric.ventLength - Metric.ventWidth; Tolerance: PlusMinus(0.2mm, 0.2mm); Quantity: 2; }
+    Dimension FrontMountDiameter { Kind: Diameter; Target: FrontMountHoles; dimension: mountDiameter; Quantity: 2; }
+    Dimension RearMountDiameter { Kind: Diameter; Target: RearMountHoles; dimension: mountDiameter; Quantity: 2; }
+    Dimension ServiceClearanceDiameter { Kind: Diameter; Target: ServiceHole; dimension: serviceDiameter; }
+    Dimension ServiceInnerDiameter { Kind: Diameter; Target: ServiceInnerHoles; dimension: serviceFastenerDiameter; Quantity: 2; }
+    Dimension ServiceOuterDiameter { Kind: Diameter; Target: ServiceOuterHoles; dimension: serviceFastenerDiameter; Quantity: 2; }
 
-    Position FrontMountPosition { Target: Ctc03Layout.FrontMountHoles; Tolerance: 0.8mm; DatumRefs: [A, B, C]; Quantity: 2; }
-    Position RearMountPosition { Target: Ctc03Layout.RearMountHoles; Tolerance: 0.8mm; DatumRefs: [A, B, C]; Quantity: 2; }
-    Position ServiceHolePosition { Target: Ctc03Layout.ServiceHole; Tolerance: 0.6mm; DatumRefs: [A, B, C]; }
-    Position ServiceInnerPosition { Target: Ctc03Layout.ServiceInnerHoles; Tolerance: 0.6mm; DatumRefs: [A, B, C]; Quantity: 2; }
-    Position ServiceOuterPosition { Target: Ctc03Layout.ServiceOuterHoles; Tolerance: 0.6mm; DatumRefs: [A, B, C]; Quantity: 2; }
+    Position FrontMountPosition { Target: FrontMountHoles; Tolerance: 0.8mm; DatumRefs: [A, B, C]; Quantity: 2; }
+    Position RearMountPosition { Target: RearMountHoles; Tolerance: 0.8mm; DatumRefs: [A, B, C]; Quantity: 2; }
+    Position ServiceHolePosition { Target: ServiceHole; Tolerance: 0.6mm; DatumRefs: [A, B, C]; }
+    Position ServiceInnerPosition { Target: ServiceInnerHoles; Tolerance: 0.6mm; DatumRefs: [A, B, C]; Quantity: 2; }
+    Position ServiceOuterPosition { Target: ServiceOuterHoles; Tolerance: 0.6mm; DatumRefs: [A, B, C]; Quantity: 2; }
 
     Annotation MaterialAndThickness { Target: Ctc03; Text: "ASTM B209 5052-H32 aluminium sheet, mill finish; thickness 2.0 +/-0.12 mm."; }
     Annotation GeneralTolerance { Target: Ctc03; Text: "Unless specifically toleranced: cut profile +/-0.5 mm, formed linear +/-0.8 mm, bend angle +/-1 degree."; }
@@ -226,6 +58,6 @@ Pmi Ctc03ReleasePmi {
     Annotation Forming { Target: Ctc03; Text: "CNC press brake form; inside bend radius 6 mm unless noted; reject visible bend cracking."; }
     Annotation GrainDirection { Target: Ctc03; Text: "Orient major 90-degree bend axes across rolling direction where practical."; }
     Annotation ProtectDatumA { Target: MainDeck; Text: "Protect datum A support surface from gouges, raised burrs, and forming-tool damage."; }
-    Annotation MountHoleRework { Target: Ctc03Layout.FrontMountHoles; Text: "Do not enlarge or rework formed mounting holes without engineering approval."; }
+    Annotation MountHoleRework { Target: FrontMountHoles; Text: "Do not enlarge or rework formed mounting holes without engineering approval."; }
     Annotation ServiceCutBeforeForm { Target: AngledServiceFlangeBend; Text: "Cut the complete five-hole service interface before forming; keep the interface free of bend distortion."; }
 }

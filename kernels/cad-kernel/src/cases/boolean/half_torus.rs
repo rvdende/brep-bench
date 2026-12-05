@@ -9,5 +9,5 @@ pub fn build() -> Result<Brep, String> {
     let torus = torus([0., 0., 0.], [0., 0., 1.], MAJOR, MINOR)?;
     // what lies on the +x side of the plane x = 0: `kept` takes it in common with a block standing
     // on that plane and reaching past the torus everywhere else
-    kept(&torus, [0., 0., 0.], [1., 0., 0.], 0.)
+    Ok(kept(&torus, [0., 0., 0.], [1., 0., 0.], 0.)?)
 }

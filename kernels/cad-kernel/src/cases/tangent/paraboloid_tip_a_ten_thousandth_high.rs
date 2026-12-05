@@ -26,9 +26,9 @@ fn paraboloid() -> Result<Brep, String> {
         ]],
         names: Vec::new(),
     };
-    revolve(&section, [0., 0., 0.], [0., 0., 1.], TAU)
+    Ok(revolve(&section, [0., 0., 0.], [0., 0., 1.], TAU)?)
 }
 
 pub fn build() -> Result<Brep, String> {
-    kept(&paraboloid()?, [0., 0., TIP], [0., 0., -1.], 0.)
+    Ok(kept(&paraboloid()?, [0., 0., TIP], [0., 0., -1.], 0.)?)
 }

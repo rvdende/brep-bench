@@ -27,5 +27,5 @@ pub fn build() -> Result<Brep, String> {
         .collect();
     let a = under(&bezier(poles), [11. / 20., 1.], [11. / 20., 1.])?;
     // the side against the plane's normal (−1, 1, 1/10), through (1/2, 1/2 + 13/250, 0)
-    kept(&a, [0.5, 0.5 + 13. / 250., 0.], unit([1., -1., -0.1]), 0.)
+    Ok(kept(&a, [0.5, 0.5 + 13. / 250., 0.], unit([1., -1., -0.1]), 0.)?)
 }

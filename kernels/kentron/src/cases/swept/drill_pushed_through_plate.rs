@@ -22,6 +22,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let half = [Start(10.0, 6.0), To(12.0, rim), To(12.0, 14.0), To(10.0, 14.0)];
     let half = sketch::profile(m, xz_plane(0.0), &half, Outcome::Face)?;
     let drill = sweep::revolve(m, half, Axis::new(p(10.0, 0.0, 0.0), Direction::Z), TAU)?.shape;
-    let swept = sweep::solid(m, drill, &RigidMotion::Slide { by: v(0.0, 0.0, -20.0) })?;
-    kentron::boolean::difference(m, plate, swept)
+    sweep::cut(m, plate, drill, &RigidMotion::Slide { by: v(0.0, 0.0, -20.0) })
 }

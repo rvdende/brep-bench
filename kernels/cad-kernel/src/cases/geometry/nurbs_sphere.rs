@@ -32,5 +32,5 @@ pub fn build() -> Result<Brep, String> {
     // the net as one sheet closed round u (its seam the meridian at u = 0 and 1), in two bands and
     // two faces along each; the edges at v = 0 and 1 are the poles
     let names = vec!["east".to_string(), "west".to_string()];
-    grid_sheet(&net, &[0., 0.5, 1.], &[0., 0.5, 1.], &names, [true, false])
+    Ok(grid_sheet(&net, &[0., 0.5, 1.], &[0., 0.5, 1.], &names, [true, false])?)
 }

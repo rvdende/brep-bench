@@ -8,5 +8,5 @@ pub fn build() -> Result<Brep, String> {
     // the open box: the cube's faces but its top, their normals out of the cube
     let solid = block([0., 0., 0.], [10., 10., 10.])?;
     let faces = faces_through(&solid, &[[5., 5., 0.], [0., 5., 5.], [10., 5., 5.], [5., 0., 5.], [5., 10., 5.]])?;
-    thickened(&sheet_of(&solid, &faces)?, [-1., 0.], Join::Round)
+    Ok(thickened(&sheet_of(&solid, &faces)?, [-1., 0.], Join::Round)?)
 }

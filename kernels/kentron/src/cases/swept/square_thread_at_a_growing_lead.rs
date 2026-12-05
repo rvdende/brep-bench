@@ -3,7 +3,7 @@
 //! s = θ/360°, for θ from −90° to 1260°.
 //!
 //! The motion is given by its places (`sweep::RigidMotion::Carried`); the bar's sweep is
-//! kentron's sweep of a solid (`sweep::solid`), cut from the rod.
+//! kentron's cut by a sweep of a solid (`sweep::cut`), cut from the rod.
 use crate::bench::{d, frame, p, v};
 use kentron::math::{Axis, Direction, Transform};
 use kentron::primitives::{Cuboid, Cylinder};
@@ -21,6 +21,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
         let s = theta / TAU;
         Transform::translation(v(0.0, 0.0, 6.0 * s + 0.3 * s * s)) * Transform::rotation(Axis::new(p(0.0, 0.0, 0.0), Direction::Z), theta)
     };
-    let swept = sweep::solid(m, bar, &RigidMotion::Carried(Carriage(Arc::new(place))))?;
-    kentron::boolean::difference(m, rod, swept)
+    sweep::cut(m, rod, bar, &RigidMotion::Carried(Carriage(Arc::new(place))))
 }

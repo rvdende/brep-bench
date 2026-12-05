@@ -1,7 +1,7 @@
 //! A square-to-round transition: the square ±20 at z = 0 to the circle of radius 15 about the z
 //! axis at z = 30, each side joined by a flat triangle to the circle's point nearest it, each
 //! corner by a piece of an oblique cone to the quarter of the circle facing it.
-use cad_kernel::family::{family, Run, Sheet, Stations, Wall, NODES};
+use cad_kernel::{family, Run, Sheet, Stations, Wall, NODES};
 use cad_kernel::geom::V;
 use cad_kernel::topo::Brep;
 use std::f64::consts::FRAC_PI_2;
@@ -56,5 +56,5 @@ pub fn build() -> Result<Brep, String> {
         walls.push(Wall { sheet: Arc::new(sheet), name: "triangle".into() });
     }
     // an edge no longer than a billionth at an end has vanished there
-    family(&[walls], 1e-9, None)
+    Ok(family(&[walls], 1e-9, None)?)
 }

@@ -36,5 +36,5 @@ pub fn build() -> Result<Brep, String> {
     ];
     let section = Profile { origin: at(0., 0.), normal: [0., -1., 0.],
                             loops: vec![edges], names: Vec::new() };
-    revolve(&section, [0., 0., 0.], [0., 0., 1.], TAU)
+    Ok(revolve(&section, [0., 0., 0.], [0., 0., 1.], TAU)?)
 }

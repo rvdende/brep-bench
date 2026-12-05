@@ -31,5 +31,5 @@ pub fn build() -> Result<Brep, String> {
     let round = roll(&post, [0., RADIUS, SHOULDER], ROUND, tolerance(post.size()))?;
     let op = if round.concave { Op::Union } else { Op::Cut };
     let turned = combined(&post, &round.piece, op, 0.)?;
-    shrunk(&shrunk(&turned, ROUND, Join::Round)?, SHRINK - ROUND, Join::Round)
+    Ok(shrunk(&shrunk(&turned, ROUND, Join::Round)?, SHRINK - ROUND, Join::Round)?)
 }

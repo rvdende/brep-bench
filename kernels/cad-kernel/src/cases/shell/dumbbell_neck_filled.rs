@@ -8,5 +8,5 @@ use cad_kernel::topo::Brep;
 pub fn build() -> Result<Brep, String> {
     let body = prism(&polygon(&[[0., 0., 0.], [10., 0., 0.], [10., 4., 0.], [14., 4., 0.], [14., 0., 0.], [24., 0., 0.], [24., 10., 0.], [14., 10., 0.], [14., 6., 0.], [10., 6., 0.], [10., 10., 0.], [0., 10., 0.]]), 0., 6.)?;
     let open = faces_through(&body, &[[2., 2., 6.]])?;
-    shelled(&body, &open, 1.5, Side::In, Join::Round)
+    Ok(shelled(&body, &open, 1.5, Side::In, Join::Round)?)
 }

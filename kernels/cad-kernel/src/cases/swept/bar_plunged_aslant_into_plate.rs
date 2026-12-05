@@ -2,10 +2,10 @@
 //! point with 6 ≤ x ≤ 14 and |y| + |z + 6| ≤ 1, a square section stood on a corner — slid without
 //! turning by 8 along (0.3, 0, √(1 − 0.3²)), stopping inside the plate.
 use crate::sketch::{block, polygon};
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::prism;
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::TAU;
@@ -28,7 +28,7 @@ pub fn build() -> Result<Brep, String> {
     // the slide: a screw that does not turn, advancing its whole length over a roll of τ
     let along = [LEAN, 0., (1. - LEAN * LEAN).sqrt()];
     let path = Trajectory::Twist(Screw { origin: [0.; 3], axis: along, ratio: 0., advance: PUSH });
-    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the plate by the
+    // the kernel's closed swept solid alone (`sweeps::sweep`), then cut from the plate by the
     // Boolean (a bar's flat faces mesh exactly, at any bar)
     let size = plate.size().max(bar.size());
     let tol = tolerance(size);

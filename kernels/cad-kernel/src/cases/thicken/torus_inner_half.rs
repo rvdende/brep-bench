@@ -10,5 +10,5 @@ pub fn build() -> Result<Brep, String> {
     // the torus kept within the cylinder of radius 6 about z
     let solid = kept_by_solid(&torus([0., 0., 0.], [0., 0., 1.], 6., 2.)?, &Surface::Cylinder(Frame::WORLD, 6.), true, 0.)?;
     let faces = faces_through(&solid, &[[4., 0., 0.]])?;
-    thickened(&sheet_of(&solid, &faces)?, [0., 1.], Join::Round)
+    Ok(thickened(&sheet_of(&solid, &faces)?, [0., 1.], Join::Round)?)
 }

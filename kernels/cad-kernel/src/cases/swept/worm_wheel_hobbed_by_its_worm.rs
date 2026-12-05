@@ -4,7 +4,7 @@
 //!
 //! The thread is its axial trapezoid screwed (`build::screwed`, exact), cut to its ends and placed.
 //!
-//! Built by the kernel's sweep cut from a blank (`swept::closed::cut_from`, through `gears::hobbed`)
+//! Built by the kernel's sweep cut from a blank (`sweeps::cut_from`, through `gears::hobbed`)
 //! on its rack's road (`swept::generated`): seen from the wheel the worm turning about its axis is
 //! its endless thread slid along that axis, so each point of the thread's faces touches at one
 //! instant, in closed form; one tooth space's sheets are trimmed within a sector of the wheel, cut

@@ -11,5 +11,5 @@ const SLOPE: f64 = 0.5; // dz/dx of the plane
 pub fn build() -> Result<Brep, String> {
     let block = bezier_dome::build()?;
     // keep the side of the plane below it: against its upward normal (−½, 0, 1)
-    kept(&block, CORNER, unit([SLOPE, 0., -1.]), 0.)
+    Ok(kept(&block, CORNER, unit([SLOPE, 0., -1.]), 0.)?)
 }

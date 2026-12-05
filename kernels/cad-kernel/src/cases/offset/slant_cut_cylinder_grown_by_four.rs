@@ -8,7 +8,7 @@
 //! Refused, by the kernel: "the join of face 0 (cylinder) and `far` (plane): the ellipse turns on
 //! a radius of 2.1213… at [3, 0, 3], tighter than the tube's 4: the tube would fold".
 //! `offset::grown` joins a solid's convex crease by the whole tube about it (`offset::tube`, along
-//! an ellipse `swept::canal::ring`), whose curvature row refuses any curve turning tighter than the
+//! an ellipse `canal::ring`), whose curvature row refuses any curve turning tighter than the
 //! distance; the wedge of the tube between the two faces' normals (`offset::wedge`) is built only
 //! along a line or a circle. Growing in two steps (by 2, then by the rest) is refused too: the
 //! first step's round is a face family, which `offset::normal_sweep` does not move ("a family has
@@ -29,5 +29,5 @@ pub fn build() -> Result<Brep, String> {
     // downward normal
     let tilt = TILT_DEGREES.to_radians();
     let slanted = kept(&cylinder, [0., 0., 0.], [tilt.sin(), 0., -tilt.cos()], 0.)?;
-    grown(&slanted, GROWTH, Join::Round)
+    Ok(grown(&slanted, GROWTH, Join::Round)?)
 }

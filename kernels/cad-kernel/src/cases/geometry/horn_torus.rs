@@ -15,5 +15,5 @@ pub fn build() -> Result<Brep, String> {
     let circle = ProfileEdge::Arc { frame, r: MINOR, span: None };
     let section = Profile { origin: centre, normal: [0., -1., 0.], loops: vec![vec![circle]],
                             names: Vec::new() };
-    revolve(&section, [0., 0., 0.], [0., 0., 1.], TAU)
+    Ok(revolve(&section, [0., 0., 0.], [0., 0., 1.], TAU)?)
 }

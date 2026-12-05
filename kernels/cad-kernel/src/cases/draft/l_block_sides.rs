@@ -8,5 +8,5 @@ pub fn build() -> Result<Brep, String> {
     // the L swept up with its sides tapered from z = 0: each side moves into the material, and
     // each corner, the concave one too, is where the moved sides beside it cross
     let l = polygon(&[[0., 0., 0.], [30., 0., 0.], [30., 10., 0.], [10., 10., 0.], [10., 25., 0.], [0., 25., 0.]]);
-    drafted(&l, 0., 12., 6f64.to_radians())
+    Ok(drafted(&l, 0., 12., 6f64.to_radians())?)
 }

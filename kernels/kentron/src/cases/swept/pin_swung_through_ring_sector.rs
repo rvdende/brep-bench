@@ -3,7 +3,7 @@
 //! 0.5 about the x axis from x = 6 to x = 11, turned rigidly about the z axis from −140° to +140°.
 //! Everything the pin passes through, cut.
 //!
-//! The pin's sweep is kentron's sweep of a solid (`sweep::solid`, one turn), cut from the block.
+//! The pin's sweep is kentron's cut by a sweep of a solid (`sweep::cut`, one turn), cut from the block.
 use crate::bench::{frame, p};
 use crate::shared::swept::ring_sector;
 use kentron::math::{Axis, Direction};
@@ -15,6 +15,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let block = ring_sector(m)?;
     let pin = Cylinder::new(0.5, 5.0).with_frame(frame(p(6.0, 0.0, 0.0), Direction::X)).build(m)?;
     let turn = RigidMotion::Turn { axis: Axis::Z, from: (-140f64).to_radians(), to: 140f64.to_radians() };
-    let swept = sweep::solid(m, pin, &turn)?;
-    kentron::boolean::difference(m, block, swept)
+    sweep::cut(m, block, pin, &turn)
 }

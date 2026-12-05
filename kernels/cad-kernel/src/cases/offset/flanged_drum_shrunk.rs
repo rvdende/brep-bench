@@ -8,5 +8,5 @@ use cad_kernel::topo::Brep;
 pub fn build() -> Result<Brep, String> {
     let drum = prism(&disc([0., 0., 0.], [0., 0., 1.], 8.), 0., 6.)?;
     let flange = prism(&disc([0., 0., 2.2], [0., 0., 1.], 11.), 0., 1.6)?;
-    shrunk(&combined(&drum, &flange, Op::Union, 0.)?, 1., Join::Round)
+    Ok(shrunk(&combined(&drum, &flange, Op::Union, 0.)?, 1., Join::Round)?)
 }

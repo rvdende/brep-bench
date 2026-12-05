@@ -3,14 +3,14 @@
 //! turn of −90° to +900°, where its tip is at (−4, 0, 15), and then slid without turning 3 along
 //! −x, straight out of its groove: a path of two pieces.
 //!
-//! cad-kernel's sweep of a solid along the whole path (`swept::sweep`): a screw among a path's
+//! cad-kernel's sweep of a solid along the whole path (`sweeps::sweep`): a screw among a path's
 //! pieces, each piece swept alone by the road that takes it and the sweeps united (K1), then cut
 //! from the rod by the ordinary Boolean.
 use crate::sketch::block;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{disc, prism};
 use cad_kernel::geom::tolerance;
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Piece, Pose, Screw, Trajectory};
 use std::f64::consts::TAU;

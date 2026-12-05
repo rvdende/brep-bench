@@ -29,5 +29,5 @@ pub fn build() -> Result<Brep, String> {
     }
     let solid = hull(&corners)?;
     // the union of every ball of radius ROUND inside it: shrunk by ROUND, then grown by it
-    grown(&shrunk(&solid, ROUND, Join::Round)?, ROUND, Join::Round)
+    Ok(grown(&shrunk(&solid, ROUND, Join::Round)?, ROUND, Join::Round)?)
 }

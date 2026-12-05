@@ -10,5 +10,5 @@ const HEIGHT: f64 = 4.;
 
 pub fn build() -> Result<Brep, String> {
     let section = polygon(&[[INNER, 0., 0.], [OUTER, 0., 0.], [OUTER, 0., HEIGHT], [INNER, 0., HEIGHT]]);
-    revolve(&section, [0., 0., 0.], [0., 0., 1.], TAU)
+    Ok(revolve(&section, [0., 0., 0.], [0., 0., 1.], TAU)?)
 }

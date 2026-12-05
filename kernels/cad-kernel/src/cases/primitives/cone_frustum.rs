@@ -7,5 +7,5 @@ const TOP_RADIUS: f64 = 2.;
 const HEIGHT: f64 = 6.;
 
 pub fn build() -> Result<Brep, String> {
-    cone([0., 0., 0.], [0., 0., 1.], BASE_RADIUS, TOP_RADIUS, HEIGHT)
+    Ok(cone([0., 0., 0.], [0., 0., 1.], BASE_RADIUS, TOP_RADIUS, HEIGHT)?)
 }

@@ -3,16 +3,16 @@
 //! (10, 0, 0) and whose axis runs along (0, sin 25°, cos 25°) — screwed about z, right-handed and
 //! rising 1 a turn, from a turn of −140° to +140°.
 //!
-//! The kernel's closed sweep (`swept::sweep`, then the ordinary Boolean) takes the drum whole: its
+//! The kernel's closed sweep (`sweeps::sweep`, then the ordinary Boolean) takes the drum whole: its
 //! closed class refuses a cylinder about an axis leaning to the screw (`Unbuilt::Curved`), and
 //! since 0.9.0 such a tool goes the contact's road — the side's contact and each sharp rim's fan
 //! carried over the roll as sheets, given their meetings and the end poses, trimmed by membership
 //! in the sweep, and the result cut from the sector.
 use crate::sketch::polygon;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{disc, prism, revolve};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use cad_kernel::util::space::{scale, sub};
@@ -32,7 +32,7 @@ const TURN: f64 = 140.;
 /// The ring sector: its section in the half-plane at 0° turned 60° about z.
 fn sector() -> Result<Brep, String> {
     let section = polygon(&[[8., 0., -1.], [12., 0., -1.], [12., 0., 1.], [8., 0., 1.]]);
-    revolve(&section, [0.; 3], UP, FRAC_PI_3)
+    Ok(revolve(&section, [0.; 3], UP, FRAC_PI_3)?)
 }
 
 pub fn build() -> Result<Brep, String> {

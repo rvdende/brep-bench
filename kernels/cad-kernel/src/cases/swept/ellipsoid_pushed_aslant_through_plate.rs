@@ -2,7 +2,7 @@
 //! semi-axes 3, 2 and 1.5 along x, y and z centred at (−2, −1.5, −4), wholly below it, slid without
 //! turning along (4, 3, 12) to centre (2, 1.5, 8), wholly above it.
 //!
-//! cad-kernel's sweep of a solid (`swept::closed::cut_from`) refuses the ellipsoid under a slide
+//! cad-kernel's sweep of a solid (`sweeps::cut_from`) refuses the ellipsoid under a slide
 //! (`Unbuilt::Curved` at its pole): it takes a face that is a plane, a cylinder, a cone, a ball or
 //! a torus, and an ellipsoid's is a ball's affine image. So the sweep is built through that image:
 //! an affine map carries everything a solid passes through under a slide to everything its image

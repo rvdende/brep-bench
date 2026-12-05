@@ -5,5 +5,5 @@ use cad_kernel::offset::{grown, Join};
 use cad_kernel::topo::Brep;
 
 pub fn build() -> Result<Brep, String> {
-    grown(&torus([0., 0., 0.], [0., 0., 1.], 4., 2.)?, 3., Join::Round)
+    Ok(grown(&torus([0., 0., 0.], [0., 0., 1.], 4., 2.)?, 3., Join::Round)?)
 }

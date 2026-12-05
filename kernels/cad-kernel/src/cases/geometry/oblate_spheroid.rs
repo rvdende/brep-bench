@@ -7,5 +7,5 @@ const POLE: f64 = 3.;
 
 pub fn build() -> Result<Brep, String> {
     // the kernel's ellipsoid about the origin, its third semi-axis along z: the unit ball stretched
-    ellipsoid([0., 0., 0.], [0., 0., 1.], [1., 0., 0.], [EQUATOR, EQUATOR, POLE])
+    Ok(ellipsoid([0., 0., 0.], [0., 0., 1.], [1., 0., 0.], [EQUATOR, EQUATOR, POLE])?)
 }

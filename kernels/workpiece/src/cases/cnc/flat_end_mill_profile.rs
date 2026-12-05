@@ -4,10 +4,11 @@
 //! passes; each takes the plate less **everything its cutters pass through**.
 use crate::misc::*;
 use crate::prelude::*;
-use workpiece_core::math::Point2;
+use crate::sweeps::kernel;
+use workpiece_shape::moved::cut_in_turn;
 
-/// The lap round the rounded cross at the height `z`, from (60, 10) along +x.
-fn lap(z: f64) -> Result<workpiece_core::world::topo::Curve3, Grade> {
+/// The lap round the rounded cross at the tip's height, from (60, 10) along +x.
+fn lap(program: &mut Program) {
     let corners = [
         [45.0, 10.0],
         [75.0, 10.0],
@@ -22,42 +23,32 @@ fn lap(z: f64) -> Result<workpiece_core::world::topo::Curve3, Grade> {
         [20.0, 30.0],
         [45.0, 30.0],
     ];
-    let mut path = Path::from(60.0, 10.0, z);
     for k in 1..=12 {
         let (before, at, after) = (corners[k - 1], corners[k % 12], corners[(k + 1) % 12]);
         let (a, b) = (heading(before, at), heading(at, after));
         let (din, dout) = ([libm::cos(a), libm::sin(a)], [libm::cos(b), libm::sin(b)]);
         // The quarter circle of radius 6 tangent to both sides.
-        path.line(at[0] - 6.0 * din[0], at[1] - 6.0 * din[1]);
+        program.line(at[0] - 6.0 * din[0], at[1] - 6.0 * din[1]);
         let turn = (b - a + 3.0 * std::f64::consts::PI).rem_euclid(std::f64::consts::TAU)
             - std::f64::consts::PI;
-        path.arc(
+        program.arc(
             at[0] - 6.0 * din[0] + 6.0 * dout[0],
             at[1] - 6.0 * din[1] + 6.0 * dout[1],
             turn,
         );
     }
-    path.line(60.0, 10.0);
-    path.curve()
+    program.line(60.0, 10.0);
 }
 
 pub fn build(s: &mut Scene) -> Built {
-    // The mill's section square to its path, from its tip up: what it sweeps, upright, along a
-    // path whose every turn is wider than it is.
-    let mut section = hand::Sided::default();
-    let p = Point2::new;
-    section.line(p(-3.0, 0.0), p(3.0, 0.0));
-    section.line(p(3.0, 0.0), p(3.0, 20.0));
-    section.line(p(3.0, 20.0), p(-3.0, 20.0));
-    section.line(p(-3.0, 20.0), p(-3.0, 0.0));
-    let mut plate = block(s, [0.0, 0.0, -15.0], [120.0, 90.0, 0.0])?;
-    // The plunge to the first lap, the three laps (each plunging on from the last) and the rise
-    // back up: the mill straight up and down at (60, 10) from its deepest to its highest.
-    let upright = rod(s, 2, [60.0, 10.0], -9.0, 25.0, 3.0, 0.0)?;
-    plate = apply(Op::Cut, &plate, &upright)?;
+    let plate = block(s, [0.0, 0.0, -15.0], [120.0, 90.0, 0.0])?;
+    // The mill, radius 3 and 20 long, its tip where the program starts.
+    let mill = rod(s, 2, [60.0, 10.0], 5.0, 25.0, 3.0, 0.0)?;
+    let mut program = Program::from(60.0, 10.0, 5.0);
     for z in [-3.0, -6.0, -9.0] {
-        let groove = carried_round(&section, &lap(z)?, 120.0)?;
-        plate = apply(Op::Cut, &plate, &groove)?;
+        program.to(60.0, 10.0, z);
+        lap(&mut program);
     }
-    Ok(plate)
+    program.to(60.0, 10.0, 5.0);
+    kernel(cut_in_turn(&plate, &mill, program.moves(), "mill"))
 }

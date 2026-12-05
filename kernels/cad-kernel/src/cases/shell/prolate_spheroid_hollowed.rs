@@ -10,5 +10,5 @@ const POLE: f64 = 6.;
 pub fn build() -> Result<Brep, String> {
     // the kernel's ellipsoid about the origin, its third semi-axis along z: the unit ball stretched
     let spheroid = ellipsoid([0., 0., 0.], [0., 0., 1.], [1., 0., 0.], [EQUATOR, EQUATOR, POLE])?;
-    shelled(&spheroid, &[], 1., Side::In, Join::Round)
+    Ok(shelled(&spheroid, &[], 1., Side::In, Join::Round)?)
 }

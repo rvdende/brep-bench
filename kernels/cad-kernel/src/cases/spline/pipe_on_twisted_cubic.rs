@@ -1,6 +1,6 @@
 //! A pipe of radius 8 along the space cubic Bézier curve (0, 0, 0), (12, 16, 0), (26, 8, 0),
 //! (24, 0, 16), its section the disc square to the curve; flat ends.
-use cad_kernel::family::{family, Run, Sheet, Stations, Wall, NODES};
+use cad_kernel::{family, Run, Sheet, Stations, Wall, NODES};
 use cad_kernel::geom::V;
 use cad_kernel::nurbs::BSpline;
 use cad_kernel::topo::Brep;
@@ -38,5 +38,5 @@ pub fn build() -> Result<Brep, String> {
         [centre, normal, binormal].concat().into_iter().chain([TAU]).collect()
     }).collect();
     let sheet = Sheet::new(Run::Round, stations.clone(), nodes, true)?;
-    family(&[vec![Wall { sheet: Arc::new(sheet), name: "pipe".into() }]], 0., None)
+    Ok(family(&[vec![Wall { sheet: Arc::new(sheet), name: "pipe".into() }]], 0., None)?)
 }

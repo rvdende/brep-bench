@@ -26,5 +26,5 @@ pub fn build() -> Result<Brep, String> {
         loops: vec![vec![ProfileEdge::Spline(Arc::new(curve))]],
         names: Vec::new(),
     };
-    prism(&peanut, 0., HEIGHT)
+    Ok(prism(&peanut, 0., HEIGHT)?)
 }

@@ -9,5 +9,5 @@ const HEIGHT: f64 = 1e-4;
 pub fn build() -> Result<Brep, String> {
     // the ball, its poles on the z axis: the cap's rim runs around the upper one
     let ball = sphere([0., 0., 0.], [0., 0., 1.], RADIUS)?;
-    kept(&ball, [0., 0., RADIUS - HEIGHT], [0., 0., 1.], 0.)
+    Ok(kept(&ball, [0., 0., RADIUS - HEIGHT], [0., 0., 1.], 0.)?)
 }

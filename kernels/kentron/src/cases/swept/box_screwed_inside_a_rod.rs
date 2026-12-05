@@ -3,7 +3,7 @@
 //! carried along the screw about the z axis, right-handed, rising 4 a turn, from a turn of 0° to
 //! 720°, cut.
 //!
-//! The box's sweep is kentron's sweep of a solid (`sweep::solid`, one screw), cut from the rod.
+//! The box's sweep is kentron's cut by a sweep of a solid (`sweep::cut`, one screw), cut from the rod.
 use crate::bench::p;
 use kentron::math::Axis;
 use kentron::primitives::{Cuboid, Cylinder};
@@ -15,6 +15,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let rod = Cylinder::new(5.0, 20.0).build(m)?;
     let block = Cuboid::from_corners(p(2.5, -0.5, 2.0), p(3.5, 0.5, 3.0)).build(m)?;
     let screw = RigidMotion::Screw { axis: Axis::Z, lead: 4.0, from: 0.0, to: 2.0 * TAU };
-    let swept = sweep::solid(m, block, &screw)?;
-    kentron::boolean::difference(m, rod, swept)
+    sweep::cut(m, rod, block, &screw)
 }

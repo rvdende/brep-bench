@@ -24,6 +24,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let half = sketch::profile(m, xz_plane(0.0), &half, Outcome::Face)?;
     let mill = sweep::revolve(m, half, Axis::new(p(10.0, 0.0, 0.0), Direction::Z), TAU)?.shape;
     let turn = RigidMotion::Turn { axis: Axis::Z, from: (-140f64).to_radians(), to: 30f64.to_radians() };
-    let swept = sweep::solid(m, mill, &turn)?;
-    kentron::boolean::difference(m, block, swept)
+    sweep::cut(m, block, mill, &turn)
 }

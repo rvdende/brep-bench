@@ -9,5 +9,5 @@ const B: f64 = 2.;
 const HEIGHT: f64 = 10.;
 
 pub fn build() -> Result<Brep, String> {
-    grown(&elliptic_prism(A, B, 0., HEIGHT)?, 1., Join::Round)
+    Ok(grown(&elliptic_prism(A, B, 0., HEIGHT)?, 1., Join::Round)?)
 }

@@ -10,14 +10,14 @@ descending, then back to the order drawn, with blank cells last. It has:
   above the middle and its peak memory below, its total time and memory summed beside them), how
   many it passed or built by a workaround and as a faceted solid (below), how many of its solids
   its STEP files hold as closed B-reps (or that it cannot write STEP, or is not set up to; below),
-  each category's outcomes by kernel, the implementations flagged elegant (see
-  [SPEC.md](../SPEC.md#an-implementation)) with what makes each so, and a strip of every case's
-  outcome for every kernel.
+  each category's outcomes by kernel, and a strip of every case's outcome for every kernel.
 - **An explorer** of every case, searchable by title, id and tag and filtered by category, tag,
   whether the case is settled (has an expected answer: a closed form or two kernels' agreement; see
-  [SPEC.md](../SPEC.md#principles)), and each kernel's outcome. It has views of the cases no kernel
-  passes, the cases one kernel alone passes, the cases the kernels shown differ on, and the cases
-  with a workaround, the cases with an elegant solution, the cases with a faceted solid, and the cases whose STEP is not a closed B-rep. Its cells show each outcome, or each run's time or peak memory, and a column
+  [SPEC.md](../SPEC.md#principles)), whether a kernel shown has an implementation of it flagged
+  elegant (see [SPEC.md](../SPEC.md#an-implementation)), and each kernel's outcome (or whether its
+  implementation is elegant). It has views of the cases no kernel passes, the cases one kernel
+  alone passes, the cases the kernels shown differ on, and the cases with a workaround, the cases
+  with a faceted solid, and the cases whose STEP is not a closed B-rep. Its cells show each outcome, or each run's time or peak memory, and a column
   sorts by what its cells show. Its address records its filters and its sort, so a view can be
   linked.
 - **A page for each kernel:** its outcomes by category, its refusals grouped by reason, its wrong

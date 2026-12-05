@@ -1,5 +1,5 @@
 //! A duct on y from the square (±10, 0, ±10) to a diamond 12 off the axis at y = 40, ruled.
-use cad_kernel::family::{family, Run, Sheet, Stations, Wall, NODES};
+use cad_kernel::{family, Run, Sheet, Stations, Wall, NODES};
 use cad_kernel::geom::V;
 use cad_kernel::topo::Brep;
 use std::sync::Arc;
@@ -30,5 +30,5 @@ pub fn build() -> Result<Brep, String> {
         let sheet = Sheet::new(Run::Line, stations.clone(), nodes, false)?;
         Ok(Wall { sheet: Arc::new(sheet), name: "side".into() })
     }).collect::<Result<Vec<_>, String>>()?;
-    family(&[walls], 0., None)
+    Ok(family(&[walls], 0., None)?)
 }

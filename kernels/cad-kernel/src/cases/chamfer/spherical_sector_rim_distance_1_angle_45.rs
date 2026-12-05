@@ -49,5 +49,5 @@ pub fn meridian(cos_alpha: f64) -> Result<Region, String> {
         line(out, [0., reach], 0),
         line([0., reach], [0., 0.], AXIS),
     ]]);
-    boolean(&ball, &wedge, Op::Common, 1e-9 * RADIUS)
+    Ok(boolean(&ball, &wedge, Op::Common, 1e-9 * RADIUS)?)
 }

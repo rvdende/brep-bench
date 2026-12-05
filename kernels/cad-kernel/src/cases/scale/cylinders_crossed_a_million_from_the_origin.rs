@@ -15,7 +15,7 @@ const HALF_LENGTH: f64 = 10.;
 /// square to its axis, swept along it.
 fn cylinder(direction: V) -> Result<Brep, String> {
     let u = unit(direction);
-    prism(&disc(sub(CENTRE, scale(u, HALF_LENGTH)), u, RADIUS), 0., 2. * HALF_LENGTH)
+    Ok(prism(&disc(sub(CENTRE, scale(u, HALF_LENGTH)), u, RADIUS), 0., 2. * HALF_LENGTH)?)
 }
 
 pub fn build() -> Result<Brep, String> {

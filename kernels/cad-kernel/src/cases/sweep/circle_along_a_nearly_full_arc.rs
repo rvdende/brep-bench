@@ -11,5 +11,5 @@ pub fn build() -> Result<Brep, String> {
     // a sweep along an arc is a revolution: the section square to the arc where it starts (the
     // disc in the xz plane about (10, 0, 0)) turned 350° about z
     let section = disc([ARC_RADIUS, 0., 0.], [0., 1., 0.], RADIUS);
-    revolve(&section, [0., 0., 0.], [0., 0., 1.], SPAN.to_radians())
+    Ok(revolve(&section, [0., 0., 0.], [0., 0., 1.], SPAN.to_radians())?)
 }

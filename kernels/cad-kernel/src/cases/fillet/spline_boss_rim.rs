@@ -43,7 +43,7 @@ fn prism(first: usize) -> Result<Brep, String> {
             .map(|[x, y]| vec![[x, y, 0.], [x, y, HEIGHT]]).collect(),
         weights: None,
     };
-    lofted([0., 0., 0.], [0., 0., 1.], [0., HEIGHT], vec![vec![side]])
+    Ok(lofted([0., 0., 0.], [0., 0., 1.], [0., HEIGHT], vec![vec![side]])?)
 }
 
 /// The point the spline's segment on the poles `i` to `i` + 3 starts at, on the rim.

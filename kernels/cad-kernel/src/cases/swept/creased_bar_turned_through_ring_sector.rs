@@ -3,13 +3,13 @@
 //! a u + b v, u = (1, 0, 0), v = (0, cos 20°, −sin 20°), carried 4 each way along its normal
 //! n = (0, sin 20°, cos 20°), its four sides drafted 2° inward both ways from that plane.
 //!
-//! Built by the kernel's closed sweep (`swept::sweep`) cut from the sector by the Boolean, whose
+//! Built by the kernel's closed sweep (`sweeps::sweep`) cut from the sector by the Boolean, whose
 //! arrangement meets the bar's edges with its turned candidates, surfaces of revolution.
 use crate::sketch::polygon;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{drafted, revolve};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use cad_kernel::util::space::{add, scale};
@@ -29,7 +29,7 @@ const TURN: f64 = 140.;
 /// The ring sector: its section in the half-plane at 0° turned 60° about z.
 fn sector() -> Result<Brep, String> {
     let section = polygon(&[[8., 0., -1.], [12., 0., -1.], [12., 0., 1.], [8., 0., 1.]]);
-    revolve(&section, [0.; 3], UP, FRAC_PI_3)
+    Ok(revolve(&section, [0.; 3], UP, FRAC_PI_3)?)
 }
 
 pub fn build() -> Result<Brep, String> {
@@ -45,7 +45,7 @@ pub fn build() -> Result<Brep, String> {
     let bar = drafted(&section, -REACH, REACH, DRAFT.to_radians())?;
     // the turn about z: a screw that does not advance, a radian a radian of the roll
     let path = Trajectory::Twist(Screw { origin: [0.; 3], axis: UP, ratio: 1., advance: 0. });
-    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the sector by the
+    // the kernel's closed swept solid alone (`sweeps::sweep`), then cut from the sector by the
     // Boolean (a polyhedron's flat faces mesh exactly, at any bar)
     let size = blank.size().max(bar.size());
     let turn = TURN.to_radians();

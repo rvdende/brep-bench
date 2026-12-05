@@ -2,7 +2,7 @@
 //! cube from (−1, −1, −1) to (1, 1, 1) passes through as it turns a whole turn about its own long
 //! diagonal, cut.
 //!
-//! kentron's sweep of a solid (`sweep::solid`, one whole turn about an axis through the cube). The
+//! kentron's cut by a sweep of a solid (`sweep::cut`, one whole turn about an axis through the cube). The
 //! cones and the hyperboloid the cube's edges sweep are each swept several times over; kentron
 //! takes each once.
 use crate::bench::{d, p};
@@ -16,6 +16,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let block = Cuboid::from_corners(p(-3.0, -3.0, -3.0), p(3.0, 3.0, 3.0)).build(m)?;
     let cube = Cuboid::from_corners(p(-1.0, -1.0, -1.0), p(1.0, 1.0, 1.0)).build(m)?;
     let diagonal = Axis::new(p(0.0, 0.0, 0.0), d(1.0, 1.0, 1.0));
-    let void = sweep::solid(m, cube, &RigidMotion::Turn { axis: diagonal, from: 0.0, to: TAU })?;
-    kentron::boolean::difference(m, block, void)
+    sweep::cut(m, block, cube, &RigidMotion::Turn { axis: diagonal, from: 0.0, to: TAU })
 }

@@ -48,7 +48,6 @@
 "shell/box-open-top-outward-sharp" = "no outward hollow operation"
 "shell/l-block-open-top-sharp" = "no sharp treatment of the concave corner during hollowing"
 "spline/rational-spheroid" = "no NURBS curve"
-"sweep/square-along-a-nearly-full-arc" = "no sweep of a square section"
 "swept/bar-turned-facing-the-axis" = "no sweep of a solid"
 "swept/box-slid-along-its-face" = "no sweep of a solid"
 "swept/drill-pushed-through-plate" = "no sweep of a solid"

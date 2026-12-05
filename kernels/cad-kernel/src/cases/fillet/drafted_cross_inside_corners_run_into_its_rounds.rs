@@ -27,7 +27,7 @@ const BAR: [f64; 2] = [60., 20.];
 fn bar(a: f64, b: f64) -> Result<Brep, String> {
     let sharp = drafted(&rectangle([-a, -b], [a, b], 0.), 0., HEIGHT, DRAFT.to_radians())?;
     let edges: Vec<usize> = (0..sharp.edges.len()).collect();
-    rounded(&sharp, &edges, ROUND, tolerance(sharp.size()))
+    Ok(rounded(&sharp, &edges, ROUND, tolerance(sharp.size()))?)
 }
 
 pub fn build() -> Result<Brep, String> {

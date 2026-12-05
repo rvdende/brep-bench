@@ -1,10 +1,8 @@
 //! The solid a torus fills as it tumbles: it turns about one axis while being watched from a frame
 //! that turns about another.
 use crate::prelude::*;
+use crate::sweeps::*;
 
-pub fn build(_: &mut Scene) -> Built {
-    Err(Grade::Refused(
-        "no sweep of a solid: the motion is two turns about skew axes at once, which keeps no line of the torus still, so what it sweeps is bounded by an envelope of no simpler kind (the curves where its surface moves along itself, changing at every instant); the kernel cannot make that envelope and its other operations give no such solid"
-            .into(),
-    ))
+pub fn build(s: &mut Scene) -> Built {
+    tumbled_torus(s, [3.0, 0.0, 2.0], 0.5, 0.25, (Point3::new(0.0, 0.5, 0.5), Point3::X), -1.0, (-75.0, 75.0))
 }

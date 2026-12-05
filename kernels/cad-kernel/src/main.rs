@@ -75,6 +75,7 @@ fn step(b: &Brep, out_step: Option<&str>, case: &str) -> String {
         // no tolerance is asked of a case, so the file's fitted curves are held to the exact ones:
         // the harness measures the solid the kernel built
         cad_kernel::step::write(b, case, tolerance(b.size()), cad_kernel::step::Fit::Exact)
+            .map_err(String::from)
             .and_then(|text| std::fs::write(path, text).map_err(|e| e.to_string()))
             .err()
     });

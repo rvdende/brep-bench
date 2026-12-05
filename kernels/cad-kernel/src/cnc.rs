@@ -49,7 +49,7 @@ pub fn cutter(c: Cutter, tip: V) -> Result<Brep, String> {
     edges.push(line(at(radius, length), at(0., length)));
     edges.push(line(at(0., length), at(0., 0.)));
     let meridian = Profile { origin: tip, normal: [0., 1., 0.], loops: vec![edges], names: Vec::new() };
-    revolve(&meridian, tip, [0., 0., 1.], TAU)
+    revolve(&meridian, tip, [0., 0., 1.], TAU).map_err(String::from)
 }
 
 /// A program for one cutter: where it is drawn, and each move from there, made into the kernel's

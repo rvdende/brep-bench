@@ -30,5 +30,5 @@ pub fn build() -> Result<Brep, String> {
     // a concave edge's round fills its piece in
     let op = if round.concave { Op::Union } else { Op::Cut };
     let filleted = combined(&part, &round.piece, op, 0.)?;
-    grown(&filleted, GROWTH, Join::Round)
+    Ok(grown(&filleted, GROWTH, Join::Round)?)
 }

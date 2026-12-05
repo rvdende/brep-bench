@@ -13,5 +13,5 @@ pub fn build() -> Result<Brep, String> {
     let solid = block([-20., -15., 0.], [20., 15., 10.])?;
     // the pocket: its rounded outline on the floor swept up past the top
     let pocket = prism(&rounded_rectangle([-10., -7.], [10., 7.], 2., FLOOR), 0., 10. - FLOOR + 1.)?;
-    grown(&combined(&solid, &pocket, Op::Cut, 0.)?, 3., Join::Round)
+    Ok(grown(&combined(&solid, &pocket, Op::Cut, 0.)?, 3., Join::Round)?)
 }

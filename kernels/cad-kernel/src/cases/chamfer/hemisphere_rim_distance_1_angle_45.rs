@@ -16,6 +16,7 @@ use cad_kernel::planar::{Region, Seg, Step};
 use cad_kernel::plane2::{add, cross, dot, scale, sub, unit};
 use cad_kernel::recipe::region_profile;
 use cad_kernel::topo::Brep;
+use cad_kernel::KernelError;
 use std::f64::consts::{FRAC_PI_2, TAU};
 
 const RADIUS: f64 = 5.;
@@ -50,7 +51,7 @@ pub fn hemisphere(distance: f64, angle: f64) -> Result<Brep, String> {
 /// The meridian `region` turned once about the z axis, from the half-plane of x and z.
 pub fn turned(region: &Region) -> Result<Brep, String> {
     let (origin, z) = ([0., 0., 0.], [0., 0., 1.]);
-    revolve(&region_profile(region, origin, [1., 0., 0.], z, &|_| String::new()), origin, z, TAU)
+    Ok(revolve(&region_profile(region, origin, [1., 0., 0.], z, &|_| String::new()), origin, z, TAU)?)
 }
 
 /// `region` with each corner where the straight face `a` meets the face `b` cut by a distance and
@@ -59,12 +60,12 @@ pub fn turned(region: &Region) -> Result<Brep, String> {
 /// on, to where it first meets `b`'s line or circle. The cut is tagged `tag`.
 pub fn by_distance_and_angle(region: &Region, a: u32, b: u32, distance: f64, angle: f64, tag: u32)
     -> Result<Region, String> {
-    corners(region, &[a], &[b], tag, &|s: &Step, n: &Step, _side: f64| -> Result<Cut, String> {
+    Ok(corners(region, &[a], &[b], tag, &|s: &Step, n: &Step, _side: f64| -> Result<Cut, KernelError> {
         // which of the two steps is `a`, and whether it arrives at the corner or leaves it
         let arrives = s.tag == a;
         let (on, other) = if arrives { (s, n) } else { (n, s) };
         if !matches!(on.seg, Seg::Line { .. }) {
-            return Err("a chamfer's angle is measured from a straight face".into());
+            return Err(KernelError::failed("a chamfer's angle is measured from a straight face"));
         }
         let corner = s.seg.end();
         // each face's way away from the corner
@@ -85,12 +86,12 @@ pub fn by_distance_and_angle(region: &Region, a: u32, b: u32, distance: f64, ang
         let end = Carrier::Line { p: start, d: way }.meet(Carrier::of(&other.seg)).into_iter()
             .filter(|&q| dot(sub(q, start), way) > 0.)
             .min_by(|p, q| dot(sub(*p, start), way).total_cmp(&dot(sub(*q, start), way)))
-            .ok_or("the chamfer's line never meets the other face")?;
+            .ok_or_else(|| KernelError::failed("the chamfer's line never meets the other face"))?;
         let (t_on, t_other) = (on.seg.param(start), other.seg.param(end));
         Ok(if arrives {
             (t_on, t_other, Seg::Line { a: start, b: end })
         } else {
             (t_other, t_on, Seg::Line { a: end, b: start })
         })
-    })
+    })?)
 }

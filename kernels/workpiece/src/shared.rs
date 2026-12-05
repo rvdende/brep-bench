@@ -152,6 +152,20 @@ pub fn growing(from: f64, to: f64) -> BlendShape {
         until: (from != to).then_some(to),
         section: Section::Circular,
         rho: 0.5,
+        second: None,
+    }
+}
+
+/// A round of two distances: `first` across the first face, `second` across the second, its
+/// section the circular round's stretched across the faces.
+pub fn unequal(first: f64, second: f64) -> BlendShape {
+    BlendShape::Fillet {
+        by: By::Distance,
+        size: first,
+        until: None,
+        section: Section::Circular,
+        rho: 0.5,
+        second: Some(second),
     }
 }
 

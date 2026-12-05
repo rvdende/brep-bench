@@ -5,5 +5,5 @@ use cad_kernel::topo::Brep;
 const RADIUS: f64 = 5.;
 
 pub fn build() -> Result<Brep, String> {
-    sphere([0., 0., 0.], [0., 0., 1.], RADIUS)
+    Ok(sphere([0., 0., 0.], [0., 0., 1.], RADIUS)?)
 }

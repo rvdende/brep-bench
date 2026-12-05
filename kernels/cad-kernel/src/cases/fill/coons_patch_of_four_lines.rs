@@ -23,7 +23,7 @@ const CORNERS: [V; 4] = [[0., 0., 5.], [10., 0., 5.], [10., 10., 15.], [0., 10.,
 /// The Bézier curve on `poles`, as cad-kernel holds one: a B-spline on clamped knots.
 pub fn bezier(poles: &[V]) -> Result<BSpline, String> {
     let d = poles.len() - 1;
-    BSpline::new(d, [vec![0.; d + 1], vec![1.; d + 1]].concat(), poles.to_vec())
+    Ok(BSpline::new(d, [vec![0.; d + 1], vec![1.; d + 1]].concat(), poles.to_vec())?)
 }
 
 /// What the fill of `edges` (four curves end to end round the square from (0, 0) to (10, 10),
@@ -50,7 +50,7 @@ fn walls(edges: &[BSpline; 4]) -> Result<Vec<Brep>, String> {
             ProfileEdge::Line { a: down(b), b: down(a) },
             ProfileEdge::Line { a: down(a), b: a },
         ]] })
-    }).collect::<Result<Vec<_>, String>>()?;
+    }).collect::<Result<Vec<_>, _>>()?;
     let mut floor = polygon(&[[0., 0., 0.], [0., 10., 0.], [10., 10., 0.], [10., 0., 0.]]);
     floor.normal = [0., 0., -1.];
     faces.push(face(&floor)?);

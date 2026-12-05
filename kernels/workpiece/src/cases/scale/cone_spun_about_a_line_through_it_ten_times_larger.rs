@@ -3,8 +3,7 @@
 use crate::cases::swept::cone_spun_about_a_line_through_it::{cone_on_w, spin};
 use crate::sweeps::*;
 use crate::prelude::*;
-use workpiece_shape::moved::passed;
 
 pub fn build(s: &mut Scene) -> Built {
-    kernel(passed(&cone_on_w(s, 10.0)?, &spin(), "spun"))
+    swept_whole(&cone_on_w(s, 10.0)?, &spin(), "spun")
 }

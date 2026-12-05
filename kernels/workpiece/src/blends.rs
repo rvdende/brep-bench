@@ -150,6 +150,7 @@ pub fn conic(distance: f64, rho: f64) -> BlendShape {
         until: None,
         section: workpiece_shape::Section::Conic,
         rho,
+        second: None,
     }
 }
 

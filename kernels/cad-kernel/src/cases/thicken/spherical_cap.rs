@@ -8,5 +8,5 @@ use cad_kernel::topo::Brep;
 pub fn build() -> Result<Brep, String> {
     let solid = kept(&sphere([0., 0., 0.], [0., 0., 1.], 10.)?, [0., 0., 6.], [0., 0., 1.], 0.)?;
     let faces = faces_through(&solid, &[[0., 6., 8.]])?;
-    thickened(&sheet_of(&solid, &faces)?, [0., 2.], Join::Round)
+    Ok(thickened(&sheet_of(&solid, &faces)?, [0., 2.], Join::Round)?)
 }

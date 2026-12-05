@@ -6,5 +6,5 @@ use cad_kernel::topo::Brep;
 pub fn build() -> Result<Brep, String> {
     // the parting circle swept 10 each way with its side tapered away from it: cad-kernel's
     // drafted prism crossing its parting plane, two pieces glued at the crease
-    drafted(&disc([0., 0., 10.], [0., 0., 1.], 10.), -10., 10., 3f64.to_radians())
+    Ok(drafted(&disc([0., 0., 10.], [0., 0., 1.], 10.), -10., 10., 3f64.to_radians())?)
 }

@@ -5,5 +5,5 @@ use cad_kernel::offset::{shelled, Join, Side};
 use cad_kernel::topo::Brep;
 
 pub fn build() -> Result<Brep, String> {
-    shelled(&oblate_spheroid::build()?, &[], 1., Side::In, Join::Round)
+    Ok(shelled(&oblate_spheroid::build()?, &[], 1., Side::In, Join::Round)?)
 }

@@ -40,5 +40,5 @@ pub fn build() -> Result<Brep, String> {
     };
     let edges = [through(near)?, through(far)?];
     // both rounded in one call: the kernel finds the faces either side of each and rolls the ball
-    rounded(&block, &edges, ROUND, tol)
+    Ok(rounded(&block, &edges, ROUND, tol)?)
 }

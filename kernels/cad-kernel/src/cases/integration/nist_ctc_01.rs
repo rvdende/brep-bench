@@ -298,7 +298,7 @@ fn drill(x: f64) -> Result<Brep, String> {
     let apex = full + DRILL_R / (DRILL_POINT / 2.).tan();
     let section = polygon(&[[x, start, DRILL_Z], [x + DRILL_R, start, DRILL_Z],
                             [x + DRILL_R, full, DRILL_Z], [x, apex, DRILL_Z]]);
-    revolve(&section, [x, 0., DRILL_Z], [0., 1., 0.], TAU)
+    Ok(revolve(&section, [x, 0., DRILL_Z], [0., 1., 0.], TAU)?)
 }
 
 pub fn build() -> Result<Brep, String> {

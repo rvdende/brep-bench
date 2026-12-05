@@ -227,7 +227,7 @@ fn turned() -> Result<Brep, String> {
         L([h, t + f], [h, HUB_TOP - c]), L([h, HUB_TOP - c], [h - c, HUB_TOP]),
         L([h - c, HUB_TOP], [0., HUB_TOP]), L([0., HUB_TOP], [0., 0.]),
     ]);
-    revolve(&meridian, [0.; 3], Z, TAU)
+    Ok(revolve(&meridian, [0.; 3], Z, TAU)?)
 }
 
 /// The bore and the chamfer of its mouth, as the tool that turns them: its meridian turned once.
@@ -238,7 +238,7 @@ fn bore() -> Result<Brep, String> {
         L([r, c], [r, BORE_TOP]),
         L([r, BORE_TOP], [0., BORE_TOP]), L([0., BORE_TOP], [0., -0.1]),
     ]);
-    revolve(&meridian, [0.; 3], Z, TAU)
+    Ok(revolve(&meridian, [0.; 3], Z, TAU)?)
 }
 
 /// The bar up to its flat, from inside the flange, with the rounds of its walls' feet into the
@@ -253,7 +253,7 @@ fn bar() -> Result<Brep, String> {
         A([-w - f, t + f], f, -FRAC_PI_2, 0.),
         L([-w - f, t], [-w - f, 0.5]),
     ]);
-    prism(&p, 0., 2. * BAR_REACH * IN)
+    Ok(prism(&p, 0., 2. * BAR_REACH * IN)?)
 }
 
 /// The hub run down through the crown's whole cylinder, the round of the loop where their sides
@@ -304,7 +304,7 @@ fn flat_round(a0: f64, w: f64) -> Result<Brep, String> {
         A([h + f, BAR_FLAT + f], f, PI, 1.5 * PI),
         L([h, BAR_FLAT + f], [h - 0.1, BAR_FLAT + f]), L([h - 0.1, BAR_FLAT + f], [h - 0.1, 2.]),
     ]);
-    revolve(&p, [0.; 3], Z, w)
+    Ok(revolve(&p, [0.; 3], Z, w)?)
 }
 
 /// The flange, the hub and the bar with every round where they meet.
@@ -405,7 +405,7 @@ fn shaft() -> Result<Brep, String> {
         L([r, b + f], [r, t - c]), L([r, t - c], [r - c, t]), L([r - c, t], [0., t]),
         L([0., t], [0., b - 0.1]),
     ]);
-    revolve(&meridian, [0.; 3], Z, TAU)
+    Ok(revolve(&meridian, [0.; 3], Z, TAU)?)
 }
 
 /// The drill for a hole of radius `r` along `axis` (out of the material) through `at`: from the
@@ -417,7 +417,7 @@ fn drill(at: V, axis: V, r: f64, top: f64, depth: f64) -> Result<Brep, String> {
         L([top, 0.], [top, r]), L([top, r], [depth, r]), L([depth, r], [tip, 0.]),
         L([tip, 0.], [top, 0.]),
     ]);
-    revolve(&p, mm(at), axis, TAU)
+    Ok(revolve(&p, mm(at), axis, TAU)?)
 }
 
 /// `part` with the holes, the slots and the engraving cut from it.
@@ -427,9 +427,9 @@ fn cut(mut part: Brep) -> Result<Brep, String> {
     };
     for [x, y] in HOLES {
         let through = disc(mm([x, y, -0.1]), Z, HOLE_RADIUS * IN);
-        part = cut(&part, prism(&through, 0., 1.2 * IN), "a bolt hole")?;
+        part = cut(&part, prism(&through, 0., 1.2 * IN).map_err(String::from), "a bolt hole")?;
         let floor = disc(mm([x, y, COUNTERBORE_FLOOR]), Z, COUNTERBORE_RADIUS * IN);
-        part = cut(&part, prism(&floor, 0., 0.6 * IN), "a counterbore")?;
+        part = cut(&part, prism(&floor, 0., 0.6 * IN).map_err(String::from), "a counterbore")?;
     }
     for s in [1., -1.] {
         let (e, w, out) = (s * SLOT_END, SLOT_HALF, s * 11.);
@@ -439,7 +439,7 @@ fn cut(mut part: Brep) -> Result<Brep, String> {
         let slot = section([0., 0., SLOT_FLOOR], X, Y, &[
             L([e, -w], [out, -w]), L([out, -w], [out, w]), L([out, w], [e, w]), round,
         ]);
-        part = cut(&part, prism(&slot, 0., 1. * IN), "a slot")?;
+        part = cut(&part, prism(&slot, 0., 1. * IN).map_err(String::from), "a slot")?;
         for x in SLOT_HOLES {
             let tool =
                 drill([s * x, 0., 0.], Z, SLOT_HOLE_RADIUS, SLOT_FLOOR + 0.1, SLOT_HOLE_DEPTH);
@@ -452,7 +452,7 @@ fn cut(mut part: Brep) -> Result<Brep, String> {
     }
     for glyph in GLYPHS {
         let floor = section([ENGRAVED_FLOOR, 0., 0.], Y, Z, &outline(glyph));
-        part = cut(&part, prism(&floor, 0., 0.2 * IN), "the engraving")?;
+        part = cut(&part, prism(&floor, 0., 0.2 * IN).map_err(String::from), "the engraving")?;
     }
     Ok(part)
 }

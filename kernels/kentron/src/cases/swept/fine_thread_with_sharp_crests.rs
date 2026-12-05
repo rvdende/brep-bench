@@ -3,7 +3,7 @@
 //! right-handed, rising 1 a turn, from a turn of −180° to +7380°. Everything the bar passes
 //! through, cut.
 //!
-//! The bar's sweep is kentron's sweep of a solid (`sweep::solid`, one screw), cut from the rod.
+//! The bar's sweep is kentron's cut by a sweep of a solid (`sweep::cut`, one screw), cut from the rod.
 use crate::bench::p;
 use kentron::math::Axis;
 use kentron::primitives::{Cuboid, Cylinder};
@@ -14,6 +14,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let rod = Cylinder::new(5.0, 20.0).build(m)?;
     let bar = Cuboid::from_corners(p(4.5, -8.0, -0.45), p(12.0, 8.0, 0.45)).build(m)?;
     let screw = RigidMotion::Screw { axis: Axis::Z, lead: 1.0, from: (-180f64).to_radians(), to: 7380f64.to_radians() };
-    let swept = sweep::solid(m, bar, &screw)?;
-    kentron::boolean::difference(m, rod, swept)
+    sweep::cut(m, rod, bar, &screw)
 }

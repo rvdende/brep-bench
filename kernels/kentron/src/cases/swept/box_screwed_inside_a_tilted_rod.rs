@@ -5,7 +5,7 @@
 //! that line, right-handed about w, rising 4 along w a turn, from a turn of 0° to 720°, cut;
 //! u = (2, −2, 1)/3 and v = (2, 1, −2)/3.
 //!
-//! The box's sweep is kentron's sweep of a solid (`sweep::solid`, one screw), cut from the rod.
+//! The box's sweep is kentron's cut by a sweep of a solid (`sweep::cut`, one screw), cut from the rod.
 use crate::shared::swept::{tilted, tilted_direction};
 use kentron::math::{Axis, Frame};
 use kentron::primitives::{Cuboid, Cylinder};
@@ -19,6 +19,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     // the cube's edges along u, v and w (the frame's y is w × u = v), its corner 2.5u − 0.5v + 2w
     let block = Cuboid::new(1.0, 1.0, 1.0).with_frame(Frame::new(tilted(2.5, -0.5, 2.0), w, u)).build(m)?;
     let screw = RigidMotion::Screw { axis: Axis::new(tilted(0.0, 0.0, 0.0), w), lead: 4.0, from: 0.0, to: 2.0 * TAU };
-    let swept = sweep::solid(m, block, &screw)?;
-    kentron::boolean::difference(m, rod, swept)
+    sweep::cut(m, rod, block, &screw)
 }

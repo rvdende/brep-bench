@@ -10,5 +10,5 @@ const HEIGHT: f64 = 10.;
 pub fn build() -> Result<Brep, String> {
     let cone = cone([0., 0., 0.], [0., 0., 1.], RADIUS, 0., HEIGHT)?;
     // the plane through the apex with normal (4, 0, 1), kept where 4x + z < 10
-    kept(&cone, [0., 0., HEIGHT], unit([-4., 0., -1.]), 0.)
+    Ok(kept(&cone, [0., 0., HEIGHT], unit([-4., 0., -1.]), 0.)?)
 }

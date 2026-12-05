@@ -16,5 +16,5 @@ pub fn build() -> Result<Brep, String> {
     // downward normal
     let tilt = TILT_DEGREES.to_radians();
     let slanted = kept(&cylinder, [0., 0., 0.], [tilt.sin(), 0., -tilt.cos()], 0.)?;
-    grown(&slanted, GROWTH, Join::Round)
+    Ok(grown(&slanted, GROWTH, Join::Round)?)
 }

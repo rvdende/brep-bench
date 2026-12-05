@@ -24,5 +24,5 @@ pub fn build() -> Result<Brep, String> {
     let bored = combined(&frustum, &drill, Op::Cut, 0.)?;
     // the top, the annulus between the bore and the rim, picked by a point on it
     let open = faces_through(&bored, &[[0., (BORE_RADIUS + TOP_RADIUS) / 2., HEIGHT]])?;
-    shelled(&bored, &open, THICKNESS, Side::In, Join::Round)
+    Ok(shelled(&bored, &open, THICKNESS, Side::In, Join::Round)?)
 }

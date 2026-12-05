@@ -15,5 +15,5 @@ pub fn build() -> Result<Brep, String> {
     let solid = block([-10., -10., 0.], [10., 10., 10.])?;
     // the drill runs from the floor on 1 past the top, so its top cuts nothing
     let drill = prism(&disc([0., 0., FLOOR], [0., 0., 1.], BORE_RADIUS), 0., 10. - FLOOR + 1.)?;
-    grown(&combined(&solid, &drill, Op::Cut, 0.)?, GROWTH, Join::Round)
+    Ok(grown(&combined(&solid, &drill, Op::Cut, 0.)?, GROWTH, Join::Round)?)
 }

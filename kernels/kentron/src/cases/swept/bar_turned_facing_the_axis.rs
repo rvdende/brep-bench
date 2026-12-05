@@ -21,6 +21,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let corner = p(10.0, 0.0, 0.0) - v(sin, 0.0, cos) * 3.0 - v(0.0, 2.0, 0.0);
     let bar = Cuboid::new(3.0, 4.0, 6.0).with_frame(Frame::new(corner, d(sin, 0.0, cos), d(cos, 0.0, -sin))).build(m)?;
     let turn = RigidMotion::Turn { axis: Axis::Z, from: (-140f64).to_radians(), to: 140f64.to_radians() };
-    let swept = sweep::solid(m, bar, &turn)?;
-    kentron::boolean::difference(m, block, swept)
+    sweep::cut(m, block, bar, &turn)
 }

@@ -9,5 +9,5 @@ pub fn build() -> Result<Brep, String> {
     let plate = block([0., 0., 0.], [10., 10., 2.])?;
     // the punch runs 1 past both faces of the plate
     let punch = block([3., 3., -1.], [7., 7., 3.])?;
-    grown(&combined(&plate, &punch, Op::Cut, 0.)?, 1., Join::Round)
+    Ok(grown(&combined(&plate, &punch, Op::Cut, 0.)?, 1., Join::Round)?)
 }

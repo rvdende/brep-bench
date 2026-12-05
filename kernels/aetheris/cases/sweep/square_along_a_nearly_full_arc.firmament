@@ -1,10 +1,12 @@
-// A square that stays radial and upright on a circular path traces a rectangular meridian.
 Model SquareArc {
   units: mm
-  Axis spindle { origin: [0mm, 0mm, 0mm]; direction: [0, 0, 1] }
-  Concept Struct layout on XZ {
-    Rect2 outline { center: [10mm, 0mm]; size: [2mm, 2mm] }
+  Profile section = Square2 { center: [0mm, 0mm]; size: 2mm }
+
+  Path centerline {
+    start: Point2(10mm, 0mm)
+    heading: 90deg
+    Arc turn { radius: 10mm; turn: 350deg }
   }
-  Profile meridian using layout { Loop Outer { outline |> TraceLoop } }
-  Revolve body { profile: meridian; about: spindle; angle: 350deg }
+
+  Sweep body { path: centerline; profile: section }
 }

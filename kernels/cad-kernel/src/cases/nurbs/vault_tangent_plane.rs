@@ -31,5 +31,5 @@ pub fn build() -> Result<Brep, String> {
     };
     let block = prism(&section, 0., 2. * HALF)?;
     // what lies on or below the plane z = 16
-    kept(&block, [0., 0., CROWN], [0., 0., -1.], 0.)
+    Ok(kept(&block, [0., 0., CROWN], [0., 0., -1.], 0.)?)
 }

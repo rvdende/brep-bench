@@ -4,10 +4,11 @@
 use crate::misc::*;
 use crate::prelude::*;
 use crate::scene::Piece;
-use workpiece_core::math::Point2;
+use crate::sweeps::kernel;
+use workpiece_shape::moved::cut_in_turn;
 
-/// The lap round the flower at the height `z`, from (102, 60) anticlockwise.
-fn lap(z: f64) -> Result<workpiece_core::world::topo::Curve3, Grade> {
+/// The lap round the flower at the tip's height, from (102, 60) anticlockwise.
+fn lap(program: &mut Program) {
     let d = (2500.0 - 1200.0 * 3.0_f64.sqrt()).sqrt();
     let around = |r: f64, degrees: f64| {
         let a = degrees.to_radians();
@@ -19,7 +20,6 @@ fn lap(z: f64) -> Result<workpiece_core::world::topo::Curve3, Grade> {
     let turn = |c: [f64; 2], from: [f64; 2], to: [f64; 2], sign: f64| {
         (sign * (heading(c, to) - heading(c, from))).rem_euclid(std::f64::consts::TAU) * sign
     };
-    let mut path = Path::from(102.0, 60.0, z);
     let mut from = [102.0, 60.0];
     for k in 0..6 {
         let (l, v, next) = (lobe(k), valley(k), lobe((k + 1) % 6));
@@ -30,59 +30,41 @@ fn lap(z: f64) -> Result<workpiece_core::world::topo::Curve3, Grade> {
             [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w]
         };
         let (first, second) = (touch(l, v), touch(next, v));
-        let (mut a, mut b) = (from, first);
-        if k == 0 {
-            a = [102.0, 60.0];
-        }
-        path.arc(l[0], l[1], turn(l, a, b, 1.0));
-        (a, b) = (first, second);
-        path.arc(v[0], v[1], turn(v, a, b, -1.0));
+        program.arc(l[0], l[1], turn(l, from, first, 1.0));
+        program.arc(v[0], v[1], turn(v, first, second, -1.0));
         from = second;
     }
     let l = lobe(0);
-    path.arc(l[0], l[1], turn(l, from, [102.0, 60.0], 1.0));
-    path.curve()
+    program.arc(l[0], l[1], turn(l, from, [102.0, 60.0], 1.0));
 }
 
 pub fn build(s: &mut Scene) -> Built {
-    // The mill's section through its axis, square to its path, from its tip up: what it sweeps,
-    // upright, along a path whose every turn is wider than it is.
-    let p = Point2::new;
-    let mut section = hand::Sided::default();
-    section.line(p(-2.5, 0.0), p(2.5, 0.0));
-    section.arc(p(2.5, 1.5), 1.5, p(0.0, -1.0), p(1.0, 0.0));
-    section.line(p(4.0, 1.5), p(4.0, 25.0));
-    section.line(p(4.0, 25.0), p(-4.0, 25.0));
-    section.line(p(-4.0, 25.0), p(-4.0, 1.5));
-    section.arc(p(-2.5, 1.5), 1.5, p(-1.0, 0.0), p(0.0, -1.0));
-    let mut plate = block(s, [0.0, 0.0, -16.0], [120.0, 120.0, 0.0])?;
-    // The plunges to each lap and the rise: the mill straight up and down at (102, 60) from its
-    // deepest to its highest.
-    let w = std::f64::consts::FRAC_1_SQRT_2;
+    let plate = block(s, [0.0, 0.0, -16.0], [120.0, 120.0, 0.0])?;
+    // The mill about its upright axis, its tip where the program starts: its flat end of radius
+    // 2.5, the quarter torus of tube 1.5 round to its side of radius 4, 25 up from its tip.
     let mill = setup(s.outlined(
-        [102.0, 60.0, -10.0],
+        [102.0, 60.0, 5.0],
         upright(),
         [0.0, 0.0],
         &[
             (Piece::Line, [2.5, 0.0]),
             (
-                Piece::Spline {
-                    between: vec![[4.0, 0.0]],
-                    degree: 2,
-                    knots: Vec::new(),
-                    weights: vec![1.0, w, 1.0],
+                Piece::Arc {
+                    center: [2.5, 1.5],
+                    clockwise: false,
                 },
                 [4.0, 1.5],
             ),
-            (Piece::Line, [4.0, 40.0]),
-            (Piece::Line, [0.0, 40.0]),
+            (Piece::Line, [4.0, 25.0]),
+            (Piece::Line, [0.0, 25.0]),
             (Piece::Line, [0.0, 0.0]),
         ],
     ))?;
-    plate = apply(Op::Cut, &plate, &mill)?;
+    let mut program = Program::from(102.0, 60.0, 5.0);
     for z in [-4.0, -8.0, -10.0] {
-        let groove = carried_round(&section, &lap(z)?, 120.0)?;
-        plate = apply(Op::Cut, &plate, &groove)?;
+        program.to(102.0, 60.0, z);
+        lap(&mut program);
     }
-    Ok(plate)
+    program.to(102.0, 60.0, 5.0);
+    kernel(cut_in_turn(&plate, &mill, program.moves(), "mill"))
 }

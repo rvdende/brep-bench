@@ -25,7 +25,7 @@ fn sector() -> Result<Brep, String> {
         ProfileEdge::Line { a: top, b: apex },
     ];
     let section = Profile { origin: apex, normal: [0., -1., 0.], loops: vec![edges], names: Vec::new() };
-    revolve(&section, apex, [0., 0., 1.], TAU)
+    Ok(revolve(&section, apex, [0., 0., 1.], TAU)?)
 }
 
 pub fn build() -> Result<Brep, String> {

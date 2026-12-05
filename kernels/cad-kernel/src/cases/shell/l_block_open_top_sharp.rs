@@ -7,5 +7,5 @@ use cad_kernel::topo::Brep;
 pub fn build() -> Result<Brep, String> {
     let body = l_block()?;
     let open = faces_through(&body, &[[2., 2., 8.]])?;
-    shelled(&body, &open, 1., Side::In, Join::Sharp)
+    Ok(shelled(&body, &open, 1., Side::In, Join::Sharp)?)
 }

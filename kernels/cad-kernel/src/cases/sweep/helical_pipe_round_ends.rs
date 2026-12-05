@@ -12,5 +12,5 @@ pub fn build() -> Result<Brep, String> {
     // the ball about the helix's start carried by the screw about z — three turns, climbing a
     // pitch each — is the pipe with its rounded ends: cad-kernel's canal
     let start = [HELIX_RADIUS, 0., 0.];
-    canal(start, RADIUS, [0., 0., 0.], [0., 0., 1.], TURNS * TAU, TURNS * PITCH, "pipe")
+    Ok(canal(start, RADIUS, [0., 0., 0.], [0., 0., 1.], TURNS * TAU, TURNS * PITCH, "pipe")?)
 }

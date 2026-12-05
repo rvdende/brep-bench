@@ -19,6 +19,13 @@ pub fn kernel(made: anyhow::Result<Solid>) -> Built {
     made.map_err(|why| Grade::Refused(format!("{why:#}")))
 }
 
+/// All that `tool` passes through as `motion` moves it, where the sheet its contour sweeps folds
+/// back inside that or comes back over itself: the kernel's sweep with that sheet trimmed, or its
+/// refusal.
+pub fn swept_whole(tool: &Solid, motion: &workpiece_shape::moved::Motion, id: &str) -> Built {
+    kernel(workpiece_shape::moved::passed_trimmed(tool, motion, id))
+}
+
 /// A curve the case itself gives, or how setting it up failed.
 pub fn given<T, E: std::fmt::Display>(made: Result<T, E>) -> Result<T, Grade> {
     made.map_err(|e| Grade::Crashed(format!("setup: {e}")))
@@ -452,4 +459,61 @@ pub fn thread_ridge(
     let ridge = screwed(id, &corners, lead, from, to)?;
     let band = crate::shared::rod(s, 2, [0.0, 0.0], low, high, reach, 0.0)?;
     crate::shared::apply(workpiece_boolean::Op::Intersect, &ridge, &band)
+}
+
+/// The oriented line of a torus tumble, through q = (0, h cos ℓ, h sin ℓ) along
+/// u = (cos α, sin α cos ℓ, sin α sin ℓ), from ℓ, α (degrees) and h.
+pub fn tumble_line(l: f64, a: f64, h: f64) -> (Point3, Point3) {
+    let (l, a) = (l.to_radians(), a.to_radians());
+    (
+        Point3::new(0.0, h * l.cos(), h * l.sin()),
+        Point3::new(a.cos(), a.sin() * l.cos(), a.sin() * l.sin()),
+    )
+}
+
+/// Everything the torus of radii 1 and `minor` about the vertical line through `centre` passes
+/// through as it tumbles: at each roll t from `from` to `to` (degrees), turned by `rate`·t about
+/// the vertical line through (2, 0, 0) and then by `sign`·t about the line `line`.
+pub fn tumbled_torus(
+    s: &mut crate::scene::Scene,
+    centre: [f64; 3],
+    minor: f64,
+    rate: f64,
+    line: (Point3, Point3),
+    sign: f64,
+    (from, to): (f64, f64),
+) -> Built {
+    use workpiece_shape::moved::{Motion, passed};
+    let ring = crate::shared::torus(s, 1.0, minor, 0.0)?;
+    let ring = placed(&ring, &|p| p + Point3::from_array(centre))?;
+    let (from, to) = (from.to_radians(), to.to_radians());
+    let tumble = Motion::Both(
+        Box::new(Motion::turn(
+            Point3::new(2.0, 0.0, 0.0),
+            Point3::Z,
+            rate * from,
+            rate * to,
+        )),
+        Box::new(Motion::turn(line.0, line.1, sign * from, sign * to)),
+    );
+    kernel(passed(&ring, &tumble, "tumbled"))
+}
+
+/// Everything `tool` passes through as it turns rigidly about the z axis, right-handed, from a turn
+/// of `from` degrees to one of `to`: the kernel's sweep of the solid.
+pub fn swung(tool: &Solid, from: f64, to: f64, id: &str) -> Built {
+    let turn = workpiece_shape::moved::Motion::turn(
+        Point3::ZERO,
+        Point3::Z,
+        from.to_radians(),
+        to.to_radians(),
+    );
+    kernel(workpiece_shape::moved::passed(tool, &turn, id))
+}
+
+/// Everything `tool` passes through as it slides without turning along `by`: the kernel's sweep of
+/// the solid.
+pub fn pushed(tool: &Solid, by: Point3, id: &str) -> Built {
+    let slide = workpiece_shape::moved::Motion::Slide { by };
+    kernel(workpiece_shape::moved::passed(tool, &slide, id))
 }

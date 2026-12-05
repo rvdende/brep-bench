@@ -26,7 +26,7 @@ fn ridge() -> Result<Brep, String> {
     let turns = (HEIGHT + 2. * PITCH) / PITCH;
     let ridge = screwed(&section, [0.; 3], [0., 0., 1.], TAU * turns, PITCH * turns)?;
     let ridge = kept(&ridge, [0., 0., 0.], [0., 0., 1.], 0.)?;
-    kept(&ridge, [0., 0., HEIGHT], [0., 0., -1.], 0.)
+    Ok(kept(&ridge, [0., 0., HEIGHT], [0., 0., -1.], 0.)?)
 }
 
 /// The 120° countersink at the face z = `face`, opening away from the nut (`out`, ±1): the cone
@@ -36,7 +36,7 @@ fn countersink(face: f64, out: f64) -> Result<Brep, String> {
     let at = |r: f64, z: f64| -> V { [r, 0., face + out * z] };
     let mut section = vec![at(0., 1.), at(SINK + t, 1.), at(0., -SINK / t)];
     if out < 0. { section.reverse(); }
-    revolve(&polygon(&section), [0.; 3], [0., 0., 1.], TAU)
+    Ok(revolve(&polygon(&section), [0.; 3], [0., 0., 1.], TAU)?)
 }
 
 pub fn build() -> Result<Brep, String> {

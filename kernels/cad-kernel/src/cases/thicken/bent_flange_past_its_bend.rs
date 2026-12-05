@@ -6,5 +6,5 @@ use cad_kernel::topo::Brep;
 pub fn build() -> Result<Brep, String> {
     let (solid, picks) = bent_flange()?;
     let faces = faces_through(&solid, &picks)?;
-    thickened(&sheet_of(&solid, &faces)?, [-3., 0.], Join::Round)
+    Ok(thickened(&sheet_of(&solid, &faces)?, [-3., 0.], Join::Round)?)
 }

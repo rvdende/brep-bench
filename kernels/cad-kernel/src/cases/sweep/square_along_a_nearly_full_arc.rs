@@ -11,5 +11,5 @@ pub fn build() -> Result<Brep, String> {
     // a sweep along an arc is a revolution: the square in the xz plane, walked so that it faces +y,
     // the way the arc leaves it, turned 350° about z
     let section = polygon(&[[9., 0., -1.], [9., 0., 1.], [11., 0., 1.], [11., 0., -1.]]);
-    revolve(&section, [0., 0., 0.], [0., 0., 1.], SPAN.to_radians())
+    Ok(revolve(&section, [0., 0., 0.], [0., 0., 1.], SPAN.to_radians())?)
 }

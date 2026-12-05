@@ -1,5 +1,5 @@
 //! A hollow square tube on y from 0 to 40, outside 24 → 12 across, hole 20 → 8, linear in y.
-use cad_kernel::family::{family, Run, Sheet, Stations, Wall, NODES};
+use cad_kernel::{family, Run, Sheet, Stations, Wall, NODES};
 use cad_kernel::geom::V;
 use cad_kernel::topo::Brep;
 use std::sync::Arc;
@@ -37,5 +37,5 @@ pub fn build() -> Result<Brep, String> {
     let at = vec![NODES.map(|t| LENGTH / 2. * (1. + t))];
     let stations = Arc::new(Stations::new(vec![[0., LENGTH]], at)?);
     let loops = [walls(&stations, 0., "outside")?, walls(&stations, WALL, "inside")?];
-    family(&loops, 0., None)
+    Ok(family(&loops, 0., None)?)
 }

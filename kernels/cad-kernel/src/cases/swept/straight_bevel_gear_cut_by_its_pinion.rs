@@ -5,7 +5,7 @@
 //! The blank is its meridian quadrilateral revolved; the tooth a prism kept behind its four flank
 //! planes through O. The tooth's turn seen from the gear's (`Trajectory::Relative`) is no constant
 //! twist and keeps no plane, and the tooth is all planes and lines, so the kernel's sweep cut from
-//! the blank (`swept::closed::cut_from`) takes the contact's road under any motion
+//! the blank (`sweeps::cut_from`) takes the contact's road under any motion
 //! (`swept::general`).
 //!
 //! Not yet built. As the tooth passes the middle of its mesh (t = 0) the motion's instantaneous axis
@@ -17,7 +17,7 @@
 //! instant) and whole ("a family's pieces do not close"), past the bench's two minutes.
 use crate::gears::{bevel_blank, bevel_tooth, in_mesh, turn};
 use cad_kernel::geom::tolerance;
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::sweeps::cut_from;
 use cad_kernel::topo::Brep;
 
 /// How closely the tooth is meshed for the sweep's membership reads (its faces are flat).

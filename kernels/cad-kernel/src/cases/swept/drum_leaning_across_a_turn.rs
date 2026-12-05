@@ -2,10 +2,10 @@
 //! inside it by a drum, the cylinder of radius 1 and length 3 whose middle is (5, 1.2, 0) and whose
 //! axis leans 25° from upright along (sin 25°, 0, cos 25°), turned rigidly about z, right-handed,
 //! by 100°.
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{disc, prism, Profile};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use cad_kernel::util::space::{scale, sub};
@@ -34,7 +34,7 @@ pub fn build() -> Result<Brep, String> {
     let drum = prism(&disc(sub(MIDDLE, scale(along, LENGTH / 2.)), along, RADIUS), 0., LENGTH)?;
     // the turn about z: a screw that does not advance, a radian a radian of the roll
     let path = Trajectory::Twist(Screw { origin: [0.; 3], axis: UP, ratio: 1., advance: 0. });
-    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the ring by the
+    // the kernel's closed swept solid alone (`sweeps::sweep`), then cut from the ring by the
     // Boolean: the side, a cylinder about an axis leaning to the turn's, touching along two curves
     // each turned into a surface of revolution, its rims sharp circles leaning to the axis each
     // turned into its ring, the flat ends' contact lines turned

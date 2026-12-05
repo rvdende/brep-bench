@@ -71,7 +71,7 @@
 "geometry/periodic-bspline-prism" = "no periodic B-spline"
 "geometry/periodic-bspline-ring" = "no periodic B-spline"
 "integration/nist-ctc-01" = "no round of concave edges mitred round a sharp corner"
-"integration/nist-ctc-02" = "no round of a vertex where convex and concave edges meet, no round run across another round's seam, no draft of an elliptical profile"
+"integration/nist-ctc-02" = "no round of a pocket's rim through corners tighter than its ball (each corner's round turned by hand), no round onto an exactly drafted ellipse"
 "integration/nist-ctc-04" = "no round of a pocket floor's rim as tight as its obtuse corners"
 "integration/nist-ctc-05" = "no round of an edge chain over corners it leaves sharp"
 "offset/ball-tipped-cone-shrunk-past-its-tip" = "no offset past a round's radius (offset in two steps, the first the round's radius)"

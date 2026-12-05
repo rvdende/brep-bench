@@ -5,5 +5,5 @@ use cad_kernel::topo::Brep;
 
 pub fn build() -> Result<Brep, String> {
     let body = sphere([0., 0., 0.], [0., 0., 1.], 5.)?;
-    shelled(&body, &[], 1., Side::In, Join::Round)
+    Ok(shelled(&body, &[], 1., Side::In, Join::Round)?)
 }

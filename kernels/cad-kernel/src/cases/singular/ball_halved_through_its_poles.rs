@@ -10,5 +10,5 @@ pub fn build() -> Result<Brep, String> {
     // the ball, its poles on the z axis: both in the yz plane
     let ball = sphere(centre, [0., 0., 1.], RADIUS)?;
     // the part on the side of +x
-    kept(&ball, centre, [1., 0., 0.], 0.)
+    Ok(kept(&ball, centre, [1., 0., 0.], 0.)?)
 }

@@ -2,43 +2,25 @@
 //! along a path whose lead grows as it climbs, as a variable-pitch screw is cut.
 use crate::sweeps::*;
 use crate::prelude::*;
+use workpiece_shape::moved::{Law, Motion, passed};
 
 pub fn build(s: &mut Scene) -> Built {
-    // No sweep of a solid. What a solid passes through as it moves is it
-    // where it starts and what its faces sweep where they lead (where the
-    // motion moves them outward). Turning and rising, the bar moves a
-    // point p at ẑ × p + ẑ·(its rise's rate) a radian, the rate always
-    // more than nothing: so its tip leads where y ≥ 0 and its top all
-    // over, whatever the lead. Only the bar's part within 6 of the axis
-    // reaches the rod, and what the motion carries there stays there, so
-    // take the bar as far as x = 6 and |y| = 6 (its faces there stay 6 or
-    // more from the axis). It starts clear of the rod.
     let rod = rod(s, 2, [0.0, 0.0], 0.0, 20.0, 5.0, 0.0)?;
-    let rise = |degrees: f64| {
-        let t = degrees / 360.0;
-        6.0 * t + 0.3 * t * t
-    };
-    // The bar where it has not turned, lowered to where its rise starts.
-    let p = |x: f64, y: f64, z: f64| Point3::new(x, y, z);
-    let tip = [
-        p(4.0, 0.0, -1.0),
-        p(4.0, 6.0, -1.0),
-        p(4.0, 6.0, 1.0),
-        p(4.0, 0.0, 1.0),
-    ];
-    let top = [
-        p(4.0, -6.0, 1.0),
-        p(6.0, -6.0, 1.0),
-        p(6.0, 6.0, 1.0),
-        p(4.0, 6.0, 1.0),
-    ];
-    let (from, to) = (-90.0, 1260.0);
-    let low = |q: [Point3; 4]| q.map(|c| c + Point3::Z * rise(from));
-    let mut swept = turned_rising("tip", &low(tip), from, to, &rise)?;
-    swept = apply(
-        Op::Union,
-        &swept,
-        &turned_rising("top", &low(top), from, to, &rise)?,
-    )?;
-    apply(Op::Cut, &rod, &swept)
+    let bar = block(s, [4.0, -8.0, -1.0], [12.0, 8.0, 1.0])?;
+    // Turned by θ from −90° to 1260° about the z axis, and risen 6t + 0.3t², t = θ/360°.
+    let (from, to) = (-90.0_f64, 1260.0_f64);
+    let turns = move |s: f64| (from + (to - from) * s) / 360.0;
+    let rate = (to - from) / 360.0;
+    let cut = Motion::Both(
+        Box::new(Motion::turn(Point3::ZERO, Point3::Z, from.to_radians(), to.to_radians())),
+        Box::new(Motion::Sliding {
+            way: Point3::Z,
+            distance: Law::new(move |s| {
+                let t = turns(s);
+                (6.0 * t + 0.3 * t * t, (6.0 + 0.6 * t) * rate)
+            }),
+        }),
+    );
+    let groove = kernel(passed(&bar, &cut, "groove"))?;
+    apply(Op::Cut, &rod, &groove)
 }

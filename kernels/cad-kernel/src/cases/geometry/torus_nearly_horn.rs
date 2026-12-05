@@ -7,5 +7,5 @@ const MAJOR: f64 = 5.;
 const MINOR: f64 = 4.99;
 
 pub fn build() -> Result<Brep, String> {
-    torus([0., 0., 0.], [0., 0., 1.], MAJOR, MINOR)
+    Ok(torus([0., 0., 0.], [0., 0., 1.], MAJOR, MINOR)?)
 }

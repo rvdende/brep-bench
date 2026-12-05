@@ -4,7 +4,7 @@
 use crate::sketch::block;
 use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{capped, seam};
-use cad_kernel::family::{family, Run, Sheet, Stations, Wall, NODES};
+use cad_kernel::{family, Run, Sheet, Stations, Wall, NODES};
 use cad_kernel::geom::V;
 use cad_kernel::nurbs::BSpline;
 use cad_kernel::recipe::FamilyWall;

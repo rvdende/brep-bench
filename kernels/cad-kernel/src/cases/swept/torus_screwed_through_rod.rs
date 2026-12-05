@@ -2,15 +2,15 @@
 //! by a torus of radii 6 and 2, centred at (11.5, 0, 0) with its axis (0, cos h, −sin h), h =
 //! atan(2π·5.5 / 30), screwed about z — rising 30 a turn — from a turn of −108° to +348°.
 //!
-//! The kernel's closed sweep (`swept::sweep`, then the ordinary Boolean) takes the torus whole: its
+//! The kernel's closed sweep (`sweeps::sweep`, then the ordinary Boolean) takes the torus whole: its
 //! closed class refuses a torus under a screw (`Unbuilt::Curved`), and since 0.9.0 such a tool goes
 //! the contact's road — the torus's contact with the screw carried over the roll as sheets, given
 //! their meetings with one another and with the end poses, trimmed by membership in the sweep, and
 //! the result cut from the rod. No envelope is computed here.
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{disc, prism, torus};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::TAU;

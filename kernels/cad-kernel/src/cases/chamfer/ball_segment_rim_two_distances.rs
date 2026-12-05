@@ -42,5 +42,5 @@ pub fn cut_ball() -> Result<Region, String> {
         line([reach, LEVEL], [0., LEVEL], FLAT),
         line([0., LEVEL], [0., -reach], AXIS),
     ]]);
-    boolean(&ball, &below, Op::Common, 1e-9 * RADIUS)
+    Ok(boolean(&ball, &below, Op::Common, 1e-9 * RADIUS)?)
 }

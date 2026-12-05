@@ -40,11 +40,11 @@ pub fn build() -> Result<Brep, String> {
     let run = [-slope * back[0], -slope * back[1], 1.];
     // each plane holds the axis and the way to the side it touches; kept on the edge's side
     let corner = |b: &Brep| -> Result<Brep, String> {
-        n.iter().try_fold(b.clone(), |b, &nk| {
+        Ok(n.iter().try_fold(b.clone(), |b, &nk| {
             let normal = unit(cross(nk, run));
             let side = dot(normal, sub(edge, foot)).signum();
             kept(&b, foot, scale(normal, side), 0.)
-        })
+        })?)
     };
     // the cone: radius R0 about the z axis at z = 0 and R1 at z = HEIGHT, sheared so its section
     // at height z is centred on the axis above

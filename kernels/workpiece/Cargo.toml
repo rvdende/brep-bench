@@ -9,15 +9,15 @@ publish = false
 # Workpiece is not on crates.io: its crates come from its repository, at a release tag or a commit,
 # exactly. The board says which (build.rs reads it), and moving to another is a change made here.
 [dependencies]
-workpiece-core = { git = "https://github.com/geop-cad/Workpiece", rev = "24761f8a1e868e78a0a43e723046b98434dbe336" }
-workpiece-boolean = { git = "https://github.com/geop-cad/Workpiece", rev = "24761f8a1e868e78a0a43e723046b98434dbe336" }
-workpiece-shape = { git = "https://github.com/geop-cad/Workpiece", rev = "24761f8a1e868e78a0a43e723046b98434dbe336" }
-workpiece-ops-basic-shapes = { git = "https://github.com/geop-cad/Workpiece", rev = "24761f8a1e868e78a0a43e723046b98434dbe336" }
-workpiece-ops-sketch = { git = "https://github.com/geop-cad/Workpiece", rev = "24761f8a1e868e78a0a43e723046b98434dbe336" }
-workpiece-ops-standard = { git = "https://github.com/geop-cad/Workpiece", rev = "24761f8a1e868e78a0a43e723046b98434dbe336" }
-workpiece-ops-surface = { git = "https://github.com/geop-cad/Workpiece", rev = "24761f8a1e868e78a0a43e723046b98434dbe336" }
-workpiece-ops-sweep = { git = "https://github.com/geop-cad/Workpiece", rev = "24761f8a1e868e78a0a43e723046b98434dbe336" }
-workpiece-ops-step = { git = "https://github.com/geop-cad/Workpiece", rev = "24761f8a1e868e78a0a43e723046b98434dbe336" }
+workpiece-core = { git = "https://github.com/geop-cad/Workpiece", rev = "1610393414f657ec28c8450d734dccd5fb7f600e" }
+workpiece-boolean = { git = "https://github.com/geop-cad/Workpiece", rev = "1610393414f657ec28c8450d734dccd5fb7f600e" }
+workpiece-shape = { git = "https://github.com/geop-cad/Workpiece", rev = "1610393414f657ec28c8450d734dccd5fb7f600e" }
+workpiece-ops-basic-shapes = { git = "https://github.com/geop-cad/Workpiece", rev = "1610393414f657ec28c8450d734dccd5fb7f600e" }
+workpiece-ops-sketch = { git = "https://github.com/geop-cad/Workpiece", rev = "1610393414f657ec28c8450d734dccd5fb7f600e" }
+workpiece-ops-standard = { git = "https://github.com/geop-cad/Workpiece", rev = "1610393414f657ec28c8450d734dccd5fb7f600e" }
+workpiece-ops-surface = { git = "https://github.com/geop-cad/Workpiece", rev = "1610393414f657ec28c8450d734dccd5fb7f600e" }
+workpiece-ops-sweep = { git = "https://github.com/geop-cad/Workpiece", rev = "1610393414f657ec28c8450d734dccd5fb7f600e" }
+workpiece-ops-step = { git = "https://github.com/geop-cad/Workpiece", rev = "1610393414f657ec28c8450d734dccd5fb7f600e" }
 anyhow = "1.0.104"
 glam = "0.34.3"
 libm = "0.2.16"

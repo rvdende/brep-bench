@@ -41,5 +41,5 @@ pub fn build() -> Result<Brep, String> {
     // back into the half-plane of x and z, and turned once about z
     let name = |t: u32| ["", "flat", "ball", "axis", "chamfer"][t as usize].to_string();
     let (origin, z) = ([0., 0., 0.], [0., 0., 1.]);
-    revolve(&region_profile(&cut, origin, [1., 0., 0.], z, &name), origin, z, TAU)
+    Ok(revolve(&region_profile(&cut, origin, [1., 0., 0.], z, &name), origin, z, TAU)?)
 }

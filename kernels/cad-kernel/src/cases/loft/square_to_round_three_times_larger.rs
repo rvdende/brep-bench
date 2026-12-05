@@ -1,7 +1,7 @@
 //! The transition piece of `loft/square-to-round`, three times larger: from the square
 //! −60 ≤ x, y ≤ 60 at z = 0 to the circle of radius 45 about the z axis at z = 90, its walls four
 //! flat triangles and four pieces of oblique cones, alternating: the convex hull of the two.
-use cad_kernel::family::{family, Run, Sheet, Stations, Wall, NODES};
+use cad_kernel::{family, Run, Sheet, Stations, Wall, NODES};
 use cad_kernel::geom::V;
 use cad_kernel::topo::Brep;
 use std::f64::consts::FRAC_PI_2;
@@ -56,5 +56,5 @@ pub fn build() -> Result<Brep, String> {
         walls.push(Wall { sheet: Arc::new(sheet), name: "triangle".into() });
     }
     // an edge no longer than a billionth at an end has vanished there
-    family(&[walls], 1e-9, None)
+    Ok(family(&[walls], 1e-9, None)?)
 }

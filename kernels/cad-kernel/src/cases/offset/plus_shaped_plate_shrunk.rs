@@ -8,5 +8,5 @@ use cad_kernel::topo::Brep;
 
 pub fn build() -> Result<Brep, String> {
     let outline = polygon(&PLUS.map(|[x, y]| [x, y, 0.]));
-    shrunk(&prism(&outline, 0., 4.)?, 1., Join::Round)
+    Ok(shrunk(&prism(&outline, 0., 4.)?, 1., Join::Round)?)
 }

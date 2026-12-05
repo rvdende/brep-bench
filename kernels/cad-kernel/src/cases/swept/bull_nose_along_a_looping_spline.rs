@@ -15,14 +15,14 @@
 //! which turns it only about its own axis, so sweeps the same set); the mill is no prism, so the
 //! planar road (`swept::planar_solid`) does not take it. An upright tool of revolution under a
 //! motion keeping its plane is now built by the region each section's disc sweeps
-//! (`swept::upright`), which the front door (`swept::sweep`) asks before K2's road; the solid is
+//! (`swept::upright`), which the front door (`sweeps::sweep`) asks before K2's road; the solid is
 //! cut from the block by the ordinary Boolean.
 use crate::sketch::block;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{revolve, Profile, ProfileEdge};
 use cad_kernel::geom::{tolerance, Frame, V};
 use cad_kernel::nurbs::BSpline;
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Motion, Path, Stretch, Trajectory};
 use cad_kernel::util::interval::Interval;
@@ -56,7 +56,7 @@ fn mill() -> Result<Brep, String> {
     ];
     let meridian = Profile { origin: FOOT, normal: [0., 1., 0.], loops: vec![edges],
                              names: Vec::new() };
-    revolve(&meridian, FOOT, [0., 0., 1.], TAU)
+    Ok(revolve(&meridian, FOOT, [0., 0., 1.], TAU)?)
 }
 
 /// The mill carried without turning along the curve: at `t` moved by the curve's point there less
@@ -68,7 +68,7 @@ impl Path for Along {
     fn at(&self, t: f64) -> Result<Motion, KernelError> {
         let (point, rate) = self.0.d1(t);
         Motion::translation(sub(point, CONTROL[0]), rate)
-            .map_err(|e| KernelError::from(format!("the curve's pose at {t}: {e:?}")))
+            .map_err(|e| KernelError::failed(format!("the curve's pose at {t}: {e:?}")))
     }
 
     /// What the motion does over any stretch, enclosed, as the kernel's membership reads its speed
@@ -107,7 +107,7 @@ pub fn build() -> Result<Brep, String> {
     let knots = vec![0., 0., 0., 0., 1., 1., 1., 1.];
     let curve = BSpline::new(3, knots, CONTROL.to_vec())?;
     let path = Trajectory::General(Arc::new(Along(curve)));
-    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the block by the
+    // the kernel's closed swept solid alone (`sweeps::sweep`), then cut from the block by the
     // Boolean: the sheet each instant's contact sweeps, fitted, and the mill where it starts and
     // where it stops
     let size = stock.size().max(tool.size());

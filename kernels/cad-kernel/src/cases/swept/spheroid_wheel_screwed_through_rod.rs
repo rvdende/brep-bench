@@ -3,7 +3,7 @@
 //! (0, cos h, −sin h), h = atan(2π·4.75 / 30) — screwed about z, right-handed and rising 30 a turn,
 //! from a turn of −90° to +330°.
 //!
-//! The kernel's closed sweep (`swept::sweep`, then the ordinary Boolean) takes the wheel whole:
+//! The kernel's closed sweep (`sweeps::sweep`, then the ordinary Boolean) takes the wheel whole:
 //! under a screw its closed class takes planes, balls, and cylinders and cones about axes along the
 //! screw's, and refuses the spheroid (`Unbuilt::Curved`), whose face is a ball's affine image, its
 //! contact curves no closed form the candidates hold (an affine map does not carry a screw to a
@@ -11,10 +11,10 @@
 //! goes the contact's road — the spheroid's contact with the screw carried over the roll as sheets,
 //! given their meetings with one another and with the end poses, trimmed by membership in the
 //! sweep, and the result cut from the rod.
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{disc, ellipsoid, prism};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::TAU;

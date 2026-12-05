@@ -6,13 +6,13 @@
 //! The riding frame is the kernel's own frame carried along a curve (`trajectory::Along`, the
 //! rotation-minimising one: along a curve in the plane z = 0 it keeps z up and its x axis the
 //! tangent, which at the curve's start is the world's x). The motion keeps the plane z = 0, so
-//! `swept::sweep` takes the planar road (`swept::planar_solid`) and cuts the key's
+//! `sweeps::sweep` takes the planar road (`swept::planar_solid`) and cuts the key's
 //! sweep from the block.
 use crate::sketch::block;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::geom::{tolerance, V};
 use cad_kernel::nurbs::BSpline;
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Along, Trajectory};
 use std::sync::Arc;

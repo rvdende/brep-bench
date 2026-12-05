@@ -8,5 +8,5 @@ use cad_kernel::offset::{grown, Join};
 use cad_kernel::topo::Brep;
 
 pub fn build() -> Result<Brep, String> {
-    grown(&elliptic_cylinder::build()?, 1., Join::Round)
+    Ok(grown(&elliptic_cylinder::build()?, 1., Join::Round)?)
 }

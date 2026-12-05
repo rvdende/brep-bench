@@ -6,21 +6,21 @@
 //! the shell rounded to 25.  It is built feature by feature:
 //!
 //! * **The shell.**  Its plan at z = 0 is the union of a wide hexagon, (±250, 0), (±250, 400) and
-//!   (±105.77, 650), and a narrow rectangle, x ±175, y 360 to 780; its walls lean 2° in as they go
-//!   down to the floor at z = −330.  `rounded` will not round a vertex where convex and concave
-//!   edges meet, so each convex piece is drafted (`drafted_through`), rounded to 25 on every edge
-//!   (`rounded`) and the two united; the two concave corners where they meet (y = 530) are filled
-//!   by a 25 `roll` on the sharp pieces' union, cut off where the floor's round begins.
+//!   (±105.77, 650), and a narrow rectangle, x ±175, y 360 to 780, the rectangle's sides meeting
+//!   the hexagon's slanted ones at y = 530; its walls lean 2° in as they go down to the floor at
+//!   z = −330.  It is drafted (`drafted_through`) and every edge rounded to 25 in one call
+//!   (`rounded`): where the concave corners at y = 530 meet the floor's round, the ball rolls round
+//!   on the tube about an ellipse.
 //! * **The cavity.**  The same, moved in by the wall of 40 (40 / cos 2° in plan, `offset`), its
 //!   floor at z = −290, rounded to 25 and cut away.
 //! * **The lugs** (the bolted ears at the top, two each side, mirrored in x = 0): drafted 3° from
 //!   their top at z = 40, their side walls splayed 10° in plan, their floor rising 5° outward to
 //!   z = −40 at their rim (x = 340 and 265), the wide one notched from x = 305 between y = 140 and
-//!   260; every edge rounded to 10 (each convex piece `rounded`, the notch's corners `roll`ed),
-//!   stood back above the body's top to x = 270 and 195, filled to 10 against the wall (fills
-//!   rolled between two planes, cut where they meet the fill rolled round the lug's corner round)
-//!   and to 6 under the step at its back.  Their bolt holes are 22 through, spot-faced to 60 from
-//!   below up to z = −41.
+//!   260; every edge rounded to 10 in one call (the notch's concave corners as the shell's), stood
+//!   back above the body's top to x = 270 and 195, filled to 10 against the wall (fills rolled
+//!   between two planes, cut where they meet the fill rolled round the lug's corner round) and to 6
+//!   under the step at its back.  Their bolt holes are 22 through, spot-faced to 60 from below up
+//!   to z = −41.
 //! * **The side pads**: an ellipse 240 by 180 about (±265, 200, −185) in the plane of the pad's
 //!   face, run 35 back into the wall growing 3° all round, filled to 10 against the wall, bored
 //!   (meridian steps 100, 52, 115 across) with ten tapped holes (8.38, 25 deep) about it.
@@ -38,21 +38,21 @@
 //!
 //! What is not built as the part has it, and why:
 //!
-//! * Where the shell's (and cavity's) concave corner fill meets the round along the floor, the part
-//!   runs one into the other in a B-spline blend; `roll` refuses that run (the contact "crosses
-//!   their seam in another section"), so the fill is cut off level where the floor's round begins
-//!   and the corner there is left as the two rounds' meeting.
-//! * Likewise where a lug's notch-corner fill meets the round along its floor.
-//! * The recess's ceiling round of 8 is built along its straight edges only: at its corners the
-//!   walls are cones of radius 6.8 at the ceiling, smaller than the round, and `roll` refuses a
-//!   ball larger than the face can hold, so those six corners are left sharp.
+//! * The recess's ceiling round of 8 runs through its corners, where the walls are cones of radius
+//!   6.4 at the ceiling, smaller than the ball; `roll` will not take a ball round such a corner, so
+//!   each corner's round is built by hand as the rolling ball makes it (`recess_corner`: the lemon
+//!   of a spindle torus, its ball's centre running back round the cone's axis), less a film of
+//!   0.085 at most where the lemon runs on across the axis.  The part has a B-spline there, within
+//!   0.1 of the lemon.
 //! * The side pad's drafted flank is a ruled rational net between the ellipse and the ellipse with
-//!   both semi-axes grown by 35 tan 3°: the drafted ellipse is not itself a ruled quadric, and the
-//!   part has it as a B-spline surface.
+//!   both semi-axes grown by 35 tan 3°, where the part's sections are the ellipse's parallels:
+//!   `drafted` builds those exactly, but no ball rolls on its face yet to fill it into the wall,
+//!   and on a fitted net's the fill's closed crease does not close.  It is some 2 mm² and 45 mm³
+//!   off on each side.
 //! * Every other fill along a curved edge is the kernel's own `roll`, not the part's B-spline.
 //!
-//! Built so, the volume is within 3e-5 of the part's and its area within 2.2e-4: short of the
-//! case's 4e-6, the missing corner blends alone weigh more than that.
+//! Built so, the harness reads its volume 1.6e-6 under the part's, its area 1.4e-6 over, its
+//! centroid 7.6e-7 off and its inertia 1.1e-6: within the case's 4e-6.
 use crate::sketch::{block, drafted_through, named, polygon};
 use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{disc, kept, lofted, offset, prism, revolve, Profile, ProfileEdge};
@@ -69,14 +69,13 @@ const DRAFT: f64 = 2.;
 const WALL: f64 = 40.;
 const BOTTOM: f64 = -330.;
 const ROUND: f64 = 25.;
-/// How far above the top (z = 0) the shell's pieces are drafted from before being cut off there.
-const ABOVE: f64 = 30.;
-/// The shell's plan at z = 0, anticlockwise from above: the wide hexagon and the narrow rectangle,
-/// and the y at which the rectangle's side meets the hexagon's slanted side.
-const WIDE: [[f64; 2]; 6] = [[-250., 0.], [250., 0.], [250., 400.], [105.769231, 650.],
-    [-105.769231, 650.], [-250., 400.]];
-const NARROW: [[f64; 2]; 4] = [[-175., 360.], [175., 360.], [175., 780.], [-175., 780.]];
-const JOIN_Y: f64 = 530.;
+/// How far above the top (z = 0) the shell is drafted from before being cut off there: far enough
+/// that what its rounds do at that top, the tubes at its concave corners too, is all cut off.
+const ABOVE: f64 = 120.;
+/// The shell's plan at z = 0, anticlockwise from above: the union of the wide hexagon and the
+/// narrow rectangle, whose sides meet the hexagon's slanted ones at y = 530.
+const OUTLINE: [[f64; 2]; 8] = [[-250., 0.], [250., 0.], [250., 400.], [175., 530.], [175., 780.],
+    [-175., 780.], [-175., 530.], [-250., 400.]];
 
 /// A plan outline at z = 0 walked clockwise seen from above (so it faces down).
 fn plan(points: &[[f64; 2]]) -> Profile { plan_at(points, 0.) }
@@ -89,33 +88,13 @@ fn plan_at(points: &[[f64; 2]], z: f64) -> Profile {
 }
 
 /// The prism on `p` (at z = 0, facing down) from `ABOVE` down to `floor`, its sides leaning 2° in
-/// as they go down, its edges sharp.
-fn sharp(p: &Profile, floor: f64) -> Result<Brep, String> {
-    drafted_through(p, ABOVE, -floor, DRAFT.to_radians())
-}
-
-/// `sharp`'s prism, every edge rounded to 25.
-fn rounded_piece(p: &Profile, floor: f64) -> Result<Brep, String> {
-    let piece = sharp(p, floor)?;
+/// as they go down, every edge rounded to 25 in one call: where the outline's concave corners meet
+/// the floor's round, the ball rolls round on the tube about an ellipse (cad-kernel's `rounded`).
+fn rounded_body(p: &Profile, floor: f64) -> Result<Brep, String> {
+    let piece = drafted_through(p, ABOVE, -floor, DRAFT.to_radians())?;
     let tol = tolerance(piece.size());
     let edges: Vec<usize> = (0..piece.edges.len()).collect();
-    rounded(&piece, &edges, ROUND, tol)
-}
-
-/// The two pieces, wide and narrow, rounded, united, and the concave corners between them filled
-/// to 25 above the floor's round.
-fn rounded_body(wide: &Profile, narrow: &Profile, floor: f64, corners: &[V])
-    -> Result<Brep, String> {
-    let mut body = combined(&rounded_piece(wide, floor)?, &rounded_piece(narrow, floor)?,
-        Op::Union, 0.)?;
-    let edged = named(combined(&sharp(wide, floor)?, &sharp(narrow, floor)?, Op::Union, 0.)?);
-    let tol = tolerance(body.size());
-    for &at in corners {
-        let fill = roll(&edged, at, ROUND, tol)?;
-        let fill = kept(&fill.piece, [0., 0., floor + ROUND], [0., 0., 1.], 0.)?;
-        body = combined(&body, &fill, Op::Union, 0.)?;
-    }
-    Ok(body)
+    Ok(rounded(&piece, &edges, ROUND, tol)?)
 }
 
 /// The draft of the lugs, the pads, the foot and the recess, in degrees.
@@ -134,31 +113,30 @@ const STEP_ROUND: f64 = 6.;
 /// The tangent of the side walls' splay.
 fn splay() -> f64 { SIDE_SPLAY.to_radians().tan() }
 
-/// The convex piece of a lug on `outline` at z = 40 (anticlockwise from above), its sides leaning
-/// 3° in as they go down, cut by the lug's floor (rising 5° outward to z = −40 at x = `rim`), every
-/// edge rounded to 10, cut off at z = 40. `rounded` also rounds the piece's top, which is cut off.
-fn lug_piece(outline: &[[f64; 2]], rim: f64, round: bool) -> Result<Brep, String> {
+/// A lug on `outline` at z = 40 (anticlockwise from above), its sides leaning 3° in as they go
+/// down, cut by the lug's floor (rising 5° outward to z = −40 at x = `rim`), every edge rounded to
+/// 10 in one call (where the wide lug's notch has concave corners, the ball rolls round them on the
+/// tube about an ellipse), cut off at z = 40. `rounded` also rounds the piece's top, which
+/// stands high enough above z = 40 that what it rounds there is cut off.
+fn lug_solid(outline: &[[f64; 2]], rim: f64) -> Result<Brep, String> {
     let p = plan_at(outline, LUG_TOP);
-    let piece = drafted_through(&p, 15., 100., FEATURE_DRAFT.to_radians())?;
+    let piece = drafted_through(&p, 40., 100., FEATURE_DRAFT.to_radians())?;
     let (s, c) = FLOOR_RISE.to_radians().sin_cos();
     let piece = kept(&piece, [rim, 0., LUG_FLOOR], [-s, 0., c], 0.)?;
-    if !round { return Ok(piece) }
     let tol = tolerance(piece.size());
     let edges: Vec<usize> = (0..piece.edges.len()).collect();
-    rounded(&piece, &edges, LUG_ROUND, tol)
+    Ok(kept(&rounded(&piece, &edges, LUG_ROUND, tol)?, [0., 0., LUG_TOP], [0., 0., -1.], 0.)?)
 }
 
-/// A lug: its convex pieces' outlines at z = 40, the x at which its floor stands at z = −40, the
-/// x it stands back to above the body's top, the body's wall it stands on (x at z = 0), its side
-/// walls at z = 40 (a corner and whether the wall runs up in y toward the body), the concave
-/// corners of its notch at z = 40, and its bolt holes.
+/// A lug: its outline at z = 40, the x at which its floor stands at z = −40, the x it stands back
+/// to above the body's top, the body's wall it stands on (x at z = 0), its side walls at z = 40 (a
+/// corner and whether the wall runs up in y toward the body), and its bolt holes.
 struct Lug {
-    pieces: Vec<Vec<[f64; 2]>>,
+    outline: Vec<[f64; 2]>,
     rim: f64,
     step: f64,
     wall: f64,
     sides: [([f64; 2], bool); 2],
-    notch: Vec<[f64; 2]>,
     holes: Vec<[f64; 2]>,
 }
 
@@ -184,35 +162,9 @@ fn floor_at(rim: f64, x: f64) -> f64 { LUG_FLOOR - (rim - x) * FLOOR_RISE.to_rad
 fn wall_at(wall: f64, z: f64) -> f64 { wall + z * DRAFT.to_radians().tan() }
 
 impl Lug {
-    /// The lug's solid: its pieces rounded and united, its notch's corners filled to 10 (each fill
-    /// rolled on the sharp pieces' union and cut off where the floor's round begins), cut off at
-    /// z = 40 and stood back to `step` above the body's top.
+    /// The lug's solid, stood back to `step` above the body's top.
     fn solid(&self) -> Result<Brep, String> {
-        let mut lug: Option<Brep> = None;
-        for p in &self.pieces {
-            let piece = lug_piece(p, self.rim, true)?;
-            lug = Some(match lug {
-                None => piece,
-                Some(l) => combined(&l, &piece, Op::Union, 0.)?,
-            });
-        }
-        let mut lug = lug.ok_or("a lug of no pieces")?;
-        if !self.notch.is_empty() {
-            let mut edged = lug_piece(&self.pieces[0], self.rim, false)?;
-            for p in &self.pieces[1..] {
-                edged = combined(&edged, &lug_piece(p, self.rim, false)?, Op::Union, 0.)?;
-            }
-            let edged = named(edged);
-            let tol = tolerance(edged.size());
-            let (s, c) = FLOOR_RISE.to_radians().sin_cos();
-            for n in &self.notch {
-                let fill = roll(&edged, [n[0], n[1], LUG_TOP], LUG_ROUND, tol)?;
-                let fill = kept(&fill.piece,
-                    [self.rim - LUG_ROUND * s, 0., LUG_FLOOR + LUG_ROUND * c], [-s, 0., c], 0.)?;
-                lug = combined(&lug, &fill, Op::Union, 0.)?;
-            }
-        }
-        lug = kept(&lug, [0., 0., LUG_TOP], [0., 0., -1.], 0.)?;
+        let lug = lug_solid(&self.outline, self.rim)?;
         let (lo, hi) = lug.bounds();
         let back = block([lo[0] - 1., lo[1] - 1., 0.], [self.step, hi[1] + 1., LUG_TOP + 1.])?;
         Ok(combined(&lug, &back, Op::Cut, 0.)?)
@@ -227,22 +179,18 @@ fn lugs() -> Vec<Lug> {
     };
     // the wide lug, x 270–340 at its top, its notch from x = 305 out between y 140 and 260
     let wide = Lug {
-        pieces: vec![
-            vec![w(340., 50., 225., false), [340., 50.], [340., 140.], w(340., 140., 225., true)],
-            vec![w(340., 260., 225., false), [340., 260.], [340., 350.], w(340., 350., 225., true)],
-            vec![[225., 100.], [w(340., 140., 305., true)[0], 100.], [305., 300.], [225., 300.]],
-        ],
+        outline: vec![w(340., 50., 225., false), [340., 50.], [340., 140.],
+            w(340., 140., 305., true), w(340., 260., 305., false), [340., 260.], [340., 350.],
+            w(340., 350., 225., true)],
         rim: 340., step: 270., wall: 250.,
         sides: [([340., 50.], false), ([340., 350.], true)],
-        notch: vec![w(340., 140., 305., true), w(340., 260., 305., false)],
         holes: vec![[302., 97.], [302., 302.]],
     };
     let narrow = Lug {
-        pieces: vec![vec![w(265., 574., 150., false), [265., 574.], [265., 690.],
-            w(265., 690., 150., true)]],
+        outline: vec![w(265., 574., 150., false), [265., 574.], [265., 690.],
+            w(265., 690., 150., true)],
         rim: 265., step: 195., wall: 175.,
         sides: [([265., 574.], false), ([265., 690.], true)],
-        notch: vec![],
         holes: vec![[227., 635.]],
     };
     vec![wide, narrow]
@@ -250,7 +198,7 @@ fn lugs() -> Vec<Lug> {
 
 /// The fill of radius `r` in the concave edge where the solids within two planes meet (each plane
 /// a point on it and its outward normal), rolled about `at` (a point on the edge) against two
-/// blocks reaching 150 every way from it, so that it runs on past wherever it is to be cut off.
+/// blocks reaching `REACH` every way from it, so that it runs on past wherever it is to be cut off.
 fn concave_fill(a: (V, V), b: (V, V), at: V, r: f64) -> Result<Brep, String> {
     rolled_between(a, b, at, r, Op::Union)
 }
@@ -261,11 +209,14 @@ fn convex_round(a: (V, V), b: (V, V), at: V, r: f64) -> Result<Brep, String> {
     rolled_between(a, b, at, r, Op::Common)
 }
 
+/// How far every way from a point on its edge a fill or round is rolled.
+const REACH: f64 = 250.;
+
 /// The round rolled along the edge of the solid within both planes (`Op::Common`) or either
-/// (`Op::Union`), the solid a cube reaching 150 every way from `at`.
+/// (`Op::Union`), the solid a cube reaching `REACH` every way from `at`.
 fn rolled_between(a: (V, V), b: (V, V), at: V, r: f64, op: Op) -> Result<Brep, String> {
-    let reach = [150.; 3];
-    let cube = block(sub(at, reach), [at[0] + 150., at[1] + 150., at[2] + 150.])?;
+    let reach = [REACH; 3];
+    let cube = block(sub(at, reach), add(at, reach))?;
     let (within_a, within_b) = (kept(&cube, a.0, scale(a.1, -1.), 0.)?,
         kept(&cube, b.0, scale(b.1, -1.), 0.)?);
     let both = combined(&within_a, &within_b, op, 0.)?;
@@ -370,7 +321,7 @@ fn turned(o: V, a: V, meridian: &[[f64; 2]]) -> Result<Brep, String> {
     let e = if a[2].abs() > 0.9 { [1., 0., 0.] } else { [0., 0., 1.] };
     let pts: Vec<V> =
         meridian.iter().map(|m| add(add(o, scale(a, m[0])), scale(e, m[1]))).collect();
-    revolve(&polygon(&pts), o, a, TAU)
+    Ok(revolve(&polygon(&pts), o, a, TAU)?)
 }
 
 /// A hole drilled `depth` deep at `o` along `a` (into the part) with a drill of radius `r`, its
@@ -436,7 +387,7 @@ fn side_pad() -> Result<Brep, String> {
             weights: Some((0..5).map(|i| if i % 2 == 1 { vec![w, w] } else { vec![1., 1.] })
                 .collect()) }
     }).collect();
-    lofted([x0, yc, zc], [-1., 0., 0.], [0., depth], vec![nets])
+    Ok(lofted([x0, yc, zc], [-1., 0., 0.], [0., depth], vec![nets])?)
 }
 
 /// The bottom pad's outline at z = −360, anticlockwise from above.
@@ -500,7 +451,52 @@ fn recess() -> Result<Brep, String> {
         round = kept(&round, [b[0], b[1], 0.], scale(d, -1. / l), 0.)?;
         tool = combined(&tool, &round, Op::Cut, 0.)?;
     }
+    for k in 0..n {
+        tool = combined(&tool, &recess_corner(&centres, k)?, Op::Cut, 0.)?;
+    }
     Ok(tool)
+}
+
+/// What the ceiling's round of 8 takes off the recess's corner about `centres[k]`, whose wall is
+/// a cone of radius 8 − (z + 360) tan 3°, under 8 at the ceiling: the ball touching the ceiling and
+/// the cone cannot lie on the cone's side of its axis, so as its contact runs round the cone its
+/// centre runs back round the axis on the far side, a circle of radius ρ = 8 sec 3° − 8 + 22 tan 3°
+/// (where the straight rounds' spines, square to the walls through the axis, end), and the round is
+/// the lemon of the spindle torus its ball sweeps. It is the region between the ceiling, the cone
+/// and the lemon in the plane of the axis, turned about the axis from the contact's direction on
+/// the wall before the corner to that on the wall after it. Where the lemon runs on across the
+/// axis, just under the ceiling, it is left out: what it takes is a film of 0.085 or less, over a
+/// quarter of a disc 1.16 across.
+fn recess_corner(centres: &[[f64; 2]], k: usize) -> Result<Brep, String> {
+    let n = centres.len();
+    let t = FEATURE_DRAFT.to_radians().tan();
+    let (r, ceiling, low) = (8., -330., -360.);
+    let rho = r * (1. + t * t).sqrt() - r + (ceiling - r - low) * t;
+    let normal = |a: [f64; 2], b: [f64; 2]| {
+        let d = [b[0] - a[0], b[1] - a[1]];
+        let l = (d[0] * d[0] + d[1] * d[1]).sqrt();
+        [d[1] / l, -d[0] / l, 0.]
+    };
+    let c = centres[k];
+    let (nin, nout) = (normal(centres[(k + n - 1) % n], c), normal(c, centres[(k + 1) % n]));
+    let turn = cross(nin, nout)[2].atan2(dot(nin, nout));
+    let axis = [c[0], c[1], 0.];
+    // in the plane of the axis along nin: s out from the axis, z up
+    let at = |s: f64, z: f64| [c[0] + s * nin[0], c[1] + s * nin[1], z];
+    let (zc, cone_top) = (ceiling - r, r - (ceiling - low) * t);
+    let (th_c, th_a) = (t.atan(), (rho / r).acos());
+    let frame = Frame::new(at(-rho, zc), cross(nin, [0., 0., 1.]), nin);
+    let tangent = at(-rho + r * th_c.cos(), zc + r * th_c.sin());
+    let crossing = at(0., zc + r * th_a.sin());
+    let edges = vec![
+        ProfileEdge::Arc { frame, r, span: Some([th_c, th_a]) },
+        ProfileEdge::Line { a: crossing, b: at(0., ceiling) },
+        ProfileEdge::Line { a: at(0., ceiling), b: at(cone_top, ceiling) },
+        ProfileEdge::Line { a: at(cone_top, ceiling), b: tangent },
+    ];
+    let p = Profile { origin: at(0., ceiling), normal: cross(nin, [0., 0., 1.]), loops: vec![edges],
+        names: Vec::new() };
+    Ok(revolve(&p, axis, [0., 0., 1.], turn)?)
 }
 
 /// The slot through the floor of the recess into the cavity: the rectangle x ±35, y 196 to 376 with
@@ -583,17 +579,12 @@ fn at<T>(what: &str, r: Result<T, String>) -> Result<T, String> {
 
 /// The hollow body: the outer shell rounded and cut off at the top, less the cavity.
 fn hollow() -> Result<Brep, String> {
-    let wide = plan(&WIDE);
-    let narrow = plan(&NARROW);
-    let outer_corner = |x: f64| [x, JOIN_Y, -100.];
-    let body = rounded_body(&wide, &narrow, BOTTOM, &[outer_corner(NARROW[1][0]),
-        outer_corner(-NARROW[1][0])])?;
+    let outline = plan(&OUTLINE);
+    let body = rounded_body(&outline, BOTTOM)?;
     let body = kept(&body, [0., 0., 0.], [0., 0., -1.], 0.)?;
     // the cavity's outline is the shell's moved in by the wall, measured square to the drafted wall
     let inset = WALL / DRAFT.to_radians().cos();
-    let x = NARROW[1][0] - inset;
-    let cavity = rounded_body(&offset(&wide, inset)?, &offset(&narrow, inset)?, BOTTOM + WALL,
-        &[[x, JOIN_Y - 10., -100.], [-x, JOIN_Y - 10., -100.]])?;
+    let cavity = rounded_body(&offset(&outline, inset)?, BOTTOM + WALL)?;
     Ok(combined(&body, &cavity, Op::Cut, 0.)?)
 }
 

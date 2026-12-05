@@ -3,10 +3,10 @@
 //! z = 0, turned rigidly about z from −140° to +30°: it starts clear of the block and stops halfway
 //! across it.
 use crate::sketch::polygon;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{revolve, torus};
 use cad_kernel::geom::tolerance;
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 
@@ -17,7 +17,7 @@ const ROLL: [f64; 2] = [-140f64.to_radians(), 30f64.to_radians()];
 /// the half-plane y = 0, x > 0 turned right-handed about z.
 fn sector() -> Result<Brep, String> {
     let section = polygon(&[[8., 0., -1.], [12., 0., -1.], [12., 0., 1.], [8., 0., 1.]]);
-    revolve(&section, [0., 0., 0.], [0., 0., 1.], SECTOR)
+    Ok(revolve(&section, [0., 0., 0.], [0., 0., 1.], SECTOR)?)
 }
 
 pub fn build() -> Result<Brep, String> {
@@ -26,7 +26,7 @@ pub fn build() -> Result<Brep, String> {
     // the turn about z: a screw that does not advance, turning a radian a radian of the roll, the
     // ring drawn where the roll is nothing
     let path = Trajectory::Twist(Screw { origin: [0., 0., 0.], axis: up, ratio: 1., advance: 0. });
-    // the kernel's swept solid alone (`swept::sweep`), then cut from the sector by the Boolean: a
+    // the kernel's swept solid alone (`sweeps::sweep`), then cut from the sector by the Boolean: a
     // torus about an axis along the turn's
     let blank = sector()?;
     let size = blank.size().max(ring.size());

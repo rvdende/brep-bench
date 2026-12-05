@@ -10,5 +10,5 @@ pub fn build() -> Result<Brep, String> {
     let l = polygon(&[[0., 0., 0.], [20., 0., 0.], [20., 20., 0.], [15., 20., 0.], [15., 5., 0.], [0., 5., 0.]]);
     let body = prism(&l, 0., 20.)?;
     let open = faces_through(&body, &[[7.5, 5., 10.]])?;
-    shelled(&body, &open, 1., Side::In, Join::Sharp)
+    Ok(shelled(&body, &open, 1., Side::In, Join::Sharp)?)
 }

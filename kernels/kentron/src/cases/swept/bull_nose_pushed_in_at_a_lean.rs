@@ -16,6 +16,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let block = Cuboid::new(16.0, 16.0, 8.0).with_frame(frame(p(-8.0, -8.0, -8.0), d(0.0, 0.0, 1.0))).build(m)?;
     let place = Transform::translation(Vector::new(0.0, 0.0, 4.0)) * Transform::rotation(Axis::Y, 30f64.to_radians());
     let mill = bull_nose(m, &place)?;
-    let swept = sweep::solid(m, mill, &RigidMotion::Slide { by: v(0.0, 0.0, -8.0) })?;
-    kentron::boolean::difference(m, block, swept)
+    sweep::cut(m, block, mill, &RigidMotion::Slide { by: v(0.0, 0.0, -8.0) })
 }

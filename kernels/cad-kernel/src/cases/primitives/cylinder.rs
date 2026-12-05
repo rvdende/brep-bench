@@ -7,5 +7,5 @@ const HEIGHT: f64 = 10.;
 
 pub fn build() -> Result<Brep, String> {
     // the disc about the origin square to z, swept up its normal
-    prism(&disc([0., 0., 0.], [0., 0., 1.], RADIUS), 0., HEIGHT)
+    Ok(prism(&disc([0., 0., 0.], [0., 0., 1.], RADIUS), 0., HEIGHT)?)
 }

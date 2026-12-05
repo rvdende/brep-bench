@@ -5,12 +5,12 @@
 //!
 //! Refused by the kernel once: the closed sweep's arrangement fails to close the pieces of a cone
 //! face (`Unbuilt::Failed`: "a cone's pieces do not close"). It is built now by the front door
-//! (`swept::sweep`), the sweep alone, and cut from the sector by the Boolean.
+//! (`sweeps::sweep`), the sweep alone, and cut from the sector by the Boolean.
 use crate::sketch::polygon;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::revolve;
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::{FRAC_PI_3, TAU};
@@ -28,7 +28,7 @@ const TO: f64 = 30.;
 /// The ring sector: its section in the half-plane at 0° turned 60° about z.
 fn sector() -> Result<Brep, String> {
     let section = polygon(&[[8., 0., -1.], [12., 0., -1.], [12., 0., 1.], [8., 0., 1.]]);
-    revolve(&section, [0.; 3], UP, FRAC_PI_3)
+    Ok(revolve(&section, [0.; 3], UP, FRAC_PI_3)?)
 }
 
 pub fn build() -> Result<Brep, String> {
@@ -41,7 +41,7 @@ pub fn build() -> Result<Brep, String> {
     let drill = revolve(&meridian, POINT, UP, TAU)?;
     // the turn about z: a screw that does not advance, a radian a radian of the roll
     let path = Trajectory::Twist(Screw { origin: [0.; 3], axis: UP, ratio: 1., advance: 0. });
-    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the sector by the
+    // the kernel's closed swept solid alone (`sweeps::sweep`), then cut from the sector by the
     // Boolean: the cone's and the side's generators in the plane through both axes turned into a
     // cone and cylinders about z, the sharp rim a circle square to the axis kept in its plane
     let size = blank.size().max(drill.size());

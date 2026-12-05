@@ -8,11 +8,11 @@
 //! motion the kernel reads by evaluating it (`Trajectory::General`, its K2 road), the frame read
 //! off the kernel's own B-spline.
 use crate::sketch::block;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{revolve, Profile, ProfileEdge};
 use cad_kernel::geom::{tolerance, Frame, V};
 use cad_kernel::nurbs::BSpline;
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Motion, Path, Stretch, Trajectory};
 use cad_kernel::util::interval::Interval;
@@ -48,7 +48,7 @@ fn mill(c: V, a: V, e: V) -> Result<Brep, String> {
     ];
     let meridian = Profile { origin: c, normal: cross(a, e), loops: vec![edges],
                              names: Vec::new() };
-    revolve(&meridian, c, a, TAU)
+    Ok(revolve(&meridian, c, a, TAU)?)
 }
 
 /// The frame riding the curve: at `t` its origin the curve's point, its x the unit tangent, its z
@@ -61,7 +61,7 @@ impl Path for Riding {
     fn at(&self, t: f64) -> Result<Motion, KernelError> {
         let (point, rate, acceleration) = self.0.d2(t);
         let speed = norm(rate);
-        if !(speed > 0.) { return Err(format!("the curve stands still at {t}").into()) }
+        if !(speed > 0.) { return Err(KernelError::failed(format!("the curve stands still at {t}"))) }
         let x = scale(rate, 1. / speed);
         let dx = scale(sub(acceleration, scale(x, dot(x, acceleration))), 1. / speed);
         let up = [0., 0., 1.];
@@ -115,7 +115,7 @@ pub fn build() -> Result<Brep, String> {
     let knots = vec![0., 0., 0., 0., 1., 1., 1., 1.];
     let curve = BSpline::new(3, knots, CONTROL.to_vec())?;
     let path = Trajectory::General(Arc::new(Riding(curve)));
-    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the block by the
+    // the kernel's closed swept solid alone (`sweeps::sweep`), then cut from the block by the
     // Boolean: the sheet each instant's contact sweeps, fitted, and the mill where it starts and
     // where it stops
     let size = stock.size().max(tool.size());

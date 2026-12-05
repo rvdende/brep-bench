@@ -7,5 +7,5 @@ use cad_kernel::topo::Brep;
 pub fn build() -> Result<Brep, String> {
     let body = prism(&disc([0., 0., 0.], [0., 0., 1.], 5.), 0., 10.)?;
     let open = faces_through(&body, &[[1., 1., 10.]])?;
-    shelled(&body, &open, 1., Side::In, Join::Round)
+    Ok(shelled(&body, &open, 1., Side::In, Join::Round)?)
 }

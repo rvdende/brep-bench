@@ -12,5 +12,5 @@ pub fn build() -> Result<Brep, String> {
         let (s, c) = (90. + 36. * k as f64).to_radians().sin_cos();
         [r * c, r * s, 0.]
     }).collect();
-    grown(&prism(&polygon(&corners), 0., 2.)?, 0.5, Join::Round)
+    Ok(grown(&prism(&polygon(&corners), 0., 2.)?, 0.5, Join::Round)?)
 }

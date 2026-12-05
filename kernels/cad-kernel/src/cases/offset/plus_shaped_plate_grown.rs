@@ -10,5 +10,5 @@ pub const PLUS: [[f64; 2]; 12] = [[3., 0.], [6., 0.], [6., 3.], [9., 3.], [9., 6
 
 pub fn build() -> Result<Brep, String> {
     let outline = polygon(&PLUS.map(|[x, y]| [x, y, 0.]));
-    grown(&prism(&outline, 0., 2.)?, 1., Join::Round)
+    Ok(grown(&prism(&outline, 0., 2.)?, 1., Join::Round)?)
 }

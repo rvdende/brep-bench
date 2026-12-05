@@ -31,5 +31,5 @@ pub fn build() -> Result<Brep, String> {
     let frustum = cone([0., 0., 0.], [0., 0., 1.], FOOT, TOP, HEIGHT)?;
     // each rim is picked by a point on it, the top's and then the bottom's
     let frustum = rounded(&rounded(&frustum, [0., TOP, HEIGHT])?, [0., FOOT, 0.])?;
-    shrunk(&shrunk(&frustum, ROUND, Join::Round)?, SHRINK - ROUND, Join::Round)
+    Ok(shrunk(&shrunk(&frustum, ROUND, Join::Round)?, SHRINK - ROUND, Join::Round)?)
 }

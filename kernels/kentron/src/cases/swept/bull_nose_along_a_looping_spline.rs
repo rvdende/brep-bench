@@ -3,7 +3,7 @@
 //! The mill is its half section revolved about its axis. It is carried in the frame riding the
 //! curve (`shared::swept::level_bezier_frame`), its axis on the curve (how it turns about its own
 //! axis changes nothing it fills); the motion is given by its places
-//! (`sweep::RigidMotion::Carried`) for kentron's sweep of a solid (`sweep::solid`), cut from the
+//! (`sweep::RigidMotion::Carried`) for kentron's cut by a sweep of a solid (`sweep::cut`), cut from the
 //! block. kentron's sweep refuses it: the mill's flat end turns in its own plane beside faces the
 //! motion carries out, and that end's edges sweep regions of its plane over one another.
 use crate::bench::p;
@@ -28,6 +28,5 @@ pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let half = sketch::profile(m, xz_plane(0.0), &half, Outcome::Face)?;
     let mill = sweep::revolve(m, half, Axis::Z, TAU)?.shape;
     let along = RigidMotion::Carried(Carriage(Arc::new(|t| level_bezier_frame(&CURVE, t))));
-    let swept = sweep::solid(m, mill, &along)?;
-    kentron::boolean::difference(m, block, swept)
+    sweep::cut(m, block, mill, &along)
 }

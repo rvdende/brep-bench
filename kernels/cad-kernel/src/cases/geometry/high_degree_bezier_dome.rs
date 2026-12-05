@@ -31,5 +31,5 @@ pub fn build() -> Result<Brep, String> {
         net(1, |k| if k == 0 { edge(0) } else { floor(0.) }),
     ];
     // lofted along x from the plane x = 0 to x = 20, capped by them
-    lofted([0., 0., 0.], [1., 0., 0.], [0., SIDE], vec![nets])
+    Ok(lofted([0., 0., 0.], [1., 0., 0.], [0., SIDE], vec![nets])?)
 }

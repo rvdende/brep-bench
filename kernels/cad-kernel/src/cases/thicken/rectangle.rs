@@ -7,5 +7,5 @@ pub fn build() -> Result<Brep, String> {
     // the sheet: the top of a block, its normal +z
     let solid = block([0., 0., -1.], [10., 8., 0.])?;
     let faces = faces_through(&solid, &[[5., 4., 0.]])?;
-    thickened(&sheet_of(&solid, &faces)?, [0., 2.], Join::Round)
+    Ok(thickened(&sheet_of(&solid, &faces)?, [0., 2.], Join::Round)?)
 }

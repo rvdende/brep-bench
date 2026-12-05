@@ -7,5 +7,5 @@ use cad_kernel::topo::Brep;
 pub fn build() -> Result<Brep, String> {
     let body = cone([0., 0., 0.], [0., 0., 1.], 6., 3., 4.)?;
     let open = faces_through(&body, &[[1., 1., 0.], [1., 1., 4.]])?;
-    shelled(&body, &open, 2.7, Side::In, Join::Round)
+    Ok(shelled(&body, &open, 2.7, Side::In, Join::Round)?)
 }

@@ -3,16 +3,20 @@
 //! filling: 6 at the middle of each side, eased linearly to the corners' own 4 at each end of the
 //! side, and 4 round each corner, an eighth of the ball of radius 4 about (±21, ±21, 10).
 //!
-//! Refused: `fillet::roll` rolls a ball of one radius along a run, and nothing in `fillet`,
-//! `rounds` or `corners` takes a radius that changes along an edge, so the round cannot ease from
-//! the sides' 6 to the corners' 4. Nor can it stay 6 round them: a ball of 6 cannot touch a
-//! quarter cylinder of 4 from inside, and `roll` refuses it there (geomsolver#1065's item 3, the
-//! recess ceiling of NIST's CTC-02); its refusal is quoted.
+//! Each side is rolled by `fillet::roll_varying_creased`, its ball's radius read off the point of
+//! the edge it stands over and its rate jumping at the side's middle, where the round creases; each
+//! corner by `fillet::roll` with the corners' own 4, a ball as wide as the arc, standing still.
+//! Every piece ends in the ball's section over a seam between a side and a corner, where the radius
+//! is 4 either side, so the eight are glued there into one ring (`fillet::joined`, as the kernel's
+//! own recipe joins a chain of rounds) and the ring filled in at once. (Filled in one by one, two
+//! sides' canals, which only touch at a corner of the floor, are traced against each other, and
+//! their surfaces, carried on along the floor past their contacts, are read as touching along a
+//! line and refused.)
 use crate::sketch::{block, named, rounded_rectangle};
 use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::prism;
-use cad_kernel::fillet::roll;
-use cad_kernel::geom::tolerance;
+use cad_kernel::fillet::{joined, roll, roll_varying_creased};
+use cad_kernel::geom::{tolerance, V};
 use cad_kernel::topo::Brep;
 use std::f64::consts::FRAC_1_SQRT_2;
 
@@ -27,12 +31,27 @@ pub fn build() -> Result<Brep, String> {
     let floor = TOP - DEPTH;
     let pocket = prism(&rounded_rectangle([-HALF; 2], [HALF; 2], CORNER, floor), 0., DEPTH + 1.)?;
     let part = named(combined(&block([-40., -40., 0.], [40., 40., TOP])?, &pocket, Op::Cut, 0.)?);
-    // the floor's rim halfway round the corner about (21, 21)
-    let c = HALF - CORNER + CORNER * FRAC_1_SQRT_2;
-    let why = match roll(&part, [c, c, floor], ROUND, tolerance(part.size())) {
-        Err(e) => format!("; rolled at {ROUND} round a corner of {CORNER}: {e}"),
-        Ok(_) => String::new(),
+    let tol = tolerance(part.size());
+    // along a side, t from its nearer end: the radius 4 + 2t/21, its distance from the corner's
+    // axis read square to the side (the lesser of |x| and |y| on the floor's rim)
+    let straight = HALF - CORNER;
+    let radius = |p: V| {
+        let t = straight - p[0].abs().min(p[1].abs()).min(straight);
+        CORNER + (ROUND - CORNER) * t / straight
     };
-    Err(format!("no variable-radius round: fillet::roll rolls a ball of one radius along a run, \
-        and the round eases from {ROUND} to {CORNER} along each side{why}"))
+    // each side by its middle, where it creases, and the corner after it halfway round its arc;
+    // every piece rolled against the part as it stands
+    let sides: [V; 4] = [[0., -HALF, floor], [HALF, 0., floor], [0., HALF, floor], [-HALF, 0., floor]];
+    let c = straight + CORNER * FRAC_1_SQRT_2;
+    let corners: [V; 4] = [[c, -c, floor], [c, c, floor], [-c, c, floor], [-c, -c, floor]];
+    let mut pieces = Vec::new();
+    for (side, corner) in sides.into_iter().zip(corners) {
+        let round = roll_varying_creased(&part, side, &radius, &[side], tol)
+            .map_err(|e| format!("the side at {side:?}: {e}"))?;
+        pieces.push(round.piece);
+        pieces.push(roll(&part, corner, CORNER, tol).map_err(|e| format!("the corner at {corner:?}: {e}"))?.piece);
+    }
+    // glued round the rim at the sections, then filled in at once
+    let ring = joined(&pieces, tol)?;
+    Ok(combined(&part, &ring, Op::Union, 0.)?)
 }

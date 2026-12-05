@@ -8,5 +8,5 @@ pub fn build() -> Result<Brep, String> {
     // the sheet's faces lifted off the solid they bound, their normals its outward ones
     let solid = block([0., 0., 0.], [10., 8., 10.])?;
     let faces = faces_through(&solid, &[[5., 4., 0.], [0., 4., 5.]])?;
-    thickened(&sheet_of(&solid, &faces)?, [-1., 0.], Join::Round)
+    Ok(thickened(&sheet_of(&solid, &faces)?, [-1., 0.], Join::Round)?)
 }

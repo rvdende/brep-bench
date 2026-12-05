@@ -10,5 +10,5 @@ const HEIGHT: f64 = 30.;
 pub fn build() -> Result<Brep, String> {
     // the rectangle on the xy plane, walked counter-clockwise so it faces up, swept up its normal
     let floor = polygon(&[[0., 0., 0.], [LENGTH, 0., 0.], [LENGTH, WIDTH, 0.], [0., WIDTH, 0.]]);
-    prism(&floor, 0., HEIGHT)
+    Ok(prism(&floor, 0., HEIGHT)?)
 }

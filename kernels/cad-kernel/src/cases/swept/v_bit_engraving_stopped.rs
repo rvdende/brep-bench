@@ -2,10 +2,10 @@
 //! the vertical line through (5, 0), its point at (5, 0, −2), opening at 90° to a flat top of
 //! radius 5 at z = 3 — slid without turning 15 along x, its point inside the block at both ends.
 use crate::sketch::block;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::cone;
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::TAU;
@@ -23,7 +23,7 @@ pub fn build() -> Result<Brep, String> {
     let path = Trajectory::Twist(Screw {
         origin: POINT, axis: [1., 0., 0.], ratio: 0., advance: SLIDE,
     });
-    // the kernel's swept solid alone (`swept::sweep`), then cut from the block by the Boolean: the
+    // the kernel's swept solid alone (`sweeps::sweep`), then cut from the block by the Boolean: the
     // cone at both end poses and its two rulings square to the slide swept into the groove's flanks
     let size = stock.size().max(bit.size());
     let tol = tolerance(size);

@@ -21,5 +21,5 @@ pub fn build() -> Result<Brep, String> {
     // the half balls cut off at those discs, the cutters only as large as a ball
     let reach = 2. * RADIUS;
     let rolled = cut_before(&rolled, start, tangent, reach, 0.)?;
-    cut_before(&rolled, end, scale(tangent, -1.), reach, 0.)
+    Ok(cut_before(&rolled, end, scale(tangent, -1.), reach, 0.)?)
 }

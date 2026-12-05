@@ -39,5 +39,5 @@ pub fn build() -> Result<Brep, String> {
         net(3, back, over),
         net(1, linear, vec![edge(0), floor(0.)]),
     ];
-    lofted([0., 0., 0.], [1., 0., 0.], [0., SIDE], vec![nets])
+    Ok(lofted([0., 0., 0.], [1., 0., 0.], [0., SIDE], vec![nets])?)
 }

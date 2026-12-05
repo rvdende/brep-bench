@@ -9,5 +9,5 @@ const U: [[f64; 2]; 8] = [[0., 0.], [9., 0.], [9., 9.], [6., 9.], [6., 3.], [3.,
 
 pub fn build() -> Result<Brep, String> {
     let outline = polygon(&U.map(|[x, y]| [x, y, 0.]));
-    grown(&prism(&outline, 0., 2.)?, 1., Join::Round)
+    Ok(grown(&prism(&outline, 0., 2.)?, 1., Join::Round)?)
 }

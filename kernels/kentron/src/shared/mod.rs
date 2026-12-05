@@ -7,6 +7,7 @@ pub mod edit;
 pub mod feature;
 pub mod fillet;
 pub mod geometry;
+pub mod integration;
 pub mod loft;
 pub mod nurbs;
 pub mod offset;

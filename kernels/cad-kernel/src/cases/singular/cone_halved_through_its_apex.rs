@@ -10,5 +10,5 @@ pub fn build() -> Result<Brep, String> {
     // from the base (radius 5) up to the apex (radius 0)
     let cone = cone([0., 0., 0.], [0., 0., 1.], RADIUS, 0., HEIGHT)?;
     // the part on the side of +x
-    kept(&cone, [0., 0., 0.], [1., 0., 0.], 0.)
+    Ok(kept(&cone, [0., 0., 0.], [1., 0., 0.], 0.)?)
 }

@@ -37,5 +37,5 @@ pub fn build() -> Result<Brep, String> {
     let section = Profile { origin: [0., 0., 0.], normal: [0., -1., 0.], loops: vec![edges],
                             names: Vec::new() };
     let tipped = revolve(&section, [0., 0., 0.], [0., 0., 1.], TAU)?;
-    shrunk(&shrunk(&tipped, TIP, Join::Round)?, SHRINK - TIP, Join::Round)
+    Ok(shrunk(&shrunk(&tipped, TIP, Join::Round)?, SHRINK - TIP, Join::Round)?)
 }
