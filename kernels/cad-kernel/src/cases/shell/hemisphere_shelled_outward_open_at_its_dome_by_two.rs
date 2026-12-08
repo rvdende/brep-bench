@@ -21,5 +21,5 @@ pub fn build() -> Result<Brep, String> {
     // the flat face swept out along its normal, down to z = −2, run on past the sphere
     let wall = normal_sweep(&body, flat, [0., WALL])?;
     // and ended where it meets the sphere of the opening
-    Ok(kept_by_solid(&wall, &body.faces[dome].surface, true, 0.)?)
+    Ok(kept_by_solid(&wall, &body.faces()[dome].surface, true, 0.)?)
 }

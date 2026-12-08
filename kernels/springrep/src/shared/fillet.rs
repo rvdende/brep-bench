@@ -1,18 +1,42 @@
 //! Helpers shared by the fillet cases, and the chamfer cases on the same solids: the elliptic
 //! cylinder, the plate with an elliptic hole, the prism on a periodic cubic spline, and the half
-//! cylinder.
-use std::f64::consts::{FRAC_PI_2, PI};
+//! cylinder; and the cylinder's rim rounded by a quarter ellipse.
+use std::f64::consts::{FRAC_PI_2, PI, SQRT_2};
 
+use springrep::blend::{EdgeName, fillet_conic_two_edges};
 use springrep::boolean::difference;
 use springrep::geom::BSpline;
 use springrep::math::{Vec2, Vec3};
-use springrep::primitive::block;
+use springrep::pick::{edges_named, faces_named};
+use springrep::primitive::{block, cylinder};
 use springrep::profile::{NamedSegment, Profile, Segment};
 use springrep::sweep::extrude;
 use springrep::topo::Brep;
 
 use crate::shared::geometry::ellipse;
 use crate::shared::{at, e};
+
+/// The cylinder of `radius` about the z axis from z = 0 to `height`, the circle where its side
+/// meets its top rounded by a quarter ellipse reaching `across` in across the top and `down` down
+/// the side. The faces meet square at the rim, so the conic of rho √2 − 1 (the affine image of a
+/// quarter circle) set back `across` on the top and `down` on the side is that quarter ellipse.
+pub fn cylinder_rim_rounded_elliptically(
+    radius: f64,
+    height: f64,
+    across: f64,
+    down: f64,
+) -> Result<Brep, String> {
+    let body = cylinder(&at([0., 0., 0.]), radius, height, "cyl").map_err(e)?;
+    let rim = EdgeName { a: "cyl.end", b: "cyl.side", exact: true };
+    let [rim] = edges_named(&body, &rim).map_err(e)?[..] else {
+        return Err("the top and the side meet in more than one edge".into());
+    };
+    let top = faces_named(&body, "cyl.end")
+        .into_iter()
+        .next()
+        .ok_or("no face named cyl.end")?;
+    fillet_conic_two_edges(&body, rim, top, across, down, SQRT_2 - 1., "round").map_err(e)
+}
 
 /// The elliptic cylinder x²/10² + y²/6² ≤ 1 from z = 0 to 8, its faces `cyl.side` and `cyl.end`.
 pub fn elliptic_cylinder() -> Result<Brep, String> {

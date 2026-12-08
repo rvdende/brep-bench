@@ -33,7 +33,7 @@ pub fn build() -> Result<Brep, String> {
     let located = Located::new(&block, tol);
     let through = |[x, y, _]: V| {
         let at = [x, y, HEIGHT / 2.];
-        (0..block.edges.len() as u32)
+        (0..block.edges().len() as u32)
             .find(|&e| located.edge_gap(e, at) <= tol && located.nearest(e, at).1 <= tol)
             .map(|e| e as usize)
             .ok_or_else(|| format!("no edge through {at:?}"))

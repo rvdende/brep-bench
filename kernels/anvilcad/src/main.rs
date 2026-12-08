@@ -20,6 +20,7 @@ use anvil_brep::{Solid, Surface, check};
 use std::collections::BTreeMap;
 
 mod shared;
+mod params;
 
 /// What a case builds: one solid, or several where its description asks for separate bodies.
 pub trait Bodies {

@@ -3,7 +3,7 @@
 // solids are faceted, what its STEP files are, and how long it took.
 import { load, tally, bar, legend, esc, casePage, kernelPage, OUTCOMES,
          failed, secondsText, megabytesText, quantile, STEP_VERDICTS, stepStanding,
-         stepTally, softwareLinks } from './board.js';
+         stepTally, softwareLinks, words } from './board.js';
 import { sortable } from './sort.js';
 
 const main = document.getElementById('kernel');
@@ -94,6 +94,32 @@ function draw(b) {
     ${bad.map((i) => `<tr><td class=case>${link(i)}</td><td class='cell ${k.outcomes[i]}'>${
       k.outcomes[i]}</td><td class=why>${esc(k.why[i])}</td></tr>`).join('')}</table></div>`
     : '<p class=muted>Nothing.</p>';
+
+  // the parameterized cases at their other numbers (SPEC.md, "A parameterized case")
+  const across = Object.entries(k.across);
+  if (across.length) {
+    const index = Object.fromEntries(b.cases.map((c) => [c.id, c.i]));
+    const total = (part) => Object.values(part || {}).reduce((x, y) => x + y, 0);
+    const counts = (part) => (part ? `${part.pass || 0} / ${total(part)}${
+      words({ ...part, pass: 0 }) ? ` <span class=muted>· ${esc(words({ ...part, pass: 0 }))}</span>` : ''}` : '<span class=muted>not run</span>');
+    out += `<h2 id=across>Across parameters</h2><p class=muted>The parameterized cases: the public
+      instance as graded above, then its probes, the case at numbers on and about the edges of its
+      space, public; and its secret set, of which only the counts are shown until its seed is
+      revealed.</p><div class=scroll><table><tr><th>case</th><th>public</th><th>probes</th>
+      <th>secret</th></tr>${across.map(([id, a]) => {
+        const i = index[id];
+        return `<tr><td class=case>${link(i)}</td><td class='cell ${k.outcomes[i]}'>${
+          k.outcomes[i]}</td><td>${counts(a.probes)}</td><td>${counts(a.secret)}</td></tr>`;
+      }).join('')}</table></div>`;
+    const wrong = across.flatMap(([id, a]) => (a.wrong || []).map((w) => [id, ...w]));
+    if (wrong.length) {
+      out += `<h3>Wrong where its public outcome is not</h3><p class=muted>The answers a user would
+        not be warned of, among the probes.</p><div class=scroll><table><tr><th>case</th>
+        <th>probe</th><th>its numbers</th><th>why</th></tr>${wrong.map(([id, name, nums, why]) =>
+          `<tr><td class=case>${link(index[id])}</td><td>${esc(name)}</td><td class=muted>${
+            esc(nums)}</td><td class=why>${esc(why)}</td></tr>`).join('')}</table></div>`;
+    }
+  }
 
   // workarounds, by the feature lacked (several are joined with commas)
   const lacks = new Map();

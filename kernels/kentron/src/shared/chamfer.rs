@@ -60,9 +60,16 @@ pub fn chamfer_rim(m: &mut Model, solid: Shape, rim: Point, face: Point, size: C
 /// there, about the z axis, opening upward with half angle α (`cos_alpha` its cosine): the ball
 /// in common with a solid cone reaching past it, from that apex to height 6.
 pub fn spherical_sector(m: &mut Model, cos_alpha: f64) -> kentron::Result<Shape> {
-    let tan_alpha = (1.0 - cos_alpha * cos_alpha).sqrt() / cos_alpha;
-    let ball = Sphere::new(5.0).build(m)?;
-    let cone = Cone::new(0.0, 6.0 * tan_alpha, 6.0).build(m)?;
+    spherical_sector_of(m, 5.0, ((1.0 - cos_alpha * cos_alpha).sqrt(), cos_alpha))
+}
+
+/// `spherical_sector` of the ball of `radius`, its half angle by its sine and cosine, its cone
+/// reaching to 6/5 of the radius.
+pub fn spherical_sector_of(m: &mut Model, radius: f64, (sin_alpha, cos_alpha): (f64, f64))
+    -> kentron::Result<Shape> {
+    let tan_alpha = sin_alpha / cos_alpha;
+    let ball = Sphere::new(radius).build(m)?;
+    let cone = Cone::new(0.0, 1.2 * radius * tan_alpha, 1.2 * radius).build(m)?;
     boolean::intersection(m, ball, cone)
 }
 

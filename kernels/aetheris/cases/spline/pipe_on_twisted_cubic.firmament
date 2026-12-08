@@ -1,3 +1,11 @@
-// Refused: Sweep carries a circle only along a planar XY path of lines and circular arcs; a cubic
-// that leaves its plane, or any Bézier, is no path it accepts, and no other construction sweeps a
-// section along a space curve.
+Model SpatialCubicPipe {
+    units: mm
+    Concept Struct Layout {
+        Curve3 Centerline {
+            parameter: t
+            domain: [0, 1]
+            from: Point3((36*t + 6*Pow(t, 2) - 18*Pow(t, 3))*1mm, (48*t - 72*Pow(t, 2) + 24*Pow(t, 3))*1mm, 16*Pow(t, 3)*1mm)
+        }
+    }
+    Sweep Body { path: Layout.Centerline; diameter: 16mm }
+}

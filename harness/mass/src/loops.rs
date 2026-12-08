@@ -242,13 +242,21 @@ fn piece(
         at_singular(&sing, curve.point(t1)?, scale),
     ];
     // within a hair of a singular end the angles are rounding's: no samples there (the end itself
-    // is the limit from inside, below)
+    // is the limit from inside, below). A singular point the piece only comes near, not ending at
+    // it, leaves its samples: a circle round a pole, however small, has its own angles, and
+    // without them is a loop of no extent (the face it bounds, nothing, read as all its surface)
+    let (p0, p1) = (curve.point(t0)?, curve.point(t1)?);
+    let at_end: Vec<V3> = sing
+        .iter()
+        .filter(|x| norm(sub(p0, x.p)) < 1e-7 * scale || norm(sub(p1, x.p)) < 1e-7 * scale)
+        .map(|x| x.p)
+        .collect();
     let clear = |t: f64| -> R<bool> {
-        if sing.is_empty() {
+        if at_end.is_empty() {
             return Ok(true);
         }
         let q = curve.point(t)?;
-        Ok(sing.iter().all(|x| norm(sub(q, x.p)) > 1e-6 * scale))
+        Ok(at_end.iter().all(|p| norm(sub(q, *p)) > 1e-6 * scale))
     };
     let mut kept = Vec::with_capacity(ts.len());
     for (k, t) in ts.iter().enumerate() {
@@ -261,23 +269,100 @@ fn piece(
     // edge does not start at a pole (on a surface that comes near itself, the nearest of its
     // samples may be on the wrong fold); else from the middle of the edge outwards both ways, away
     // from any pole at its ends (near one, inversion from a sample can settle on the pole's line)
+    //
+    // Each point is inverted from the last one's place. Along a fold of the surface, where its two
+    // rates run together, a point's place moves far for a short step along the curve, and Newton's
+    // method finds it only from a guess near it: a step that lands off the curve (farther than an
+    // edge may lie from its surface) is halved, and the walk goes on from its middle. The place
+    // moves continuously along the curve, so a short enough step starts near enough
+    // (continuation, as in tracing any curve on a surface).
+    let one = |t: f64, prev: Option<Uv>| -> R<Uv> {
+        let mut uv = s.invert(curve.point(t)?, prev)?;
+        if let Some(prev) = prev {
+            uv = (
+                nearest(uv.0, prev.0, periods[0])?,
+                nearest(uv.1, prev.1, periods[1])?,
+            );
+        }
+        Ok(uv)
+    };
+    let off = |t: f64, uv: Uv| -> R<f64> { Ok(norm(sub(s.ev(uv.0, uv.1)?.0, curve.point(t)?))) };
     let walk = |order: &mut dyn Iterator<Item = f64>, mut prev: Option<Uv>| -> R<Vec<(f64, Uv)>> {
         let mut out = Vec::new();
+        let mut last: Option<f64> = None;
         for t in order {
-            let mut uv = s.invert(curve.point(t)?, prev)?;
-            if let Some(prev) = prev {
-                uv = (
-                    nearest(uv.0, prev.0, periods[0])?,
-                    nearest(uv.1, prev.1, periods[1])?,
-                );
+            let (Some(from), Some(at)) = (last, prev) else {
+                let uv = one(t, prev)?;
+                out.push((t, uv));
+                (last, prev) = (Some(t), Some(uv));
+                continue;
+            };
+            // the places still to reach on the way to `t`, the next last
+            let mut todo = vec![t];
+            let (mut here, mut place) = (from, at);
+            let mut halved = 0;
+            while let Some(&goal) = todo.last() {
+                let uv = one(goal, Some(place))?;
+                if off(goal, uv)? > 1e-7 * scale
+                    && halved < 40
+                    && (goal - here).abs() > 1e-13 * (t1 - t0).abs()
+                {
+                    todo.push(0.5 * (here + goal));
+                    halved += 1;
+                    continue;
+                }
+                todo.pop();
+                (here, place) = (goal, uv);
             }
-            out.push((t, uv));
-            prev = Some(uv);
+            out.push((t, place));
+            (last, prev) = (Some(t), Some(place));
         }
         Ok(out)
     };
-    let mut pts = if seed.is_some() && ends[0].is_none() {
-        walk(&mut ts.iter().copied(), seed)?
+    // Whether any point of a walk lies off its curve; whether a walk's end at `a` is `b`'s place.
+    let lies_off = |pts: &[(f64, Uv)]| -> R<bool> {
+        for &(t, uv) in pts {
+            if off(t, uv)? > 1e-7 * scale {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    };
+    let arrives = |a: Uv, b: Uv| -> R<bool> {
+        let a = (
+            nearest(a.0, b.0, periods[0])?,
+            nearest(a.1, b.1, periods[1])?,
+        );
+        Ok((a.0 - b.0).abs() + (a.1 - b.1).abs() <= 1e-6 * (1.0 + b.0.abs() + b.1.abs()))
+    };
+    let mut pts = if let (Some(seed), None) = (seed, ends[0]) {
+        let pts = walk(&mut ts.iter().copied(), Some(seed))?;
+        // From a seed where the surface's rates run together (the corner of a face at an
+        // envelope's swallowtail point), Newton's method has no step to take along the kernel,
+        // however short the step along the curve, and the walk falls off the curve at once. The
+        // other way, toward the corner, every step finds its point: the curve is walked again
+        // from its other end, and that walk is the path where it keeps to the curve and arrives
+        // at the seed. It starts from the other end's place on the surface, and only where that
+        // end has one: where the surface covers it twice (a fold of an envelope, the far side of
+        // its double curve), nothing says which place the edge runs from.
+        let far = *ts.last().expect("a walk has points");
+        let places = if lies_off(&pts)? {
+            s.places(curve.point(far)?, 1e-7 * scale)?
+        } else {
+            Vec::new()
+        };
+        if let [place] = places[..] {
+            let mut back = walk(&mut ts.iter().rev().copied(), Some(place))?;
+            back.reverse();
+            if !lies_off(&back)? && arrives(back[0].1, seed)? {
+                back[0].1 = seed;
+                back
+            } else {
+                pts
+            }
+        } else {
+            pts
+        }
     } else {
         let mid = ts.len() / 2;
         let ahead = walk(&mut ts[mid..].iter().copied(), None)?;
@@ -637,4 +722,100 @@ fn gap(s: &Arc<Surface>, out: &mut Vec<Path>, a: Uv, b: Uv, scale: f64) -> R<()>
         pair(a),
         pair(b)
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The Bernstein coefficients on [0, 1] of the quartic with monomial coefficients `a`.
+    fn bernstein(a: [f64; 5]) -> [f64; 5] {
+        let c = |n: usize, k: usize| (0..k).fold(1.0, |x, i| x * (n - i) as f64 / (i + 1) as f64);
+        std::array::from_fn(|i| (0..=i).map(|k| c(i, k) / c(4, k) * a[k]).sum())
+    }
+
+    /// The swallowtail's normal form, S(u, v) = (u, -4v³ - 2uv, 3v⁴ + uv²), over u in [-2.5, 0.5]
+    /// and v in [0, 1]: linear in u and quartic in v, so a Bézier patch of degrees 1 and 4 holds
+    /// it exactly. Its rates run together along the fold u = -6v², and at the swallowtail point,
+    /// the origin, S_v vanishes too (J. W. Bruce and P. J. Giblin, "Curves and Singularities",
+    /// 2nd ed., 1992, ch. 7).
+    fn swallowtail() -> Surface {
+        let row = |u: f64| -> Vec<V3> {
+            let x = bernstein([u, 0.0, 0.0, 0.0, 0.0]);
+            let y = bernstein([0.0, -2.0 * u, 0.0, -4.0, 0.0]);
+            let z = bernstein([0.0, 0.0, u, 0.0, 3.0]);
+            (0..5).map(|i| [x[i], y[i], z[i]]).collect()
+        };
+        Surface::bspline(
+            1,
+            4,
+            vec![row(-2.5), row(0.5)],
+            None,
+            vec![-2.5, -2.5, 0.5, 0.5],
+            vec![0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+        )
+        .unwrap()
+    }
+
+    /// An edge between the swallowtail's double curve and its fold: u = -5t², v = t on the
+    /// surface, the curve (-5t², 6t³, -2t⁴), walked from t = 0.4 to t = 0.02, toward the
+    /// swallowtail point. Along it the surface's rates run nearly together, and a point's place
+    /// moves fast along the kernel for a short step along the curve: walked a sixteenth of the way
+    /// at a time from the last point's place, Newton's method lands up to 3.7e-6 off the edge.
+    /// Every point of the walk lies on the edge.
+    #[test]
+    fn an_edge_beside_a_fold_is_walked_on_its_curve() {
+        let s = Arc::new(swallowtail());
+        let x = bernstein([0.0, 0.0, -5.0, 0.0, 0.0]);
+        let y = bernstein([0.0, 0.0, 0.0, 6.0, 0.0]);
+        let z = bernstein([0.0, 0.0, 0.0, 0.0, -2.0]);
+        let pts: Vec<V3> = (0..5).map(|i| [x[i], y[i], z[i]]).collect();
+        let curve = Arc::new(Curve::BSpline(
+            BSplineCurve::new(
+                4,
+                pts,
+                None,
+                vec![0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+            )
+            .unwrap(),
+        ));
+        let path = piece(&s, &curve, 0.4, 0.02, 1.0, Some((-0.8, 0.4))).unwrap();
+        for &(t, (u, v)) in &path.rf {
+            let off = norm(sub(s.ev(u, v).unwrap().0, curve.point(t).unwrap()));
+            assert!(
+                off <= 1e-7,
+                "at t = {t}, ({u}, {v}) lies {off:e} off the edge"
+            );
+        }
+    }
+
+    /// The swallowtail's double curve, (-2t², 0, t⁴), on the surface at u = -2t², v = t, walked
+    /// out of the swallowtail point at t = 0, where S_v vanishes, to t = 0.4. From the point
+    /// Newton's method has no step to take along v, and a walk from it lands 2.6e-2 off the
+    /// curve; walked back toward the point, every step keeps to the curve.
+    #[test]
+    fn an_edge_out_of_a_swallowtail_point_is_walked_on_its_curve() {
+        let s = Arc::new(swallowtail());
+        let x = bernstein([0.0, 0.0, -2.0, 0.0, 0.0]);
+        let z = bernstein([0.0, 0.0, 0.0, 0.0, 1.0]);
+        let pts: Vec<V3> = (0..5).map(|i| [x[i], 0.0, z[i]]).collect();
+        let curve = Arc::new(Curve::BSpline(
+            BSplineCurve::new(
+                4,
+                pts,
+                None,
+                vec![0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+            )
+            .unwrap(),
+        ));
+        let path = piece(&s, &curve, 0.0, 0.4, 1.0, Some((0.0, 0.0))).unwrap();
+        assert_eq!(path.rf[0].1, (0.0, 0.0));
+        for &(t, (u, v)) in &path.rf {
+            let off = norm(sub(s.ev(u, v).unwrap().0, curve.point(t).unwrap()));
+            assert!(
+                off <= 1e-7,
+                "at t = {t}, ({u}, {v}) lies {off:e} off the edge"
+            );
+        }
+    }
 }

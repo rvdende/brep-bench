@@ -58,6 +58,8 @@ impl std::fmt::Display for Refusal {
     }
 }
 
+mod params;
+
 /// One module per case file, and `CASES`, written by `build.rs`.
 mod cases {
     use super::{Build, Refusal};

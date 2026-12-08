@@ -1,7 +1,7 @@
 // The overview: the kernels, the categories by kernels, and a strip of every case.
 import { load, tally, words, bar, legend, esc, casePage, kernelPage, groupOf, markColours,
          failed, placeTip, solved, secondsText, megabytesText, STEP_VERDICTS, stepStanding,
-         stepTally, GROUPS, FINE_TIME_FLOOR, softwareLinks } from './board.js';
+         stepTally, GROUPS, FINE_TIME_FLOOR, softwareLinks, acrossTally } from './board.js';
 import { sortable } from './sort.js';
 
 /** Kernel `k`'s geometric mean time over the cases it passes or builds, its runner's start-up
@@ -81,14 +81,14 @@ function kernels(b) {
     const about = `<td class=kernel data-v='${esc(k.name)}'>${name}</td>${languagesCell(k)}
       <td class=wrap>${esc(k.license || '')}</td>`;
     if (!k.outcomes) {
-      return `<tr>${about}<td class=muted colspan=9>awaiting an implementation</td></tr>`;
+      return `<tr>${about}<td class=muted colspan=10>awaiting an implementation</td></tr>`;
     }
     const t = tally(k);
     const worked = k.workaround.filter((w, i) => w && solved(k.outcomes[i])).length;
     const faceted = k.faceted.filter((f, i) => f != null && solved(k.outcomes[i])).length;
     return `<tr>${about}${missingCell(k, t.missing, total)}
       <td class=spark data-v=${t.pass + t.built}><canvas class=spark data-k='${esc(k.name)}'
-        role=img aria-label='${esc(`${words(t)}; a bar a case, its time above and its memory below`)}'></canvas></td>${sumCell(k)}
+        role=img aria-label='${esc(`${words(t)}; a bar a case, its time above and its memory below`)}'></canvas></td>${sumCell(k)}${acrossCell(k)}
       <td class='num muted' data-v=${worked}>${worked || ''}</td>
       <td class='num muted' data-v=${faceted}>${faceted ? `<a href='${kernelPage(k.name)}#faceted'>${faceted}</a>` : ''}</td>${stepCell(k)}${timeCell(k)}${locCell(k)}${sizeCell(k)}</tr>`;
   });
@@ -97,6 +97,7 @@ function kernels(b) {
     <th>license</th><th class=num title='cases it has no implementation of yet: open them in the explorer'>missing</th>
     <th title='a bar a case in its outcome&#39;s colour: its time above the middle, its memory below'>outcomes</th>
     <th class=num title='its own time over every case it ran (the bars above the middle, summed), and the peak memory of those runs summed (the bars below)'>total</th>
+    <th title='the parameterized cases at numbers other than their public ones: their probes and secret instances together, a bar of outcomes; ⚠ counts the probes and secret instances it got wrong of a case whose public outcome is not wrong'>across parameters</th>
     <th class=num title='passed or built by working around a feature the kernel lacks'>workarounds</th>
     <th class=num title='passed or built as a faceted solid: a mesh stored as B-rep faces, at least ten times as many as the median of the other kernels&#39; solids of the case'>faceted</th>
     <th title='what its STEP files are: of the solids it built, how many its STEP judged a closed B-rep; or that it cannot write STEP, or has not been set up to'>STEP</th>
@@ -162,6 +163,17 @@ function totalText(x) {
 
 /** Kernel `k`'s totals, beside its outcomes cell: its own time over every case it ran, the sum
  * of the bars above the middle, over the sum of its runs' peak memory, of the bars below. */
+/** Kernel `k`'s outcomes across the parameterized cases' other numbers: a bar of its probes and
+ * secret instances together, and a warning where it got some wrong whose public outcome is not
+ * wrong; a dash where it ran none. Sorted by passes. */
+function acrossCell(k) {
+  const a = acrossTally(k);
+  if (!a) return `<td data-v=''><span class=muted title='it reads no parameters yet'>–</span></td>`;
+  const n = Object.values(a.t).reduce((x, y) => x + y, 0);
+  const warn = a.nearby ? ` <a class=warn href='${kernelPage(k.name)}#across' title='${a.nearby} wrong at a probe or a secret instance of a case whose public outcome is not wrong'>⚠ ${a.nearby}</a>` : '';
+  return `<td class=across data-v=${a.t.pass + a.t.built}><span title='${esc(`${words(a.t)}, of ${n} instances of ${a.cases} case${a.cases === 1 ? '' : 's'}`)}'>${bar(a.t)}</span><small class=muted>${a.t.pass + a.t.built} / ${n}</small>${warn}</td>`;
+}
+
 function sumCell(k) {
   let time = 0;
   let memory = 0;

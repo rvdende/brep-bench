@@ -93,7 +93,7 @@ fn plan_at(points: &[[f64; 2]], z: f64) -> Profile {
 fn rounded_body(p: &Profile, floor: f64) -> Result<Brep, String> {
     let piece = drafted_through(p, ABOVE, -floor, DRAFT.to_radians())?;
     let tol = tolerance(piece.size());
-    let edges: Vec<usize> = (0..piece.edges.len()).collect();
+    let edges: Vec<usize> = (0..piece.edges().len()).collect();
     Ok(rounded(&piece, &edges, ROUND, tol)?)
 }
 
@@ -124,7 +124,7 @@ fn lug_solid(outline: &[[f64; 2]], rim: f64) -> Result<Brep, String> {
     let (s, c) = FLOOR_RISE.to_radians().sin_cos();
     let piece = kept(&piece, [rim, 0., LUG_FLOOR], [-s, 0., c], 0.)?;
     let tol = tolerance(piece.size());
-    let edges: Vec<usize> = (0..piece.edges.len()).collect();
+    let edges: Vec<usize> = (0..piece.edges().len()).collect();
     Ok(kept(&rounded(&piece, &edges, LUG_ROUND, tol)?, [0., 0., LUG_TOP], [0., 0., -1.], 0.)?)
 }
 

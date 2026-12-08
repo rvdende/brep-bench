@@ -53,6 +53,8 @@ pub enum Grade {
 /// A case's implementation: it builds the case's solid in the scene, or says why not.
 type Build = fn(&mut Scene) -> Built;
 
+mod params;
+
 /// One module per case file, and `CASES`, written by `build.rs`.
 mod cases {
     use super::Build;

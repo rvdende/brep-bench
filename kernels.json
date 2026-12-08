@@ -331,7 +331,7 @@
     {
       "name": "springrep",
       "kernel": "https://github.com/springcraft-ai/springrep",
-      "license": "MIT",
+      "license": "MIT OR Apache-2.0",
       "backend": "Rust",
       "frontend": "Rust",
       "build": ["cargo", "build", "--release", "--manifest-path", "kernels/springrep/Cargo.toml"],

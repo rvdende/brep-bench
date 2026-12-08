@@ -10,7 +10,7 @@ fn upright(origin: Vec3, along: Vec3) -> Plane {
 /// The straight edge in `plane` from (0, `z0`) to (10, `z1`) in its sketch.
 fn edge<'a>(label: &str, plane: Plane, z0: f64, z1: f64) -> BoundaryCurve<'a> {
     let segs = vec![Seg2::Line { a: v2(0.0, z0), b: v2(10.0, z1) }];
-    BoundaryCurve { label: label.into(), source: CurveSource::Sketch { plane, segs }, continuity: Continuity::G0 }
+    BoundaryCurve { label: label.into(), source: CurveSource::Sketch { plane, segs }, continuity: Continuity::G0, strength: 1.0 }
 }
 
 /// The block on the square 0 ≤ x, y ≤ 10 capped by the bilinearly blended Coons patch of the skew

@@ -2,9 +2,11 @@
 use crate::bench::{cut, edges_through_each, faces_through_each, order, reloaded};
 use crate::solids::{KernelError, Vec3, R};
 use crate::Refusal;
-use solidcore::blend::fillet_removal::delete_fillet_face;
+use solidcore::blend::fillet_removal::delete_fillet_faces;
 use solidcore::topology::brep::is_outward_solid;
-use solidcore::{FaceId, Kernel};
+use solidcore::topology::face;
+use solidcore::{EdgeId, FaceId, Kernel};
+use std::collections::BTreeSet;
 use solidcore_convert::brep::{to_kernel, to_record};
 use solidcore_ops::{blend, make_box, make_cylinder, offset_faces, Blend, Body, Corners};
 
@@ -84,11 +86,14 @@ pub fn round_the_rim(radius: f64, z: f64) -> Vec<[f64; 3]> {
         .collect()
 }
 
-/// The rounds of `body` nearest `points` ([`rounds_nearest`]) deleted, one face after another,
-/// by the kernel's fillet removal (`delete_fillet_face`, SMLib's `SmBrep::DeleteFilletFace`): the
-/// round taken out and the gap closed by its two tangent faces, each run on along its own
-/// surface to the sharp edge where they meet. A round all the way round, with no ends, goes to
-/// the fork's ring removal (the fix `fillet_removal_takes_ring_fillets`, on with the others).
+/// The rounds of `body` nearest `points` ([`rounds_nearest`]) deleted, one round at a time, by
+/// the kernel's fillet removal: the round taken out and the gap closed by its tangent faces,
+/// each run on along its own surface to the sharp edge where they meet. A round the body's
+/// other faces split into a tangent chain is its faces joined by shared edges, and goes to the
+/// removal as that one group (`delete_fillet_faces`), which restores its whole sharp edge in one
+/// local edit; a round of one face goes alone, to the ordinary removal, or the ring removal for
+/// one all the way round with no ends. The groups are the suite's because the pinned kernel's
+/// `delete_fillet_faces` takes one chain at a time; newer kernels group a selection themselves.
 ///
 /// Neither SolidCraft's kernel nor ops offers this: the kernel's `delete_faces` heals with planar
 /// neighbours only, and ops' `remove_faces` leaves an open sheet. So the kernel does it itself,
@@ -101,10 +106,27 @@ pub fn delete_rounds(body: &Body, points: &[[f64; 3]]) -> Result<Body, Refusal> 
     crate::shared::offset::in_kernel(body, |k, brep, order| {
         // the kernel's faces, named before the first removal changes anything
         let faces: Vec<FaceId> = rounds.iter().map(|&i| order.faces[i]).collect();
+        // the selection in groups joined by shared edges: each one round, however many tangent
+        // pieces the body's other faces split it into
+        let mut groups: Vec<(Vec<FaceId>, BTreeSet<EdgeId>)> = Vec::new();
+        for &f in &faces {
+            let mut group = (vec![f], face::edges(brep, f, None, false, None)?.into_iter().collect::<BTreeSet<_>>());
+            let mut apart = Vec::new();
+            for g in groups {
+                if g.1.is_disjoint(&group.1) {
+                    apart.push(g);
+                } else {
+                    group.0.extend(g.0);
+                    group.1.extend(g.1);
+                }
+            }
+            apart.push(group);
+            groups = apart;
+        }
         let editing = brep.editing_enabled();
         brep.set_editing_enabled(true);
-        for f in faces {
-            delete_fillet_face(k, brep, f, None)?;
+        for (group, _) in &groups {
+            delete_fillet_faces(k, brep, group, None)?;
         }
         brep.set_editing_enabled(editing);
         Ok(std::mem::take(brep))

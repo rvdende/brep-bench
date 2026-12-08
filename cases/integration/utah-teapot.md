@@ -8,8 +8,8 @@ value = 25.9956738117
 exact = "no closed form: cad-kernel, OCCT and cadrs agree to 1e-9; the mean of their values"
 
 [area]
-value = 52.2260167859
-exact = "no closed form: cad-kernel, OCCT and cadrs agree to 4e-9; the mean of their values"
+value = 52.2263896140
+exact = "no closed form: an independent integration (Gauss-Legendre over the patches, the holes over the body's (z, theta) graph), to about 2e-7; two further kernels agree within 2e-6"
 +++
 
 Martin Newell's teapot made a solid: the 32 bicubic Bézier patches of the usual data set (Newell's

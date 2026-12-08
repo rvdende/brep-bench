@@ -1,8 +1,10 @@
 //! The solid the torus about (3, 0, 2) (radii 1 and 0.5) fills as it turns by t/4 about the
 //! upright line through (2, 0, 0) and by −t about the line through (0, 0.5, 0.5) along x, for t
-//! from −75° to 75°.
+//! from −75° to 75°: the torus swept under the two turns at once (`Motion::Then`).
 use springrep::topo::Brep;
 
+use crate::shared::swept::{deg, tumbled, tumbling, v3};
+
 pub fn build() -> Result<Brep, String> {
-    Err("springrep's sweep of a solid is exact only under a slide, a turn or a screw. Under two turns about skew axes no line of the torus stays in contact, so the swept solid's boundary is an envelope of the torus's poses of no simpler kind, which it cannot make exactly".into())
+    tumbled(v3(3.0, 0.0, 2.0), 0.5, &tumbling(deg(-75.0), deg(75.0)))
 }

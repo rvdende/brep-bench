@@ -2,6 +2,8 @@
 //! quarter ellipse reaching 1 across the top and 3 down the side.
 use springrep::topo::Brep;
 
+use crate::shared::fillet::cylinder_rim_rounded_elliptically;
+
 pub fn build() -> Result<Brep, String> {
-    Err("springrep has no round whose section is a quarter ellipse, set back by a different distance on each face: its fillets are circular, and its only other section blend, the conic of fillet_conic, takes one setback for both faces and blends only a straight edge between planes".into())
+    cylinder_rim_rounded_elliptically(5., 10., 1., 3.)
 }

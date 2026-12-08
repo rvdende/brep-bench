@@ -17,6 +17,13 @@ document again for the core's own measures of `part` (`--json --where part`: its
 and its triangles (`--stl OUT.stl`). Where that is declined too, the case is refused in the
 compiler's words.
 
+A parameterized case's numbers (SPEC.md, "A parameterized case") come in BREP_BENCH_PARAMS, one
+flat JSON object of numbers by name: the runner writes each for the document's top-level
+`NAME := …` of that name, in the unit that value is written in (`radius := 5mm` read at 7.5 is
+`radius := 7.5mm`), into a copy of the document in a temporary directory, and compiles that. It is
+the edit `solventc --set NAME=VALUE` makes, which the release the runner builds predates. A number
+the document names no value of is a fault.
+
 A document that does not parse, elaborate or solve is a fault of the implementation, not a
 refusal: the runner prints the compiler's report and exits non-zero, so the harness records a
 crash. A file with no code refuses: its paragraph of comments beginning `Refused:` says why.
@@ -24,10 +31,13 @@ crash. A file with no code refuses: its paragraph of comments beginning `Refused
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
+from decimal import Decimal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOLVENTC = os.path.join(HERE, "bin", "solventc")
@@ -74,6 +84,30 @@ def implementation(case_id):
     if not os.path.exists(path):
         sys.exit(f"no implementation of {case_id}")
     return path
+
+
+def with_params(document):
+    """The document at the numbers BREP_BENCH_PARAMS gives, written into a temporary directory, and
+    that directory (None where no numbers are given, and the document is the case's own)."""
+    given = json.loads(os.environ.get("BREP_BENCH_PARAMS") or "{}")
+    if not given:
+        return document, None
+    with open(document) as f:
+        source = f.read()
+    for name, value in given.items():
+        # a top-level named number: its name, its value, and the unit it is written in
+        written = re.compile(rf"^({re.escape(name)}\s*:=\s*)[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
+                             r"([A-Za-z]*)[ \t]*$", re.MULTILINE)
+        if not written.search(source):
+            raise Fault(f"BREP_BENCH_PARAMS gives {name}, which the document names no value of")
+        # a decimal without an exponent, which Solvent reads
+        number = format(Decimal(repr(float(value))), "f")
+        source = written.sub(lambda m: m.group(1) + number + m.group(2), source, count=1)
+    folder = tempfile.mkdtemp(prefix="brep-bench-geomsolver-")
+    path = os.path.join(folder, os.path.basename(document))
+    with open(path, "w") as f:
+        f.write(source)
+    return path, folder
 
 
 def refusal(source):
@@ -151,6 +185,10 @@ def main():
     document = implementation(case_id)
     with open(document) as f:
         why = refusal(f.read())
+    try:
+        document, folder = (document, None) if why is not None else with_params(document)
+    except Fault as fault:
+        sys.exit(str(fault))
     pause()
     # the runner's own clock, for the kernel's own time (SPEC.md, "A runner"): from the first
     # pause's end until the kernel has answered, its solid built and written or its refusal in
@@ -165,6 +203,9 @@ def main():
         reply = {"status": "refused", "reason": str(why)}
     except Fault as fault:
         sys.exit(str(fault))
+    finally:
+        if folder:
+            shutil.rmtree(folder, ignore_errors=True)
     reply["seconds"] = (answered or time.perf_counter()) - since
     print(json.dumps(reply))
     pause()

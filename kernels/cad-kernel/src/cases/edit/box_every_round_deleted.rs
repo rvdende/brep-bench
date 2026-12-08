@@ -14,10 +14,10 @@ use cad_kernel::topo::Brep;
 
 pub fn build() -> Result<Brep, String> {
     let b = block([0., 0., 0.], [20., 16., 12.])?;
-    let edges: Vec<usize> = (0..b.edges.len()).collect();
+    let edges: Vec<usize> = (0..b.edges().len()).collect();
     let rounded = rounded(&b, &edges, 2., tolerance(b.size()))?;
-    let rounds: Vec<usize> = (0..rounded.faces.len())
-        .filter(|&f| !matches!(rounded.faces[f].surface, Surface::Plane(_)))
+    let rounds: Vec<usize> = (0..rounded.faces().len())
+        .filter(|&f| !matches!(rounded.faces()[f].surface, Surface::Plane(_)))
         .collect();
     Ok(deleted(&rounded, &rounds, tolerance(rounded.size()))?)
 }

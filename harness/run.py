@@ -36,7 +36,15 @@ and nothing subtracted. Stopping a process and continuing it costs microseconds 
 than a refusal takes, so a runner also reads its own clock at its first pause's end and once the
 kernel has answered, and says the time between in its reply (`seconds`): that is the kernel's
 own where it is no more than what the harness timed, which stays the most it can be. Times are
-kept to the nanosecond: a kernel's own time, by its runner's clock, can be under a microsecond. Standard library only
+kept to the nanosecond: a kernel's own time, by its runner's clock, can be under a microsecond.
+
+A parameterized case (SPEC.md, "A parameterized case") is run at its public numbers, given in
+BREP_BENCH_PARAMS, and graded and timed as any case; then at each of its probes, and, where
+BREP_BENCH_SEED holds the seed, at each of its secret instances, each graded as a case is against
+the case's formulas there. A probe's result is kept in its case's row (`probes`); of the secret set
+only how many of each outcome, and the seed's SHA-256 (`secret`): no instance's numbers, measures
+or reasons are kept or printed, and their STEP files are measured outside the measures' cache.
+Standard library only
 (but for the pictures' Open CASCADE; the measurer is for Linux and built by cargo, and where
 there is none only a run's time is kept; pinning to one core needs Linux).
 """
@@ -59,9 +67,17 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import params as parameters  # noqa: E402
 import step  # noqa: E402
 import stl  # noqa: E402
 from suite import ROOT, cases, implements, kernels, source  # noqa: E402
+
+# where a run of a parameterized case finds its numbers (SPEC.md, "A parameterized case"): a JSON
+# object of each number by name
+PARAMS = "BREP_BENCH_PARAMS"
+# where the secret set's seed is, in the environment of the run that holds it; unset, the secret
+# set is not run
+SEED = "BREP_BENCH_SEED"
 
 # How near a measure must be to the expected value, relative to it.
 EXACT = 1e-6
@@ -283,10 +299,14 @@ def own_time(stdout, code, most):
     return float(seconds) if math.isfinite(seconds) and 0 <= seconds <= most else None
 
 
-def execute(argv, timeout, core=None):
+def execute(argv, timeout, core=None, numbers=None):
     """Run `argv` until it exits or `timeout` seconds pass, and say how it ran (`Ran`). With `core`,
-    the process and every thread it starts may run on that core only."""
-    env = dict(os.environ, RUST_BACKTRACE="0")
+    the process and every thread it starts may run on that core only; with `numbers`, a
+    parameterized case's, they are given in PARAMS. The seed is never given."""
+    env = {k: v for k, v in os.environ.items() if k not in (SEED, PARAMS)}
+    env["RUST_BACKTRACE"] = "0"
+    if numbers is not None:
+        env[PARAMS] = json.dumps(numbers)
     own_seconds = own_cpu = span = None
     with tempfile.TemporaryDirectory() as tmp:
         out, err = os.path.join(tmp, "stdout"), os.path.join(tmp, "stderr")
@@ -604,7 +624,8 @@ def first_run(command, case, timeout, keep, kept_step, writes_step, work):
     with tempfile.TemporaryDirectory() as tmp:
         out_stl = os.path.join(tmp, "result.stl")
         out_step = os.path.join(tmp, "result.step") if writes_step else None
-        ran = execute(argv(command, case["id"], out_stl, out_step), timeout)
+        ran = execute(argv(command, case["id"], out_stl, out_step), timeout,
+                      numbers=case.get("numbers"))
         reply = said(ran) if ran.code == 0 else None
         if not (out_step and os.path.exists(out_step) and reply
                 and reply.get("status") == "ok"):
@@ -626,7 +647,7 @@ def first_run(command, case, timeout, keep, kept_step, writes_step, work):
         verdict = step.verdict(made)
         if verdict in NOT_A_SOLID:
             return First("wrong", NOT_A_SOLID[verdict], None, None, ran, made, None)
-        pending = os.path.join(work, case["id"].replace("/", "--") + ".step")
+        pending = os.path.join(work, case.get("key", case["id"]).replace("/", "--") + ".step")
         shutil.copyfile(out_step, pending)
         return First(None, "", None, None, ran, made, pending)
 
@@ -652,7 +673,7 @@ def settle(command, case, timeout, keep, made, pending, measured):
         out_stl = os.path.join(tmp, "result.stl")
         if "error" in measured:
             made["unmeasured"] = measured["error"]
-            again = execute(command + [case["id"], out_stl], timeout)
+            again = execute(command + [case["id"], out_stl], timeout, numbers=case.get("numbers"))
             return graded(case, again, out_stl, keep, timeout)
         outcome, why = grade_step(case, measured)
         mesh = None
@@ -679,7 +700,7 @@ def one_core_seconds(command, case, timeout, core, writes_step):
     with tempfile.TemporaryDirectory() as tmp:
         out_step = os.path.join(tmp, "result.step") if writes_step else None
         ran = execute(argv(command, case["id"], os.path.join(tmp, "result.stl"), out_step),
-                      timeout, core)
+                      timeout, core, case.get("numbers"))
     if ran.code != 0:
         return None
     return round(ran.seconds, TIME_PLACES), rounded(ran.own_seconds, TIME_PLACES)
@@ -825,18 +846,47 @@ def last_rows(name):
         return json.load(f).get("cases", [])
 
 
+def instances(c):
+    """The runs a parameterized case `c` asks for beyond its public one: (tier, name, case), each
+    case `c` at other numbers, expecting what its formulas give there. Its probes; and, where the
+    seed is given (SEED), its secret set, each named by its place in it alone."""
+    fam = c.get("family")
+    if not fam:
+        return []
+    out = [("probe", name, v) for name, v in fam.probes()]
+    seed = os.environ.get(SEED)
+    if seed:
+        out += [("secret", str(i), v) for i, v in fam.secret(seed)]
+    return [(tier, name, at(c, v, f"{c['id']}#{tier}-{i}")) for i, (tier, name, v)
+            in enumerate(out)]
+
+
+def at(c, numbers, key):
+    """Parameterized case `c` at `numbers`: what its runner is given, and what it is graded
+    against, its formulas there."""
+    m = c["family"].measures(numbers)
+    return dict(c, numbers=numbers, key=key, tolerance=c.get("tolerance"),
+                expect={k: {"value": m[k], "exact": c["expect"][k]["exact"]}
+                        for k in ("volume", "area")})
+
+
 def run_cases(k, chosen, timeout, one_core, jobs, cache):
     """Run `chosen` cases with kernel `k`: its rows, one per case, in case order. Every case's timed
     run comes first, one after another, so that nothing else runs beside them; then the STEP
     files they wrote are measured, `jobs` at once, through `cache` (a `MassCache`, None for a
     kernel that writes no STEP), and graded. With `one_core`, a core's number, each case it builds (passes, builds or answers
     wrong, or writes a STEP to be measured) is run again on that core alone for
-    `one_core_seconds`."""
+    `one_core_seconds`. A parameterized case is run at its public numbers, then at its probes and
+    its secret instances (`instances`), whose results are kept in its row (`probe_rows`,
+    `secret_tally`); their triangles and STEP files are not kept, and a secret instance's STEP is
+    measured outside `cache`."""
     writes_step = k.get("step") is True
     work = tempfile.mkdtemp(prefix="brep-bench-")
-    first = []
+    first, more = [], []
     try:
         for c in chosen:
+            if c.get("family"):
+                c = dict(c, numbers=c["family"].public)
             keep = os.path.join(ROOT, "results", "meshes", k["name"], c["id"] + ".stl")
             kept_step = keep[:-len(".stl")] + STEP_SUFFIX
             # and a STEP kept unzipped, as a run before STEP_SUFFIX left it
@@ -847,6 +897,12 @@ def run_cases(k, chosen, timeout, one_core, jobs, cache):
                 got = First("missing", "no implementation", None, None, None, None, None)
             else:
                 got = first_run(k["command"], c, timeout, keep, kept_step, writes_step, work)
+                for tier, name, ic in instances(c):
+                    # nothing of an instance is kept: its files are written in `work`
+                    scratch = os.path.join(work, ic["key"].replace("/", "--"))
+                    more.append((c["id"], tier, name, ic, scratch,
+                                 first_run(k["command"], ic, timeout, scratch + ".stl",
+                                           scratch + STEP_SUFFIX, writes_step, work)))
             one = UNPINNED
             if one_core is not None and (got.outcome in BUILT or got.pending):
                 one = one_core_seconds(k["command"], c, timeout, one_core, writes_step)
@@ -856,9 +912,15 @@ def run_cases(k, chosen, timeout, one_core, jobs, cache):
                       "measured", flush=True)
         # the STEP files measured, untimed, every core at work, and meshed for the pictures
         pending = [got.pending for _, _, got, _ in first if got.pending]
+        pending += [got.pending for _, tier, _, _, _, got in more
+                    if got.pending and tier == "probe"]
         if pending:
             print(f"{k['name']:<14} measuring {len(pending)} STEP files, {jobs} at once", flush=True)
         measured = cache.measure(pending) if pending else {}
+        hidden = [got.pending for _, tier, _, _, _, got in more if got.pending and tier == "secret"]
+        if hidden:
+            # a cache of its own, never saved: no measure of a secret instance is kept
+            measured.update(MassCache(k["name"], cache.limit, jobs).measure(hidden))
         rows = []
         for c, keep, got, one in first:
             outcome, why, reply, mesh = got.outcome, got.why, got.reply, got.mesh
@@ -868,9 +930,44 @@ def run_cases(k, chosen, timeout, one_core, jobs, cache):
             rows.append(row_of(c, outcome, why, reply, mesh, got.ran, got.made, one))
             print(f"{k['name']:<14} {outcome:<8} {c['id']:<44} {cost_of(got.ran)} {why[:70]}"
                   f"{step_said(rows[-1])}", flush=True)
+            ran = [m for m in more if m[0] == c["id"]]
+            if ran:
+                rows[-1].update(instance_rows(k, c, ran, timeout, measured))
         return rows
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+def instance_rows(k, c, ran, timeout, measured):
+    """What a parameterized case's row keeps of its instances' runs (`ran`, from `run_cases`):
+    each probe's result (`probes`), and of the secret set only how many of each outcome there were
+    and the seed's SHA-256 (`secret`). A probe's line is printed as a case's is; a secret
+    instance's is not."""
+    probes, secret = [], {}
+    for _, tier, name, ic, scratch, got in ran:
+        outcome, why, reply, mesh = got.outcome, got.why, got.reply, got.mesh
+        if got.pending:
+            outcome, why, reply, mesh = settle(k["command"], ic, timeout, scratch + ".stl",
+                                               got.made, got.pending, measured[got.pending])
+        if tier == "secret":
+            secret[outcome] = secret.get(outcome, 0) + 1
+            continue
+        row = row_of(ic, outcome, why, reply, mesh, got.ran, got.made, UNPINNED)
+        probes.append({"name": name, "params": ic["numbers"], "outcome": outcome, "why": why,
+                       "seconds": row["seconds"], "measured": row["measured"],
+                       "volume": row["volume"], "area": row["area"],
+                       "expect": {key: ic["expect"][key]["value"] for key in ("volume", "area")},
+                       "step": step.verdict(got.made) if got.made else None})
+        print(f"{k['name']:<14} {outcome:<8} {c['id'] + ' @ ' + name:<44} {cost_of(got.ran)} "
+              f"{why[:70]}", flush=True)
+    out = {"probes": probes}
+    if secret:
+        seed = os.environ[SEED]
+        out["secret"] = {"sha256": parameters.digest(seed), "count": sum(secret.values()),
+                         "tally": secret}
+        print(f"{k['name']:<14} {'secret':<8} {c['id']:<44} {'':33} "
+              + ", ".join(f"{n} {o}" for o, n in sorted(secret.items())), flush=True)
+    return out
 
 
 # a case not run again on one core (`one_core_seconds`'s None is a run that failed)

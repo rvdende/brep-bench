@@ -537,3 +537,25 @@ pub fn crossed(turn: f64) -> Result<Brep, String> {
     );
     tumbled(v3(3.0, 0.0, 2.0), 0.22, &motion)
 }
+
+/// The solid a ball of radius `2 s` fills as its centre runs two turns of the helix of radius
+/// `1.5 s` about the line through the origin along `w`, rising `3 s` a turn and turning
+/// right-handed about `w` from `u`, from `1.5 s u`: the ball screwed along the helix
+/// (`sweep::solid` under a screw), the tube about the helix folding where the helix turns tighter
+/// than the ball.
+pub fn ball_on_a_tight_helix(s: f64, u: [f64; 3], w: [f64; 3]) -> Result<Brep, String> {
+    let start = u.map(|x| 1.5 * s * x);
+    let ball = springrep::primitive::sphere(&crate::shared::frame(start, w, u)?, 2.0 * s, "ball")
+        .map_err(e)?;
+    let screw = Motion::Screw {
+        screw: Helix {
+            origin: Point3::ZERO,
+            axis: Vec3::from_array(w),
+            rise: 3.0 * s / (2.0 * PI),
+            sign: 1.0,
+        },
+        from: 0.0,
+        to: 4.0 * PI,
+    };
+    solid(&ball, &screw, "screw").map_err(e)
+}

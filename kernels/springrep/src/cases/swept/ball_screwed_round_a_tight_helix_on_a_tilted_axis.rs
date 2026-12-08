@@ -1,10 +1,9 @@
-//! A variant of `swept/ball-screwed-round-a-tight-helix` (scaled or rigidly turned; see the case):
-//! the solid a ball fills as its center runs two turns of a helix tighter than the ball. Refused
-//! for the original's reason.
+//! `swept/ball-screwed-round-a-tight-helix` turned rigidly so that its axis is w = (1, 2, 2)/3 and
+//! its x along u = (2, −2, 1)/3: the ball screwed along that helix.
 use springrep::topo::Brep;
 
+use crate::shared::swept::ball_on_a_tight_helix;
+
 pub fn build() -> Result<Brep, String> {
-    // sweep::solid(ball, Motion::Screw) builds it, but the solid it makes has a face whose loops
-    // bound no region of its surface, where the helix turns tighter than the ball
-    Err("springrep's sweep of a ball along a helix tighter than the ball makes a face whose loops bound no region of its surface".into())
+    ball_on_a_tight_helix(1.0, [2. / 3., -2. / 3., 1. / 3.], [1. / 3., 2. / 3., 2. / 3.])
 }

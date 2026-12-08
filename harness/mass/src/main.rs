@@ -764,7 +764,13 @@ mod tests {
         s += "#5=(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNIT_ASSIGNED_CONTEXT((#1,#4)) \
               REPRESENTATION_CONTEXT('',''));\n";
         for (i, p) in CORNERS.iter().enumerate() {
-            s += &format!("#{}=CARTESIAN_POINT('',({:?},{:?},{:?}));\n", 10 + i, p[0], p[1], p[2]);
+            s += &format!(
+                "#{}=CARTESIAN_POINT('',({:?},{:?},{:?}));\n",
+                10 + i,
+                p[0],
+                p[1],
+                p[2]
+            );
         }
         for (i, f) in SIDES.iter().enumerate() {
             s += &format!(
@@ -787,7 +793,11 @@ mod tests {
         let (out, _) = answer(&s, 1);
         let (volume, area) = (number(&out, "\"volume\": "), number(&out, "\"area\": "));
         assert!((volume / 25.4f64.powi(3) - 1.0).abs() < 1e-12, "{}", out);
-        assert!((area / (6.0 * 25.4f64.powi(2)) - 1.0).abs() < 1e-12, "{}", out);
+        assert!(
+            (area / (6.0 * 25.4f64.powi(2)) - 1.0).abs() < 1e-12,
+            "{}",
+            out
+        );
     }
 
     /// A unit cube of advanced faces, each a plane bounded by four lines; with `wound` false, its
@@ -1034,5 +1044,210 @@ mod tests {
             "{}",
             out
         );
+    }
+
+    /// A frustum of a cone that is all but a cylinder (semi-angle 1e-8, its apex a thousand
+    /// kilometres below a band ten millimetres tall): its band is measured from where it lies,
+    /// not from the apex, whence it would be the difference of two columns that long (and off
+    /// by some 1e-8).
+    #[test]
+    fn a_band_of_a_cone_all_but_a_cylinder() {
+        let (r1, h, a) = (10.0f64, 10.0f64, 1e-8f64);
+        let r2 = r1 + h * a.tan();
+        let s = format!(
+            "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n{}\nENDSEC;\nEND-ISO-10303-21;\n",
+            [
+                "#1=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.));".to_string(),
+                "#2=CARTESIAN_POINT('',(0.,0.,0.));".to_string(),
+                "#3=DIRECTION('',(0.,0.,1.));".to_string(),
+                "#4=DIRECTION('',(1.,0.,0.));".to_string(),
+                "#5=AXIS2_PLACEMENT_3D('',#2,#3,#4);".to_string(),
+                format!("#6=CONICAL_SURFACE('',#5,{:?},{:?});", r1, a),
+                format!("#10=CARTESIAN_POINT('',({:?},0.,0.));", r1),
+                "#11=VERTEX_POINT('',#10);".to_string(),
+                format!("#12=CIRCLE('',#5,{:?});", r1),
+                "#13=EDGE_CURVE('',#11,#11,#12,.T.);".to_string(),
+                format!("#20=CARTESIAN_POINT('',(0.,0.,{:?}));", h),
+                "#21=AXIS2_PLACEMENT_3D('',#20,#3,#4);".to_string(),
+                format!("#22=CARTESIAN_POINT('',({:?},0.,{:?}));", r2, h),
+                "#23=VERTEX_POINT('',#22);".to_string(),
+                format!("#24=CIRCLE('',#21,{:?});", r2),
+                "#25=EDGE_CURVE('',#23,#23,#24,.T.);".to_string(),
+                "#30=ORIENTED_EDGE('',*,*,#13,.T.);".to_string(),
+                "#31=EDGE_LOOP('',(#30));".to_string(),
+                "#32=FACE_BOUND('',#31,.T.);".to_string(),
+                "#33=ORIENTED_EDGE('',*,*,#25,.F.);".to_string(),
+                "#34=EDGE_LOOP('',(#33));".to_string(),
+                "#35=FACE_BOUND('',#34,.T.);".to_string(),
+                "#36=ADVANCED_FACE('',(#32,#35),#6,.T.);".to_string(),
+                "#40=PLANE('',#5);".to_string(),
+                "#41=ORIENTED_EDGE('',*,*,#13,.F.);".to_string(),
+                "#42=EDGE_LOOP('',(#41));".to_string(),
+                "#43=FACE_OUTER_BOUND('',#42,.T.);".to_string(),
+                "#44=ADVANCED_FACE('',(#43),#40,.F.);".to_string(),
+                "#50=PLANE('',#21);".to_string(),
+                "#51=ORIENTED_EDGE('',*,*,#25,.T.);".to_string(),
+                "#52=EDGE_LOOP('',(#51));".to_string(),
+                "#53=FACE_OUTER_BOUND('',#52,.T.);".to_string(),
+                "#54=ADVANCED_FACE('',(#53),#50,.T.);".to_string(),
+                "#60=CLOSED_SHELL('',(#36,#44,#54));".to_string(),
+                "#61=MANIFOLD_SOLID_BREP('',#60);".to_string(),
+            ]
+            .join("\n")
+        );
+        let (out, said) = answer(&s, 1);
+        assert!(said.is_empty(), "{:?}", said);
+        let sq = r1 * r1 + r1 * r2 + r2 * r2;
+        let volume = PI * h * sq / 3.0;
+        let slant = (h * h + (r2 - r1).powi(2)).sqrt();
+        let area = PI * (r1 * r1 + r2 * r2) + PI * (r1 + r2) * slant;
+        // about the axis, of unit density: π h / 10 · (r2⁵ - r1⁵) / (r2 - r1)
+        let izz = PI * h / 10.0 * (0..5).map(|i| r1.powi(i) * r2.powi(4 - i)).sum::<f64>();
+        assert!(
+            (number(&out, "\"volume\": ") / volume - 1.0).abs() < 1e-12,
+            "{}",
+            out
+        );
+        assert!(
+            (number(&out, "\"area\": ") / area - 1.0).abs() < 1e-12,
+            "{}",
+            out
+        );
+        let inertia = &out[out.find("\"inertia\": ").unwrap()..];
+        let zz = inertia[..inertia.find("]]").unwrap()]
+            .rsplit(", ")
+            .next()
+            .unwrap();
+        assert!(
+            (zz.parse::<f64>().unwrap() / izz - 1.0).abs() < 1e-12,
+            "{}",
+            out
+        );
+    }
+
+    /// A quarter of a solid cone, its curved face a sector whose corner is the apex: that face is
+    /// measured from the apex, where H cancels the noise in the angle's derivative there, also
+    /// where its corner stands off the apex by a little (as a file's uncertainty leaves it).
+    fn a_quarter_cone(off: f64) -> String {
+        format!(
+            "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n{}\nENDSEC;\nEND-ISO-10303-21;\n",
+            [
+                "#1=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.));".to_string(),
+                "#2=CARTESIAN_POINT('',(0.,0.,10.));".to_string(),
+                "#3=DIRECTION('',(0.,0.,1.));".to_string(),
+                "#4=DIRECTION('',(1.,0.,0.));".to_string(),
+                "#5=AXIS2_PLACEMENT_3D('',#2,#3,#4);".to_string(),
+                format!("#6=CONICAL_SURFACE('',#5,10.,{:?});", PI / 4.0),
+                format!("#10=CARTESIAN_POINT('',(0.,0.,{:?}));", off),
+                "#11=CARTESIAN_POINT('',(10.,0.,10.));".to_string(),
+                "#12=CARTESIAN_POINT('',(0.,10.,10.));".to_string(),
+                "#13=VERTEX_POINT('',#10);".to_string(),
+                "#14=VERTEX_POINT('',#11);".to_string(),
+                "#15=VERTEX_POINT('',#12);".to_string(),
+                "#16=VERTEX_POINT('',#2);".to_string(),
+                format!("#20=DIRECTION('',(10.,0.,{:?}));", 10.0 - off),
+                "#21=VECTOR('',#20,1.);".to_string(),
+                "#22=LINE('',#10,#21);".to_string(),
+                "#23=EDGE_CURVE('',#13,#14,#22,.T.);".to_string(),
+                format!("#24=DIRECTION('',(0.,10.,{:?}));", 10.0 - off),
+                "#25=VECTOR('',#24,1.);".to_string(),
+                "#26=LINE('',#10,#25);".to_string(),
+                "#27=EDGE_CURVE('',#13,#15,#26,.T.);".to_string(),
+                "#28=CIRCLE('',#5,10.);".to_string(),
+                "#29=EDGE_CURVE('',#14,#15,#28,.T.);".to_string(),
+                "#30=DIRECTION('',(1.,0.,0.));".to_string(),
+                "#31=VECTOR('',#30,1.);".to_string(),
+                "#32=LINE('',#2,#31);".to_string(),
+                "#33=EDGE_CURVE('',#16,#14,#32,.T.);".to_string(),
+                "#34=DIRECTION('',(0.,1.,0.));".to_string(),
+                "#35=VECTOR('',#34,1.);".to_string(),
+                "#36=LINE('',#2,#35);".to_string(),
+                "#37=EDGE_CURVE('',#16,#15,#36,.T.);".to_string(),
+                "#38=VECTOR('',#3,1.);".to_string(),
+                "#39=LINE('',#10,#38);".to_string(),
+                "#40=EDGE_CURVE('',#13,#16,#39,.T.);".to_string(),
+                // the cone: apex, round the arc backwards, and down
+                "#50=ORIENTED_EDGE('',*,*,#27,.T.);".to_string(),
+                "#51=ORIENTED_EDGE('',*,*,#29,.F.);".to_string(),
+                "#52=ORIENTED_EDGE('',*,*,#23,.F.);".to_string(),
+                "#53=EDGE_LOOP('',(#50,#51,#52));".to_string(),
+                "#54=FACE_OUTER_BOUND('',#53,.T.);".to_string(),
+                "#55=ADVANCED_FACE('',(#54),#6,.T.);".to_string(),
+                // the top
+                "#60=PLANE('',#5);".to_string(),
+                "#61=ORIENTED_EDGE('',*,*,#33,.T.);".to_string(),
+                "#62=ORIENTED_EDGE('',*,*,#29,.T.);".to_string(),
+                "#63=ORIENTED_EDGE('',*,*,#37,.F.);".to_string(),
+                "#64=EDGE_LOOP('',(#61,#62,#63));".to_string(),
+                "#65=FACE_OUTER_BOUND('',#64,.T.);".to_string(),
+                "#66=ADVANCED_FACE('',(#65),#60,.T.);".to_string(),
+                // y = 0
+                "#70=DIRECTION('',(0.,-1.,0.));".to_string(),
+                "#71=AXIS2_PLACEMENT_3D('',#2,#70,#4);".to_string(),
+                "#72=PLANE('',#71);".to_string(),
+                "#73=ORIENTED_EDGE('',*,*,#23,.T.);".to_string(),
+                "#74=ORIENTED_EDGE('',*,*,#33,.F.);".to_string(),
+                "#75=ORIENTED_EDGE('',*,*,#40,.F.);".to_string(),
+                "#76=EDGE_LOOP('',(#73,#74,#75));".to_string(),
+                "#77=FACE_OUTER_BOUND('',#76,.T.);".to_string(),
+                "#78=ADVANCED_FACE('',(#77),#72,.T.);".to_string(),
+                // x = 0
+                "#80=DIRECTION('',(-1.,0.,0.));".to_string(),
+                "#81=AXIS2_PLACEMENT_3D('',#2,#80,#34);".to_string(),
+                "#82=PLANE('',#81);".to_string(),
+                "#83=ORIENTED_EDGE('',*,*,#40,.T.);".to_string(),
+                "#84=ORIENTED_EDGE('',*,*,#37,.T.);".to_string(),
+                "#85=ORIENTED_EDGE('',*,*,#27,.F.);".to_string(),
+                "#86=EDGE_LOOP('',(#83,#84,#85));".to_string(),
+                "#87=FACE_OUTER_BOUND('',#86,.T.);".to_string(),
+                "#88=ADVANCED_FACE('',(#87),#82,.T.);".to_string(),
+                "#90=CLOSED_SHELL('',(#55,#66,#78,#88));".to_string(),
+                "#91=MANIFOLD_SOLID_BREP('',#90);".to_string(),
+            ]
+            .join("\n")
+        )
+    }
+
+    #[test]
+    fn a_sector_of_a_cone_from_its_apex() {
+        let volume = PI * 1000.0 / 12.0;
+        let area = PI * 100.0 * 2f64.sqrt() / 4.0 + PI * 100.0 / 4.0 + 100.0;
+        for (off, tol) in [(0.0, 1e-9), (1e-5, 1e-5)] {
+            let (out, said) = answer(&a_quarter_cone(off), 1);
+            assert!(said.is_empty(), "{:?}", said);
+            assert!(
+                (number(&out, "\"volume\": ") / volume - 1.0).abs() < tol,
+                "{}: {}",
+                off,
+                out
+            );
+            assert!(
+                (number(&out, "\"area\": ") / area - 1.0).abs() < tol,
+                "{}: {}",
+                off,
+                out
+            );
+        }
+    }
+
+    /// The spherical sector of radius 5 and cos α = 4/5, its rim chamfered 2 down the cone at all
+    /// but the angle that reaches the pole (chamfer/sector-rim-distance-angle's probe "angle at
+    /// high − 1e-06"), as two kernels write it. Above the chamfer a cap of the ball is left, 4.8e-6
+    /// across. cad-kernel's sphere has its pole on the axis, the cap a circle round it, nearer it
+    /// than the hair in which a loop's samples by a pole it ends at are not taken: a circle that
+    /// does not end there keeps them, and bounds the cap. workpiece's has its pole off on x, the
+    /// cap a loop round no pole, a 1e-13 part of its surface in (u, v): a loop that plainly
+    /// encloses its area is what it encloses, however small, and not the whole surface.
+    #[test]
+    fn a_cap_by_a_pole_and_a_cap_by_none() {
+        let (volume, area) = (16.96462387338549, 34.84689147059937);
+        for text in [
+            include_str!("../fixtures/sector-cap-round-a-pole.step"),
+            include_str!("../fixtures/sector-cap-off-the-poles.step"),
+        ] {
+            let (out, _) = answer(text, 1);
+            assert!((number(&out, "\"volume\": ") / volume - 1.0).abs() < 1e-9, "{}", out);
+            assert!((number(&out, "\"area\": ") / area - 1.0).abs() < 1e-9, "{}", out);
+        }
     }
 }

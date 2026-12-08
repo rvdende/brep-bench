@@ -26,6 +26,7 @@ use std::process::ExitCode;
 mod bench;
 #[allow(dead_code, unused_imports)]
 mod shared;
+mod params;
 
 /// A case's implementation: the body it builds in the session, or why it was not built.
 type Build = fn(&mut DefaultKernel) -> Result<BodyId, Refusal>;

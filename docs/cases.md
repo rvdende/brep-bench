@@ -43,6 +43,17 @@ the concave edge where a ball sits on a post, and the rim of the lens two balls 
 Each distance is a chord, a straight line from the edge in the plane square to it, so on a ball it
 is not the arc along the face, and the bevel is the cone between the two circles the chords reach.
 
+One chamfer case is [parameterized](../SPEC.md#a-parameterized-case):
+[a spherical sector's rim chamfered by a distance and an angle](../cases/chamfer/sector-rim-distance-angle.md),
+stated over the ball's radius, the cone's half angle, and the chamfer's distance down the cone and
+angle to it, with one closed form for all of them. As the numbers move, the chamfer's cone widens
+upward, stands as a cylinder, or narrows upward toward an apex above the solid, and runs from
+nearly the whole rim to nearly the pole. Its public instance is
+[the narrow sector chamfered 2 at 45°](../cases/chamfer/narrow-sector-rim-distance-2-angle-45.md),
+which stays a case of its own, as do its siblings at other numbers; the parameterized case is also
+run at probes on the edges of its space, about the cylinder and where the chamfer stands square to
+the cone, and at a secret set.
+
 Blends with no analytic surface to fall back on. Variable rounds whose radius runs linearly along
 the edge: down to nothing at a cube's corner (a cone with its apex on the vertex), along an inside
 edge, along an obtuse edge of a hexagonal prism, and round a half cylinder's curved rim. Variable
@@ -76,7 +87,10 @@ then, the pinion become a single-start worm that cuts every tooth over one turn 
 [spiroid face gear](../cases/swept/spiroid-face-gear-hobbed-by-its-worm.md) under a tapered worm,
 a [helicon face gear](../cases/swept/helicon-face-gear-hobbed-by-its-worm.md) under a cylindrical
 one, and a [worm wheel](../cases/swept/worm-wheel-hobbed-by-its-worm.md) with the same worm beside
-its rim.
+its rim. Beside the spiroid, its worm's thread
+[cut short and turned once in mesh](../cases/swept/tapered-thread-turned-once-in-mesh.md), with no
+blank, asks only its hard part: the envelope a tapered thread's flanks sweep under two turns about
+skew axes.
 
 ## Solid sweeps at their hardest (`swept/`, `nurbs/`, from geomsolver's sweep epic)
 
@@ -130,6 +144,16 @@ form, and shrunk past it the offset turns back on itself in swallowtails that mu
 A cylinder cut by a plane at 45° is grown by 1.5, 2, 2.5 and 4, the last two past its elliptic
 edge's least radius of curvature, where the whole tube about the ellipse would cross itself; the
 solid is convex, so Steiner's formula gives each exactly.
+
+One offset case is [parameterized](../SPEC.md#a-parameterized-case):
+[a block with a blind bore, grown](../cases/offset/blind-bored-block-grown.md), stated over the
+block's three sides and the round on its edges, the bore's diameter and depth, and the growth,
+with one closed form for all of them. As the numbers move, the bore stays open with its floor
+raised, closes under the raised floor, or fills to a dimple of spindle torus, with or without a
+flat at its bottom. Its public instance is
+[the deep blind bore grown past its radius](../cases/offset/blind-bored-block-grown-past-its-bore.md),
+which stays a case of its own; the parameterized case is also run at probes on the edges of its
+space and about the three boundaries between those shapes, and at a secret set.
 
 A dumbbell shrunk beyond half its neck width splits into two separate bodies, each keeping the
 curved bulge at the lost neck's mouth. Both bodies must survive; unlike the dumbbell shell, it is

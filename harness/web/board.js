@@ -146,6 +146,8 @@ export async function load() {
         : r.codes.split('').map(() => null),
       stepWhy: r.stepWhy ? r.stepWhy.map((i) => (i < 0 ? '' : b.stepReasons[i]))
         : r.codes.split('').map(() => ''),
+      // its runs of the parameterized cases at other numbers, by case id (site.py's `across`)
+      across: r.across || {},
     };
   });
   return { repo: b.repo, cases, categories, kernels, ran: kernels.filter((k) => k.outcomes),
@@ -240,6 +242,23 @@ export function stepTally(k) {
   const t = {};
   for (const v of k.stepVerdict || []) if (v) t[v] = (t[v] || 0) + 1;
   return Object.keys(STEP_VERDICTS).filter((v) => t[v]).map((v) => [v, t[v]]);
+}
+
+/** Kernel `k`'s outcomes across the parameterized cases' other numbers (SPEC.md, "A
+ * parameterized case"): its probes and secret instances counted together, as a tally; and how
+ * many it got wrong where its public outcome is not wrong (`nearby`), or null where it ran none. */
+export function acrossTally(k) {
+  const cases = Object.values(k.across || {});
+  if (!cases.length) return null;
+  const t = Object.fromEntries(OUTCOMES.map((o) => [o, 0]));
+  let nearby = 0;
+  for (const c of cases) {
+    for (const part of [c.probes, c.secret]) {
+      for (const [o, n] of Object.entries(part || {})) t[o] += n;
+    }
+    nearby += c.nearby || 0;
+  }
+  return { t, nearby, cases: cases.length };
 }
 
 /** The key to the bars' colours. */

@@ -43,8 +43,8 @@ pub fn build() -> Result<Brep, String> {
     // the corner: from each face toward the ball is into the cube, −x, −y and −z
     let cell = corner([SIDE; 3], CENTRE, ROUND, [[-1., 0., 0.], [0., -1., 0.], [0., 0., -1.]], tol)?;
     let rounded = combined(&solid, &cell, Op::Cut, 0.).map_err(|e| format!("the corner applied: {e}"))?;
-    let rounds: Vec<usize> = (0..rounded.faces.len())
-        .filter(|&f| !matches!(rounded.faces[f].surface, Surface::Plane(_)))
+    let rounds: Vec<usize> = (0..rounded.faces().len())
+        .filter(|&f| !matches!(rounded.faces()[f].surface, Surface::Plane(_)))
         .collect();
     if rounds.len() != 4 {
         return Err(format!("the rounded corner has {} faces not planes, not 4", rounds.len()));

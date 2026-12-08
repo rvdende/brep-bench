@@ -20,6 +20,8 @@ changed decides it:
   every case again. A change to which kernel is the reference draws every case again; a change to
   what the board only shows (its licence, languages, note, the files its binary's size counts)
   runs nothing;
+- how a parameterized case's probes and secret set are made (harness/params.py): every kernel
+  runs every parameterized case again;
 - how a run is made, measured or graded (harness/run.py, occt.py, stl.py, step.py,
   suite.py, build.py, and the measurers, harness/mass/ and harness/measure/): the whole suite runs
   again;
@@ -49,6 +51,9 @@ WHOLE_SUITE = {"harness/run.py", "harness/occt.py",
 # to how a run is measured
 MEASURER = ("harness/mass/src/", "harness/mass/Cargo.toml",
             "harness/measure/src/", "harness/measure/Cargo.toml")
+# what makes a parameterized case's probes and secret set (SPEC.md, "A parameterized case"): a
+# change to it runs every parameterized case again
+PARAMETERIZED = "harness/params.py"
 # the code that draws the cases: a change under it draws every case again
 REDRAW = "harness/draw/"
 # a kernel's flags of its implementations (its workarounds, its elegant ones), which the site reads
@@ -141,6 +146,9 @@ def plan(paths, results_dir, old_kernels=None, described=()):
         reference = lambda ks: [k["name"] for k in ks if k.get("reference")]  # noqa: E731
         if reference(kernels()) != reference(old_kernels.values()):
             redraw_all = True
+    if PARAMETERIZED in paths:
+        for k in runnable:
+            run.setdefault(k["name"], set()).update(c["id"] for c in every if c.get("family"))
     for path in paths:
         if path.startswith(REDRAW):
             redraw_all = True

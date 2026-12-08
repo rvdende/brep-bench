@@ -22,6 +22,7 @@ mod tumble;
 mod gears;
 mod cnc;
 mod patches;
+mod params;
 
 /// Every case file, found by `build.rs`.
 mod cases {
@@ -94,11 +95,11 @@ fn measured(b: &Brep, out: &str, out_step: Option<&str>, case: &str) -> String {
         return "{\"status\":\"ok\"}".into();
     }
     let mut faces = BTreeMap::new();
-    for f in &b.faces {
+    for f in b.faces() {
         *faces.entry(kind(&f.surface)).or_insert(0) += 1;
     }
     let faces = faces.iter().map(|(k, n)| format!("\"{k}\":{n}")).collect::<Vec<_>>().join(",");
-    let a: f64 = b.faces.iter().map(|f| area(b, f)).sum();
+    let a: f64 = b.faces().iter().map(|f| area(b, f)).sum();
     let valid = b.check(tolerance(b.size())).is_ok();
     let v = volume(b);
     match stl(b, out, v, a) {

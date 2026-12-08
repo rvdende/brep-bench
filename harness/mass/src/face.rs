@@ -31,6 +31,8 @@ pub struct Face<'a> {
     /// Gauss's nodes and weights over each whole panel between two breaks, once made.
     whole: Vec<Option<(Vec<f64>, Vec<f64>)>>,
     column: Option<Measures>,
+    /// The area of the box the face's loops span in (u, v).
+    span: f64,
     nodes: Vec<f64>,
     weights: Vec<f64>,
     points: Vec<[f64; 6]>,
@@ -83,7 +85,9 @@ fn panel(
         let turns = (y - x) / (PI / 2.0);
         pymax(1.0, integer(turns, turns.ceil())?)
     } else {
-        1.0
+        // eight panels: one Gauss rule per span is exact for the polynomial measures but not
+        // for the area's |Su x Sv|, a square root, which bends sharply near a pole
+        8.0
     };
     let mut k = 0.0;
     while k < n {
@@ -250,6 +254,13 @@ impl<'a> Face<'a> {
             })
         });
         let singular = s.singular();
+        // the box the loops span in (u, v)
+        let (mut lo, mut hi) = ((f64::INFINITY, f64::INFINITY), (f64::NEG_INFINITY, f64::NEG_INFINITY));
+        for q in paths.iter().flatten().flat_map(|p| p.points()) {
+            lo = (pymin(lo.0, q.0), pymin(lo.1, q.1));
+            hi = (pymax(hi.0, q.0), pymax(hi.1, q.1));
+        }
+        let span = if lo.0 <= hi.0 { (hi.0 - lo.0) * (hi.1 - lo.1) } else { 0.0 };
         let mut face = Face {
             index,
             failed,
@@ -264,6 +275,7 @@ impl<'a> Face<'a> {
             cuts: Vec::new(),
             whole: Vec::new(),
             column: None,
+            span,
             nodes: Vec::new(),
             weights: Vec::new(),
             points: Vec::new(),
@@ -283,7 +295,13 @@ impl<'a> Face<'a> {
             // face's must come to (0, |full|]
             let full = self.s.periods()[0].unwrap() * (top - self.vref);
             let a = full.abs();
-            let turns = div(total[0], a)? - 1e-12;
+            // what the loops leave in doubt, nothing or a whole turn, is settled toward the whole
+            // turn by a hair: a face whose loops enclose nothing of the box they span (a seam out
+            // and back, a loop along a pole) is the whole surface, whatever rounding makes their
+            // integral. A face its loops plainly enclose (their integral a good part of their box)
+            // is what they enclose, however small a part of its surface
+            let plain = total[0] > 0.0 && total[0] >= 1e-3 * self.span && total[0] < a / 2.0;
+            let turns = div(total[0], a)? - if plain { 0.0 } else { 1e-12 };
             let k = -integer(turns, turns.floor())? * (if full > 0.0 { 1.0 } else { -1.0 });
             if k > 0.0 && self.seam && by_seam {
                 // the loop runs against the standard: not the rest of the surface (which
@@ -896,6 +914,7 @@ fn lie(s0: &Arc<Surface>, loops: &[Loop]) -> R<(View, f64, Option<f64>)> {
         .collect();
     // the inner integral from the pole below the face (H is zero along it), to the pole above
     let vref;
+    let mut apart = false;
     if !bounded && sing.len() > 1 {
         // bounded by points alone (a whole sphere): from one pole to the next
         // (on a closed profile, the half from its start, as it was drawn)
@@ -957,7 +976,37 @@ fn lie(s0: &Arc<Surface>, loops: &[Loop]) -> R<(View, f64, Option<f64>)> {
             (None, Some(a)) => Some(*a),
             (None, None) => None,
         };
-        vref = near.unwrap_or(first.1);
+        // a surface with one pole and no period along the inner parameter (a cone): a face
+        // whose loops wind round it no times in all, and stand clear of the pole, farther
+        // from it than the face is tall, does not hold it, and is measured from where it is, as
+        // a cylinder's is. From the pole, a band of a cone that is all but a cylinder, its apex
+        // many times the model's size away, would be the difference of two columns that long:
+        // nothing but rounding. A face that comes nearer the pole (a sector whose corner is at
+        // the apex only to the file's uncertainty) is measured from it, where H cancels the
+        // noise in the angle's derivative.
+        let wound: f64 = loops
+            .iter()
+            .map(|(_, w)| if transposed { w.1 } else { w.0 })
+            .sum();
+        let clear = sing.len() == 1 && {
+            let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+            for q in paths().flat_map(|p| p.points()) {
+                let v = at(q).1;
+                lo = pymin(lo, v);
+                hi = pymax(hi, v);
+            }
+            let gap = pymin((sing[0] - lo).abs(), (sing[0] - hi).abs());
+            lo <= hi && !(lo <= sing[0] && sing[0] <= hi) && gap > hi - lo
+        };
+        apart = clear && periods[1].is_none() && wound == 0.0;
+        vref = if apart {
+            first.1
+        } else {
+            near.unwrap_or(first.1)
+        };
+    }
+    if apart {
+        return Ok((s, vref, None));
     }
     let top = if bounded && !below.is_empty() && above.first().is_some_and(|a| *a == vref) {
         // the top: the pole on the face's other side (below it)

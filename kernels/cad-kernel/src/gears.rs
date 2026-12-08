@@ -1,7 +1,7 @@
 //! The gear ladder's solids (`swept/*-cut-by-its-pinion`, `swept/*-hobbed-by-its-worm`): the bevel
 //! blank and its pinion's tooth, the worm's thread, and the pair's two turns as the blank sees them.
 use crate::sketch::polygon;
-use cad_kernel::build::{kept, prism, revolve, screwed};
+use cad_kernel::build::{kept, prism, revolve, screwed, tapered};
 use cad_kernel::geom::{Rigid, V};
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
@@ -106,9 +106,37 @@ pub fn worm_thread(at: V, from: f64, to: f64) -> Result<Brep, String> {
 /// axis, t from 0 to 60π: the kernel's arrangement cutting the sweep from the blank
 /// (`sweeps::cut_from`).
 pub fn hobbed(blank: &Brep, at: V, from: f64, to: f64) -> Result<Brep, String> {
-    let thread = worm_thread(at, from, to)?;
+    cut_in_mesh(blank, &worm_thread(at, from, to)?, at)
+}
+
+/// The tapered worm's thread on the line through `at` along the x axis, from x = `from` to `to`
+/// (the spiroid's): its section in the half-plane through the axis at the turn θ = s, centred
+/// where x − `at`'s x is s, between the cones 2.5 inside and outside the pitch cone of radius
+/// 6 + x·tan 5° and its sides 20° from square to the axis, screwed along the cone
+/// (`build::tapered`) right-handed at a lead of 2π from a turn before `from` to one past `to`, and
+/// cut to the planes x = `from` and x = `to`.
+pub fn tapered_thread(at: V, from: f64, to: f64) -> Result<Brep, String> {
+    let (tan5, tan20) = (5f64.to_radians().tan(), 20f64.to_radians().tan());
+    let w = |u: f64| FRAC_PI_2 - u * tan20;
+    let (s0, s1) = (from - TAU / 2. - FRAC_PI_2 - 1., to + TAU / 2. + FRAC_PI_2 + 1.);
+    // the corner u from the pitch cone at the axial offset `side`·w(u) from the section's middle
+    let corner = |u: f64, side: f64| {
+        let x = s0 + side * w(u);
+        let r = 6. + x * tan5 + u;
+        add(at, [x, r * s0.cos(), r * s0.sin()])
+    };
+    let section = polygon(&[corner(-2.5, -1.), corner(2.5, -1.), corner(2.5, 1.), corner(-2.5, 1.)]);
+    let thread = tapered(&section, at, [1., 0., 0.], s1 - s0, s1 - s0, 5f64.to_radians())?;
+    let thread = kept(&thread, [at[0] + from, 0., 0.], [1., 0., 0.], 0.)?;
+    kept(&thread, [at[0] + to, 0., 0.], [-1., 0., 0.], 0.).map_err(String::from)
+}
+
+/// `blank` less what `thread`, on the line through `at` along x, passes through as it turns by t
+/// about its axis while the gear turns by t/30 about the z axis, t from 0 to 60π
+/// (`sweeps::cut_from`).
+pub fn cut_in_mesh(blank: &Brep, thread: &Brep, at: V) -> Result<Brep, String> {
     let path = in_mesh(turn(at, [1., 0., 0.], 1.), 1. / 30.);
-    cad_kernel::sweeps::cut_from(blank, &thread, &path, [0., 60. * std::f64::consts::PI], 0.01,
+    cad_kernel::sweeps::cut_from(blank, thread, &path, [0., 60. * std::f64::consts::PI], 0.01,
         cad_kernel::geom::tolerance(blank.size()))
         .map_err(|why| format!("the worm's sweep not cut: {why:?}"))
 }

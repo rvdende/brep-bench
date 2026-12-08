@@ -111,14 +111,18 @@ pub fn hemisphere() -> Result<Brep, String> {
 /// of half angle α, cos α = `cos_a`: its cone `sector.cone` meets its sphere `sector.skin` in the
 /// rim at 5 from the origin.
 pub fn sector(cos_a: f64) -> Result<Brep, String> {
+    sector_of(5., cos_a.acos(), cos_a)
+}
+
+/// `sector` of the ball of `radius`, of half angle `a` (radians), `cos_a` its cosine.
+pub fn sector_of(radius: f64, a: f64, cos_a: f64) -> Result<Brep, String> {
     let p = |x: f64, y: f64| Vec2::new(x, y);
-    let a = cos_a.acos();
-    let rim = p(5. * a.sin(), 5. * cos_a);
+    let rim = p(radius * a.sin(), radius * cos_a);
     turned(
         vec![
             NamedSegment::line(p(0., 0.), rim, "cone"),
-            NamedSegment::arc(p(0., 0.), 5., TAU / 4. - a, a, "skin"),
-            NamedSegment::line(p(0., 5.), p(0., 0.), "axis"),
+            NamedSegment::arc(p(0., 0.), radius, TAU / 4. - a, a, "skin"),
+            NamedSegment::line(p(0., radius), p(0., 0.), "axis"),
         ],
         "sector",
     )

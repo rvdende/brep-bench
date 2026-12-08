@@ -55,6 +55,7 @@
 "thicken/open-box-outward-rounded" = "no thickening with rounded edges"
 "thicken/sphere-skin" = "no thickening of a closed sheet"
 "fillet/conic-edge" = "no conic blend"
+"fillet/g2-edge" = "no curvature-continuous blend with a given section"
 "fillet/elliptic-section-cylinder-rim" = "no round with an elliptic section"
 "fillet/parabolic-cylinder-rim" = "no conic blend"
 "swept/ball-swung-across-its-own-center-line" = "no sweep of a solid"

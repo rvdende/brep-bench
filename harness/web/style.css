@@ -259,3 +259,10 @@ table.versus td { min-width: 4.5em; }
 table.versus td small { display: block; font-size: 0.75em; }
 table.versus th { font-size: 0.9em; }
 table.versus td.empty { text-align: center; }
+
+/* a parameterized case (SPEC.md, "A parameterized case"): its grid of every kernel's outcome at
+   every probe on its page, and the overview's warning of a kernel wrong at some other numbers */
+table.probes td.cell { min-width: 2.4em; cursor: pointer; }
+table.probes th.why { font-weight: normal; white-space: nowrap; text-align: left; }
+td.across small { display: block; }
+a.warn { color: var(--m-failed); text-decoration: none; white-space: nowrap; }

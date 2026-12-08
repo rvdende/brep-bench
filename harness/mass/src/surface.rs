@@ -538,6 +538,47 @@ impl BSplineSurface {
         Ok(norm(sub(self.ev_raw(u, v)?.0, q)))
     }
 
+    /// Every place of the surface at `q`, to within `tol`: Newton's method from each of the nearest
+    /// few samples, as `invert` starts without a guess, the places it lands on that lie within
+    /// `tol` of `q`, each once (apart by more than a millionth of the domain).
+    fn places(&self, me: &Surface, q: V3, tol: f64) -> R<Vec<Uv>> {
+        let samples = self.samples()?;
+        let mut near: Vec<(f64, usize)> = Vec::with_capacity(7);
+        for (k, (_, p)) in samples.iter().enumerate() {
+            let e = sub(*p, q);
+            let d = dot(e, e);
+            if near.len() < 6 || d < near[5].0 {
+                let at = near.iter().position(|e| d < e.0).unwrap_or(near.len());
+                near.insert(at, (d, k));
+                near.truncate(6);
+            }
+        }
+        let [(u0, u1), (v0, v1)] = me.domain;
+        let size = |a: f64, b: f64| if (b - a).is_finite() { b - a } else { 1.0 };
+        let (du, dv) = (size(u0, u1), size(v0, v1));
+        let mut out: Vec<Uv> = Vec::new();
+        for (_, k) in near {
+            let (u, v) = samples[k].0;
+            let uv = newton2(me, q, u, v)?;
+            if self.off(uv, q)? > tol {
+                continue;
+            }
+            let apart = |a: &Uv| -> R<bool> {
+                let du_ = crate::loops::nearest(uv.0, a.0, me.periods[0])? - a.0;
+                let dv_ = crate::loops::nearest(uv.1, a.1, me.periods[1])? - a.1;
+                Ok(du_.abs() > 1e-6 * du || dv_.abs() > 1e-6 * dv)
+            };
+            let mut new = true;
+            for a in &out {
+                new &= apart(a)?;
+            }
+            if new {
+                out.push(uv);
+            }
+        }
+        Ok(out)
+    }
+
     fn invert(&self, me: &Surface, q: V3, guess: Option<Uv>) -> R<Uv> {
         let Some(guess) = guess else {
             // from each of the nearest few samples, until one finds the point on the surface (on a
@@ -1380,6 +1421,15 @@ impl Surface {
     }
 
     /// The (u, v) of the point `q` of the surface (`guess`: a (u, v) near it, or none).
+    /// Every place of the surface at `q`, to within `tol`, where it may have more than one (a
+    /// B-spline surface that folds or comes near itself); else the one place `invert` finds.
+    pub fn places(&self, q: V3, tol: f64) -> R<Vec<Uv>> {
+        match &self.kind {
+            Kind::BSpline(b) => b.places(self, q, tol),
+            _ => Ok(vec![self.invert(q, None)?]),
+        }
+    }
+
     pub fn invert(&self, q: V3, guess: Option<Uv>) -> R<Uv> {
         match &self.kind {
             Kind::Plane(f) => {

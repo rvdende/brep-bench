@@ -10,7 +10,10 @@ descending, then back to the order drawn, with blank cells last. It has:
   above the middle and its peak memory below, its total time and memory summed beside them), how
   many it passed or built by a workaround and as a faceted solid (below), how many of its solids
   its STEP files hold as closed B-reps (or that it cannot write STEP, or is not set up to; below),
-  each category's outcomes by kernel, and a strip of every case's outcome for every kernel.
+  each category's outcomes by kernel, and a strip of every case's outcome for every kernel; and,
+  for the parameterized cases (see [SPEC.md](../SPEC.md#a-parameterized-case)), a bar of a
+  kernel's outcomes across their other numbers, its probes and secret instances together, with ⚠
+  and a count where it got some wrong whose public outcome is not wrong.
 - **An explorer** of every case, searchable by title, id and tag and filtered by category, tag,
   whether the case is settled (has an expected answer: a closed form or two kernels' agreement; see
   [SPEC.md](../SPEC.md#principles)), whether a kernel shown has an implementation of it flagged
@@ -23,7 +26,9 @@ descending, then back to the order drawn, with blank cells last. It has:
 - **A page for each kernel:** its outcomes by category, its refusals grouped by reason, its wrong
   answers, crashes and timeouts, its workarounds grouped by the missing feature, its elegant
   implementations and what makes each so, its faceted solids, its STEP verdicts tallied with the
-  cases whose STEP is not a closed B-rep and why, and its times and memory.
+  cases whose STEP is not a closed B-rep and why, its parameterized cases across their numbers
+  (its public outcome, its probes and its secret set counted, and the probes it got wrong where
+  its public outcome is not), and its times and memory.
 - **A performance page:** every run's time, CPU time or peak memory as a log-scale dot plot, each
   the solid built and written as STEP, not meshed or measured, where its kernel writes STEP; a
   summary per kernel; kernels compared pairwise, as geometric-mean ratios over the cases both
@@ -59,7 +64,13 @@ descending, then back to the order drawn, with blank cells last. It has:
   *reference*, the original solid the case asks for, shown in the viewer from its STEP file, with its files
   to download and what its STEP file is made of; and, at a click on *Overlay reference* under the
   viewer, its triangles are drawn over any kernel's solid, tinted and see-through, so a result can
-  be held against the original.
+  be held against the original. A parameterized case's page also has its numbers, their public
+  values and ranges, and the boundaries its author named; two more rows in the table of entries,
+  each kernel's probes and secret instances passed, the cell taking the worst outcome among them,
+  and ⚠ by an outcome that is not wrong where some probe or secret instance is; in each entry, a
+  strip a number, each dot a probe that moves it, at its value on a logarithmic axis, coloured by
+  its outcome, and the probes that did not pass and why; a grid of every kernel's outcome at every
+  probe; and each kernel's count of each outcome of the secret set, with the seed's SHA-256.
 - **Faceted solids,** marked ▦: a solid stored as a mesh in B-rep form, a face for every
   triangle or two, where the other kernels bound the same solid by a few curved faces. The board
   marks a result faceted where its solid has at least ten times as many faces as the median of

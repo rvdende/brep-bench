@@ -203,8 +203,12 @@ jobs:
           path: results/mass/${{ matrix.kernel }}.json
           key: bench-mass-${{ matrix.kernel }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: bench-mass-${{ matrix.kernel }}-
-      # each case a kernel builds is run again pinned to one core, for what its other cores buy it
+      # each case a kernel builds is run again pinned to one core, for what its other cores buy it.
+      # The parameterized cases' secret sets are drawn from the seed, which the harness keeps from
+      # every runner (SPEC.md, "A parameterized case"); unset, they are not run
       - name: Run the cases
+        env:
+          BREP_BENCH_SEED: ${{ secrets.BREP_BENCH_SEED }}
         run: |
           if [ "${{ needs.plan.outputs.full }}" = true ]; then
             python harness/run.py --kernel "$KERNEL" --timeout 120 --one-core

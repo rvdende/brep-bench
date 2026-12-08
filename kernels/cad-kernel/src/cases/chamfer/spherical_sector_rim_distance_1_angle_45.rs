@@ -30,24 +30,35 @@ pub fn build() -> Result<Brep, String> {
 /// The sector of half angle α (by its cosine), its rim chamfered `distance` down the cone and at
 /// `angle` degrees to it.
 pub fn sector(cos_alpha: f64, distance: f64, angle: f64) -> Result<Brep, String> {
-    let cut = by_distance_and_angle(&meridian(cos_alpha)?, SIDE, BALL, distance, angle.to_radians(),
-                                    CHAMFER)?;
+    sector_of(RADIUS, ((1. - cos_alpha * cos_alpha).sqrt(), cos_alpha), distance, angle)
+}
+
+/// `sector` of the ball of `radius`, its half angle by its sine and cosine.
+pub fn sector_of(radius: f64, (sin_alpha, cos_alpha): (f64, f64), distance: f64, angle: f64)
+    -> Result<Brep, String> {
+    let cut = by_distance_and_angle(&meridian_of(radius, (sin_alpha, cos_alpha))?, SIDE, BALL,
+                                    distance, angle.to_radians(), CHAMFER)?;
     turned(&cut)
 }
 
 /// The sector's meridian in the (ρ, z) half-plane: the ball's half disc in common with the cone's
 /// wedge, the triangle between the axis and the cone's side out past the ball.
 pub fn meridian(cos_alpha: f64) -> Result<Region, String> {
+    meridian_of(RADIUS, ((1. - cos_alpha * cos_alpha).sqrt(), cos_alpha))
+}
+
+/// `meridian` of the ball of `radius`, its half angle by its sine and cosine.
+pub fn meridian_of(radius: f64, (sin_alpha, cos_alpha): (f64, f64)) -> Result<Region, String> {
     let step = |seg, tag| Step { seg, chart: None, tag };
     let line = |a, b, tag| step(Seg::Line { a, b }, tag);
-    let ball = Region::half_disc(0., RADIUS).tagged(&|_, k| [BALL, AXIS][k]);
+    let ball = Region::half_disc(0., radius).tagged(&|_, k| [BALL, AXIS][k]);
     // the cone's side from the origin along (sin α, cos α), twice the ball's radius
-    let reach = 2. * RADIUS;
-    let out = [reach * (1. - cos_alpha * cos_alpha).sqrt(), reach * cos_alpha];
+    let reach = 2. * radius;
+    let out = [reach * sin_alpha, reach * cos_alpha];
     let wedge = Region::new(vec![vec![
         line([0., 0.], out, SIDE),
         line(out, [0., reach], 0),
         line([0., reach], [0., 0.], AXIS),
     ]]);
-    Ok(boolean(&ball, &wedge, Op::Common, 1e-9 * RADIUS)?)
+    Ok(boolean(&ball, &wedge, Op::Common, 1e-9 * radius)?)
 }

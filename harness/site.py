@@ -16,6 +16,7 @@ harness/draw first for the drawings. Standard library only."""
 import hashlib
 import html
 import json
+import math
 import os
 import re
 import shutil
@@ -180,7 +181,11 @@ def board(registry, results, cases, drawings):
       A kernel's `host` is the machine its last run was made on, and its `startup` what starting
       its runner cost there, building nothing (`seconds`, `cpu`, `mb`, and `one` on one core);
       its `binary` is the size of its binary (`bytes`, `files`), and `of` what kernels.json counts
-      in it.
+      in it. Its `across` is, for each parameterized case it ran at other numbers (SPEC.md, "A
+      parameterized case"), by id: its count of each outcome of the probes (`probes`) and of the
+      secret set (`secret`, absent where none ran), and, where its public outcome is not wrong,
+      each probe it got wrong (`wrong`, each [name, the numbers it moved, why]) and how many
+      probes and secret instances it got wrong (`nearby`).
     """
     ids = sorted(cases)
     tags = sorted({t for c in cases.values() for t in c["tags"]})
@@ -216,6 +221,7 @@ def board(registry, results, cases, drawings):
             if start:
                 k["startup"] = {key: start.get(field) for key, field in COSTS.items()}
             codes, why, worked, neat, lines, places = [], [], [], [], [], []
+            across = {}
             faces, faceted, steps, step_why = [], [], [], []
             spent = {key: [] for key in RUN_COSTS}
             for cid in ids:
@@ -247,6 +253,19 @@ def board(registry, results, cases, drawings):
                 faceted.append(r["faceted"].get(cid))
                 verdict = step_verdict(row, a.get("step"))
                 steps.append(STEP_VERDICTS[verdict][0] if verdict else "-")
+                fam = cases[cid].get("family")
+                if fam and row.get("probes"):
+                    en = {"row": row, "outcome": row["outcome"]}
+                    across[cid] = {"probes": tallied(en, "probes")}
+                    if row.get("secret"):
+                        across[cid]["secret"] = row["secret"]["tally"]
+                    if row["outcome"] != "wrong":
+                        across[cid]["wrong"] = [[p["name"], moved(p["params"], fam.public),
+                                                 p["why"]] for p in row["probes"]
+                                                if p["outcome"] == "wrong"]
+                        # and the secret instances it got wrong, counted
+                        across[cid]["nearby"] = (len(across[cid]["wrong"])
+                                                 + across[cid].get("secret", {}).get("wrong", 0))
                 made = row.get("step") or {}
                 step_why.append(intern("stepReasons", made.get("refused") or made.get("error"))
                                 if verdict in ("refused", "failed") else -1)
@@ -257,6 +276,8 @@ def board(registry, results, cases, drawings):
             out[name] = {"codes": "".join(codes), **spent, "why": why, "workaround": worked,
                          "elegance": neat, "loc": lines, "places": places, "faces": faces,
                          "faceted": faceted}
+            if across:
+                out[name]["across"] = across
             if a.get("step") is True:
                 out[name]["step"] = "".join(steps)
                 out[name]["stepWhy"] = step_why
@@ -420,6 +441,8 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
         if c.get("tolerance"):
             out.append(f"<p class=muted>A pass is within {c['tolerance']:g} of these, not the "
                        "usual 1e-6: the case says why.</p>")
+    if c.get("family"):
+        out.append(parameters_section(c["family"]))
 
 
     if drawing:
@@ -478,8 +501,11 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
                         "loc": None if code is None else loc(code, src),
                         "label": "–" if o == "missing" else
                                  o + (" †" if wa else "") + (" ✦" if neat else "")
-                                 + (" ▦" if facets is not None else ""),
+                                 + (" ▦" if facets is not None else "")
+                                 + (" ⚠" if wrong_nearby({"row": row, "outcome": o}) else ""),
                         "measures": measures(row),
+                        # a parameterized case's public numbers, which its probes move
+                        "public": c["family"].public if c.get("family") else None,
                         "likeness": likeness.likeness(stl_tris(stl), ref)["iou"]
                                     if ref is not None and href else None})
     # which other results each agrees with
@@ -535,6 +561,16 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
             ("<th scope=row title='lines of code, comments and blank lines left out'>LOC</th>",
              "td", None, lambda en: "" if en["loc"] is None else str(en["loc"]), None),
         ]
+        if c.get("family"):
+            rows[2:2] = [
+                ("<th scope=row title='its probes passed, of those it ran: the case at other "
+                 "numbers, public'>probes</th>", "td", lambda en: instance_class(en, "probes"),
+                 lambda en: instance_text(en, "probes"), None),
+                ("<th scope=row title='its secret instances passed, of those it ran: the case at "
+                 "numbers no one sees until they are revealed'>secret</th>", "td",
+                 lambda en: instance_class(en, "secret"), lambda en: instance_text(en, "secret"),
+                 None),
+            ]
         if ref is not None:
             rows.insert(2, ("<th scope=row title='the volume in common with the reference over "
                             "the volume either holds'>likeness</th>", "td", None,
@@ -558,8 +594,14 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
         ref_note = (" <em>reference</em> is the original solid, not a kernel's result; "
                     "<em>Overlay reference</em> under the viewer draws it over whichever entry "
                     "is picked." if ref_en else "")
-        out.append(f"<p class=muted>† works around a missing feature.{neat}{facets}{ref_note} "
-                   "Pick an entry to see its solid, its measures and its code.</p>")
+        nearby = (" ⚠ wrong at some other numbers of this case, where its outcome above is not "
+                  "wrong." if any(wrong_nearby(en) for en in entries) else "")
+        across = (" <em>probes</em> and <em>secret</em> count the instances of the case at other "
+                  "numbers that passed; each cell takes the worst outcome among them. The case's "
+                  "grade is its public instance's alone." if c.get("family") else "")
+        out.append(f"<p class=muted>† works around a missing feature.{neat}{facets}{nearby}"
+                   f"{ref_note}{across} Pick an entry to see its solid, its measures and its "
+                   "code.</p>")
 
         # the entry picked (the page's script shows it): its solid in 3D, its time, its notes,
         # its data and its code
@@ -599,6 +641,8 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
         out += [reference_section(en, exp) if en is ref_en else entry(en, exp)
                 for en in entries]
         out.append(PICK)
+        if c.get("family"):
+            out.append(probes_section(c["family"], kernels_shown))
 
     out.append(f"<p class=muted><a href='{REPO}/blob/main/cases/{e(cid)}.md'>{e(cid)}.md</a>, "
                "the case as written.</p>")
@@ -618,6 +662,209 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as f:
         f.write("\n".join(out))
+
+
+# a parameterized case (SPEC.md, "A parameterized case"): its numbers, its probes and its secret
+# set, on its page
+
+# an outcome as the marks colour it: wrong, crashed and timeout share the red
+def mark(o):
+    return "failed" if o in ("wrong", "crashed", "timeout") else o
+
+
+# the order of outcomes from best to worst, for a cell that takes the worst of several
+WORST = ("pass", "built", "refused", "missing", "timeout", "crashed", "wrong")
+
+
+def tallied(en, tier):
+    """An entry's count of each outcome of its `tier` ("probes" or "secret"), or None where it ran
+    none."""
+    row = en["row"] or {}
+    if tier == "secret":
+        return (row.get("secret") or {}).get("tally")
+    probes = row.get("probes")
+    if not probes:
+        return None
+    out = {}
+    for p in probes:
+        out[p["outcome"]] = out.get(p["outcome"], 0) + 1
+    return out
+
+
+def outcome_words(tally):
+    """A count of each outcome in words, best first: "25 pass, 2 refused, 1 wrong"."""
+    return ", ".join(f"{tally[o]} {o}" for o in WORST if tally.get(o))
+
+
+def instance_text(en, tier):
+    t = tallied(en, tier)
+    if not t:
+        return "–" if tier == "probes" else ""
+    return f"{t.get('pass', 0)} / {sum(t.values())}"
+
+
+def instance_class(en, tier):
+    t = tallied(en, tier)
+    if not t:
+        return ""
+    return "cell " + max(t, key=WORST.index)
+
+
+def wrong_nearby(en):
+    """Whether an entry is wrong at some probe or secret instance where its public outcome is
+    not: the answer a user would not be warned of."""
+    if en["outcome"] in ("wrong", "missing"):
+        return False
+    return any((tallied(en, tier) or {}).get("wrong") for tier in ("probes", "secret"))
+
+
+def range_text(spec):
+    low, high = spec["range"]
+    closed = spec.get("closed", "")
+    return (("[" if closed in ("low", "both") else "(") + f"{low}, {high}"
+            + ("]" if closed in ("high", "both") else ")"))
+
+
+def parameters_section(fam):
+    """The case's numbers, their public values and ranges, and the boundaries its author named."""
+    e = html.escape
+    out = ["<h2 id=parameters>Parameters</h2>",
+           "<p>This case is stated over numbers. Its public instance, graded above as any case "
+           "is, is one point of them; the case is also run at its <a href='#probes'>probes</a>, "
+           "each end of each range and each boundary below with a nudge either side, and at a "
+           "secret set drawn from a seed only the scheduled run holds, each graded against the "
+           "closed forms there. An implementation reads them from "
+           "<code>BREP_BENCH_PARAMS</code>.</p>",
+           "<div class=scroll><table data-nosort><tr><th>name</th><th>public</th><th>range</th>"
+           "</tr>"]
+    for name, spec in fam.specs.items():
+        out.append(f"<tr><td><code>{e(name)}</code></td><td>{fam.public[name]:g}</td>"
+                   f"<td><code>{e(range_text(spec))}</code></td></tr>")
+    out.append("</table></div>")
+    if fam.boundaries:
+        named = " · ".join(f"<strong>{e(n)}</strong> <code>{e(b['zero'])} = 0</code>"
+                           for n, b in fam.boundaries.items())
+        out.append(f"<p class=muted>Where the author expects trouble, each probed on it and a "
+                   f"millionth either side: {named}.</p>")
+    return "\n".join(out)
+
+
+def moved(params, public):
+    """The numbers an instance moves from the public ones, as text."""
+    return ", ".join(f"{k} {v:.10g}" for k, v in params.items()
+                     if abs(v - public.get(k, v)) > 1e-12 * max(1.0, abs(v)))
+
+
+STRIP_W, STRIP_H, STRIP_PAD = 340, 22, 8
+
+
+def strip(name, probes, public):
+    """One number's strip for one kernel: each probe that moves it a dot at its value, on a
+    logarithmic axis, coloured by the outcome; the public value a tick."""
+    e = html.escape
+    mine = [p for p in probes if abs(p["params"][name] - public[name])
+            > 1e-12 * max(1.0, abs(public[name]))]
+    values = [p["params"][name] for p in mine] + [public[name]]
+    positive = [v for v in values if v > 0]
+    if not mine or not positive:
+        return ""
+    floor = min(positive) / 10
+    lo, hi = math.log10(floor), math.log10(max(positive))
+    span = hi - lo or 1.0
+
+    def x(v):
+        return STRIP_PAD + (math.log10(max(v, floor)) - lo) / span * (STRIP_W - 2 * STRIP_PAD)
+    dots = "".join(f"<circle class='{mark(p['outcome'])}' cx='{x(p['params'][name]):.1f}' "
+                   f"cy='{STRIP_H / 2}' r=5><title>{e(p['name'])}: {e(name)} "
+                   f"{p['params'][name]:.6g}, {e(p['outcome'])}</title></circle>" for p in mine)
+    tick = (f"<line class=median x1='{x(public[name]):.1f}' x2='{x(public[name]):.1f}' y1=3 "
+            f"y2='{STRIP_H - 3}'><title>public: {public[name]:g}</title></line>")
+    return (f"<tr><th scope=row><code>{e(name)}</code></th><td class=perf-strip>"
+            f"<svg width={STRIP_W} height={STRIP_H} role=img aria-label='{e(name)}'>"
+            f"<line class=grid x1={STRIP_PAD} x2={STRIP_W - STRIP_PAD} y1='{STRIP_H / 2}' "
+            f"y2='{STRIP_H / 2}'/>{tick}{dots}</svg></td>"
+            f"<td class=muted>{min(values):.3g} … {max(values):.3g}</td></tr>")
+
+
+def across_entry(en):
+    """An entry's results across the case's numbers: a strip a number, its probes that did not
+    pass with why, and its secret set's counts."""
+    e = html.escape
+    row, public = en["row"], en["public"]
+    probes = row["probes"]
+    out = ["<h3>Across its parameters</h3>"]
+    out.append(f"<p>Its probes: {outcome_words(tallied(en, 'probes') or {})}. A strip a number: "
+               "each dot a probe that moves it, at its value (logarithmic), coloured by its "
+               "outcome; the public value a tick.</p>")
+    strips = "".join(strip(name, probes, public) for name in public)
+    if strips:
+        out.append(f"<div class=scroll><table data-nosort>{strips}</table></div>")
+    bad = [p for p in probes if p["outcome"] != "pass"]
+    if bad:
+        out.append("<div class=scroll><table data-nosort><tr><th>probe</th><th>its numbers</th>"
+                   "<th>outcome</th><th>why</th></tr>" + "".join(
+                       f"<tr><td>{e(p['name'])}</td><td class=muted>"
+                       f"{e(moved(p['params'], public))}</td><td class='cell {p['outcome']}'>"
+                       f"{e(p['outcome'])}</td><td class=why>{e(p['why'] or '')}</td></tr>"
+                       for p in bad) + "</table></div>")
+    secret = row.get("secret")
+    if secret:
+        out.append(f"<p>Its secret set: {outcome_words(secret['tally'])}, of {secret['count']}. Nothing else of them is "
+                   "shown until the seed is revealed.</p>")
+    return "\n".join(out)
+
+
+def probes_section(fam, entries):
+    """Every kernel's outcome at every probe, a row a probe; and the secret set's counts."""
+    e = html.escape
+    ran = [en for en in entries if (en["row"] or {}).get("probes")]
+    out = ["<h2 id=probes>The probes</h2>"]
+    if not ran:
+        out.append("<p class=muted>No implementation has run them yet.</p>")
+        return "\n".join(out)
+    out.append("<p class=muted>Generated from the header: each end of each range, each boundary "
+               "and a millionth either side, and where two boundaries meet. Public: they are this "
+               "case's regression tests. A cell's title says why; a click picks the kernel.</p>")
+    by = {en["name"]: {p["name"]: p for p in en["row"]["probes"]} for en in ran}
+    names = []
+    for en in ran:
+        for p in en["row"]["probes"]:
+            if p["name"] not in names:
+                names.append(p["name"])
+    out.append("<div class=scroll><table class=probes data-nosort><tr><th>probe</th>"
+               + "".join(f"<th>{e(en['name'])}</th>" for en in ran) + "</tr>")
+    for n in names:
+        cells = []
+        for en in ran:
+            p = by[en["name"]].get(n)
+            if p is None:
+                cells.append("<td></td>")
+                continue
+            title = e(p["outcome"] + (": " + p["why"] if p["why"] else ""))
+            cells.append(f"<td class='cell {p['outcome']}' data-k='{e(en['name'])}' "
+                         f"title='{title}'>{CODES[p['outcome']]}</td>")
+        out.append(f"<tr><th scope=row class=why>{e(n)}</th>{''.join(cells)}</tr>")
+    out.append("</table></div>")
+    secret = [(en, en["row"]["secret"]) for en in ran if en["row"].get("secret")]
+    out.append("<h2 id=secret>The secret set</h2>")
+    if not secret:
+        out.append(f"<p class=muted>{fam.secret_count} instances a kernel, drawn from a seed only "
+                   "the scheduled run holds. Not run yet.</p>")
+        return "\n".join(out)
+    digests = sorted({s["sha256"] for _, s in secret})
+    out.append(f"<p class=muted>{fam.secret_count} instances, drawn from a seed only the "
+               "scheduled run holds, the same for every kernel. Until the seed is revealed the "
+               "board shows how many of each outcome a kernel had, and nothing else. The seed's "
+               f"SHA-256: {', '.join(f'<code>{d}</code>' for d in digests)}.</p>")
+    out.append("<div class=scroll><table data-nosort><tr><th></th>" + "".join(
+        f"<th>{o}</th>" for o in WORST if any(o in s["tally"] for _, s in secret)) + "</tr>")
+    shown = [o for o in WORST if any(o in s["tally"] for _, s in secret)]
+    for en, s in secret:
+        out.append(f"<tr><th scope=row data-k='{e(en['name'])}'>{e(en['name'])}</th>" + "".join(
+            f"<td class='{'cell ' + o if s['tally'].get(o) else ''}'>{s['tally'].get(o, '')}</td>"
+            for o in shown) + "</tr>")
+    out.append("</table></div>")
+    return "\n".join(out)
 
 
 KEYS = ("volume", "area")
@@ -926,6 +1173,9 @@ def entry(en, exp):
         out.append("<p class=muted>Its volume and area are its STEP file's, as the harness "
                    "measures them from the file's exact geometry (harness/mass/); its triangles "
                    "are Open CASCADE's mesh of the file, for the pictures.</p>")
+
+    if row and "probes" in row:
+        out.append(across_entry(en))
 
     out.append("<h3>Data</h3>")
     facts = []

@@ -22,6 +22,10 @@
 // properties are integrated over a display tessellation, and it says so. So the runner answers
 // `"measured": "mesh"` and the harness measures the triangles.
 //
+// A parameterized case marks its source as a standalone model template. The runner specializes it
+// through Firmament's typed template binder, with BREP_BENCH_PARAMS as arguments or with the
+// template's own public-instance defaults when run by hand.
+
 // A case Firmament cannot express is a file of comments only, saying why: the runner answers the
 // paragraph that begins `Refused:` as the refusal, in its own words. A source the compiler declines (an unsupported feature, an unadmitted
 // combination) is refused in Aetheris's own words. A diagnostic that the source itself is wrong (it
@@ -115,10 +119,59 @@ static class Runner
         return string.Join(" ", paragraph)["Refused:".Length..].Trim();
     }
 
+    const string TemplateCaseMarker = "// BREPBench: specialize the model template with the case's parameters.";
+
+    static string WithParams(string source)
+    {
+        var text = Environment.GetEnvironmentVariable("BREP_BENCH_PARAMS");
+        if (string.IsNullOrWhiteSpace(text) && !source.StartsWith(TemplateCaseMarker, StringComparison.Ordinal))
+            return source;
+
+        var templates = FirmamentTemplateHostBridge.Inspect(source, out var diagnostics);
+        if (diagnostics.Count > 0)
+            throw Failure(diagnostics.Select(message => (message.Split(':')[0], message)));
+
+        var models = templates.Where(template => template.TargetKind == "Model").ToArray();
+        if (models.Length != 1)
+            throw new Fault("A parameterized case needs one Firmament model template.");
+        var model = models[0];
+        var parameters = model.Parameters.ToDictionary(
+            parameter => JsonNamingPolicy.SnakeCaseLower.ConvertName(parameter.Name), StringComparer.Ordinal);
+        var arguments = new Dictionary<string, FirmamentHostArgument>(StringComparer.Ordinal);
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            using var given = JsonDocument.Parse(text);
+            if (given.RootElement.ValueKind != JsonValueKind.Object)
+                throw new Fault("BREP_BENCH_PARAMS must be an object of numbers.");
+            foreach (var number in given.RootElement.EnumerateObject())
+            {
+                if (!parameters.TryGetValue(number.Name, out var parameter))
+                    throw new Fault($"Unknown parameter: {number.Name}.");
+                if (number.Value.ValueKind != JsonValueKind.Number
+                    || !number.Value.TryGetDouble(out var value) || !double.IsFinite(value))
+                    throw new Fault($"Parameter {number.Name} must be a finite number.");
+                var unit = parameter.TypeName switch
+                {
+                    "Length" => "mm",
+                    "Angle" => "deg",
+                    "Float" => "",
+                    _ => throw new Fault($"Unsupported parameter type: {parameter.TypeName}."),
+                };
+                if (!arguments.TryAdd(parameter.Name, new FirmamentHostArgument(number.Value.GetRawText() + unit)))
+                    throw new Fault($"Duplicate parameter: {number.Name}.");
+            }
+        }
+
+        var expansion = FirmamentTemplateHostBridge.Expand(source, model.Name, "BenchPart", arguments, out diagnostics);
+        return expansion?.ExpandedSource
+            ?? throw Failure(diagnostics.Select(message => (message.Split(':')[0], message)));
+    }
+
     static string Build(string path, string output, string? step)
     {
         var source = File.ReadAllText(path);
         if (Code(source).Length == 0) throw new Refused(Refusal(source));
+        source = WithParams(source);
         var assembly = FirmamentLanguageAnalysisService.HasAssemblyRoot(source, path);
         if (assembly && step is null)
             throw new Refused("Assembly output requires STEP to preserve AP242 product structure.");
@@ -198,7 +251,26 @@ static class Runner
                 .Select(diagnostic => (diagnostic.Code, diagnostic.Message)));
         }
 
-        var exported = AssemblyIrAp242Exporter.Export(compilation);
+        // The STEP grader measures each solid entity once. Export each resolved part in world
+        // coordinates so repeated definitions contribute at every actual placement.
+        var ir = compilation.Ir!;
+        var worldBodies = compilation.Geometry!.InstanceBodies;
+        var identity = AssemblyTransform.Identity.Matrix;
+        var definitions = new List<Step242AssemblyDefinition>(worldBodies.Count);
+        var occurrences = new List<Step242AssemblyOccurrence>(worldBodies.Count + 1)
+        {
+            new(ir.RootInstanceStableId, ir.Name, null, null, identity),
+        };
+        foreach (var part in ir.Instances.Where(item => item.Kind == AssemblyInstanceKind.Part)
+                     .OrderBy(item => item.StableId, StringComparer.Ordinal))
+        {
+            if (!worldBodies.TryGetValue(part.StableId, out var body))
+                throw new Refused($"Assembly part '{part.Path}' has no resolved geometry.");
+            var definitionId = "placed:" + part.StableId;
+            definitions.Add(new(definitionId, part.Path.ToString(), body));
+            occurrences.Add(new(part.StableId, part.Path.Segments.Last(), ir.RootInstanceStableId, definitionId, identity));
+        }
+        var exported = Step242AssemblyExporter.Export(new(ir.Name, ir.RootInstanceStableId, definitions, occurrences));
         if (!exported.IsSuccess)
             throw new Refused(string.Join("; ", exported.Diagnostics.Select(diagnostic => diagnostic.Message)));
         return exported.Value;
@@ -274,6 +346,11 @@ static class Runner
         {
             since.Stop();
             Console.WriteLine(Timed(Reply(w => { w.WriteString("status", "refused"); w.WriteString("reason", refused.Message); }), since));
+        }
+        catch (JsonException exception)
+        {
+            Console.Error.WriteLine($"Invalid BREP_BENCH_PARAMS: {exception.Message}");
+            return 1;
         }
         catch (Fault fault)
         {

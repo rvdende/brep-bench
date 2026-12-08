@@ -8,7 +8,7 @@ publish = false
 
 [dependencies]
 # a release, exactly: the scoreboard says which, and moving to another is a change made here
-springrep = "=2.1.0"
+springrep = "=2.2.1"
 
 [profile.release]
 debug = 0

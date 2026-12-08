@@ -4,6 +4,8 @@ import json
 import os
 import tomllib
 
+import params as parameters
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -36,7 +38,28 @@ def read_case(path):
         "requires": meta.get("requires"),
         "description": body.strip(),
         "path": path,
+        # a parameterized case's numbers, formulas, probes and secret set (params.Family), or None
+        "family": family(cid, meta, path),
     }
+
+
+def family(cid, meta, path):
+    """A parameterized case's `params.Family`, its formulas checked against its public values; or
+    None for a case of one instance."""
+    if "params" not in meta:
+        return None
+    if not all("formula" in meta.get(k, {}) for k in ("volume", "area")):
+        raise ValueError(f"{path}: a parameterized case gives its volume and area as a `formula`")
+    fam = parameters.Family(cid, meta)
+    why = fam.outside(fam.public)
+    if why:
+        raise ValueError(f"{path}: its public instance is outside its ranges: {why}")
+    for key, got in fam.measures(fam.public).items():
+        want = float(meta[key]["value"])
+        if abs(got - want) > 1e-9 * abs(want):
+            raise ValueError(f"{path}: its {key} formula gives {got!r} at its public values, "
+                             f"not its value {want!r}")
+    return fam
 
 
 def cases(prefix=""):

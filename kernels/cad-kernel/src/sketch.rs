@@ -47,10 +47,10 @@ pub fn faces_through(b: &Brep, on: &[V]) -> Result<Vec<usize>, String> {
     let tol = tolerance(b.size());
     let located = Located::new(b, tol);
     on.iter().map(|&p| {
-        (0..b.faces.len()).find(|&fi| {
+        (0..b.faces().len()).find(|&fi| {
             // (a face whose box the point is clear of is not read onto)
             located.face_gap(fi, p) <= tol
-                && distance(b.faces[fi].surface.point(located.uv(fi, p)), p) <= 1e-9 * (1. + b.size())
+                && distance(b.faces()[fi].surface.point(located.uv(fi, p)), p) <= 1e-9 * (1. + b.size())
                 && located.face_place(fi, p) == Place::In
         }).ok_or_else(|| format!("no face through {p:?}"))
     }).collect()
@@ -62,7 +62,7 @@ pub fn edges_through(b: &Brep, on: &[V]) -> Result<Vec<usize>, String> {
     let tol = tolerance(b.size());
     let located = Located::new(b, tol);
     on.iter().map(|&p| {
-        (0..b.edges.len() as u32)
+        (0..b.edges().len() as u32)
             .find(|&e| located.edge_gap(e, p) <= tol && located.nearest(e, p).1 <= tol)
             .map(|e| e as usize)
             .ok_or_else(|| format!("no edge through {p:?}"))
@@ -153,7 +153,7 @@ pub fn drilled(x: f64) -> Result<Brep, String> {
 /// pieces of one face, and a block's sides and caps, or a polyhedron's cuts (which keep the
 /// cutting block's `far` and `near`), are each their own.
 pub fn named(mut b: Brep) -> Brep {
-    for (i, f) in b.faces.iter_mut().enumerate() { f.name = format!("face {i}"); }
+    b.rename_faces(|f, name| *name = format!("face {}", f.index()).into());
     b
 }
 
@@ -187,9 +187,9 @@ pub fn deleted_through(b: &Brep, on: &[V]) -> Result<Brep, String> {
 /// `b` with every face whose surface `which` picks deleted (`defeature::deleted`): rounds picked as
 /// the tori they lie on, say, where a point on each would have to be worked out on its tube.
 pub fn deleted_where(b: &Brep, which: impl Fn(&Surface) -> bool) -> Result<Brep, String> {
-    let faces: Vec<usize> = (0..b.faces.len()).filter(|&f| which(&b.faces[f].surface)).collect();
+    let faces: Vec<usize> = (0..b.faces().len()).filter(|&f| which(&b.faces()[f].surface)).collect();
     if faces.is_empty() {
-        let kinds: Vec<&str> = b.faces.iter().map(|f| f.surface.kind()).collect();
+        let kinds: Vec<&str> = b.faces().iter().map(|f| f.surface.kind()).collect();
         return Err(format!("no face to delete among the solid's faces, on: {}", kinds.join(", ")));
     }
     Ok(deleted(b, &faces, tolerance(b.size()))?)

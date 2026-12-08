@@ -11,6 +11,19 @@ python3 harness/site.py            # board.json, the board's pages and a page pe
 python3 -m http.server -d site     # the board reads board.json, so serve it to open it
 ```
 
+A parameterized case (`offset/blind-bored-block-grown`, `chamfer/sector-rim-distance-angle`,
+[SPEC.md](../SPEC.md#a-parameterized-case)) is run at its public numbers, then at each of its probes, and, where `BREP_BENCH_SEED` is set, at
+each instance of its secret set; its implementations read their numbers from `BREP_BENCH_PARAMS`.
+`python3 harness/params.py offset/blind-bored-block-grown` prints its probes, their numbers and
+their expected measures, and `--seed SEED` its secret set too (a reveal). A probe's result is kept
+in its case's row; of the secret set only how many of each outcome, and the seed's SHA-256. To run
+one implementation at chosen numbers by hand:
+`BREP_BENCH_PARAMS='{"fillet": 1, "growth": 2}' kernels/cadrs/target/release/brep-bench-cadrs
+offset/blind-bored-block-grown out.stl`. A Rust or Python implementation reads its numbers through
+its kernel's `params` helper; the runners of the two kernels written in a language of their own
+write them into the source: aetheris's into the Firmament part's `Static <name>` declarations, and
+geomsolver's into the Solvent document's top-level `<name> := …`, each in the unit the source wrote.
+
 A case that names a reference shape (`integration/benchy`) has each result's likeness to it shown
 on its page, computed as the site is built from the triangles the run kept; `python3
 harness/likeness.py integration/benchy --kernel NAME` prints it, with the implementation's lines,
@@ -93,6 +106,8 @@ A push to `main` reruns only the cases its changes affect, on top of the last ru
 `harness/changed.py` decides:
 
 - a case: every kernel runs it;
+- `harness/params.py`, which makes a parameterized case's probes and secret set: every kernel runs
+  every parameterized case;
 - a kernel's implementation of a case: that kernel runs that case;
 - anything else under `kernels/<kernel>/` (except its `workarounds.toml` and `elegance.toml`), or
   how its entry in `kernels.json` builds or runs it: that kernel runs every case;
@@ -124,6 +139,14 @@ whose results are gone.
 The whole suite also runs nightly, and on a manual dispatch unless its `full` input is unchecked. CI
 allows 120 s per case, not the 60 s default, so a timeout on the board means more than 120 s. CI
 runs with `--one-core`, which roughly doubles the time spent running cases.
+
+The repository secret `BREP_BENCH_SEED` is the seed of the parameterized cases' secret sets. The
+workflow gives it to the harness, which never gives it to a runner, so every run on `main` (a push,
+nightly or by hand) runs the secret sets; with it unset they are not run and their cells stay
+empty. To rotate it, publish the old seed (in the commit that changes it, say) so that anyone can
+draw its instances again with `harness/params.py --seed` and check them against the SHA-256 the
+board showed, and add each instance a kernel failed to its case as a probe where the probes do not
+already find the same.
 
 ## Layout
 

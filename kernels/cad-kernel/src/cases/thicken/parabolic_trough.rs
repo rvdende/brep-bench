@@ -23,6 +23,6 @@ pub fn build() -> Result<Brep, String> {
                     poles: (0..3).map(|i| vec![a[i], b[i]]).collect(), weights: None };
     let trough = sheet(net)?;
     // its concave side, toward the focus: the side its normal points to, or the other
-    let up = trough.faces[0].surface.normal([0.5, 0.5]).map_or(false, |n| n[2] > 0.) != trough.faces[0].reversed;
+    let up = trough.faces()[0].surface.normal([0.5, 0.5]).map_or(false, |n| n[2] > 0.) != trough.faces()[0].reversed;
     Ok(thickened(&trough, if up { [0., 1.] } else { [-1., 0.] }, Join::Round)?)
 }

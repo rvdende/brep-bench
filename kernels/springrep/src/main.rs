@@ -18,6 +18,8 @@ use std::collections::BTreeMap;
 
 mod shared;
 
+mod params;
+
 /// Every case file, found by `build.rs`.
 mod cases {
     include!(concat!(env!("OUT_DIR"), "/cases.rs"));

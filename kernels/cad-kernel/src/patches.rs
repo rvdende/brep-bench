@@ -63,19 +63,19 @@ pub fn under(patch: &Net, us: [f64; 2], vs: [f64; 2]) -> Result<Brep, String> {
         ),
     ];
     let mut pieces = vec![sheet(top.clone())?, sheet(floor)?];
-    pieces[0].faces[0].name = "top".into();
+    pieces[0].rename_faces(|_, name| *name = "top".into());
     for w in walls {
         pieces.push(sheet(w)?);
     }
-    let mut block = sewn(&pieces, tolerance(2.))?;
-    let face = block
-        .faces
-        .iter_mut()
-        .find(|f| f.name == "top")
+    let block = sewn(&pieces, tolerance(2.))?;
+    let top = block
+        .face_ids()
+        .find(|&f| block[f].name == "top")
         .ok_or("the top face sewn")?;
-    let Surface::BSpline(frame, _) = face.surface else {
+    let Surface::BSpline(frame, _) = block[top].surface else {
         return Err("the top not on its patch".into());
     };
-    face.surface = Surface::BSpline(frame, Arc::new(patch.clone()));
-    Ok(block)
+    let mut block = block.edit();
+    block.set_face_surface(top, Surface::BSpline(frame, Arc::new(patch.clone())));
+    Ok(block.finish())
 }

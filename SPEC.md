@@ -1,4 +1,4 @@
-# brep-bench specification, version 1.19
+# brep-bench specification, version 1.21
 
 brep-bench works like Rosetta Code. Each **case** describes a solid in plain words and gives its
 volume and area as closed forms. Each **kernel** has its own **implementation** of each case,
@@ -204,6 +204,50 @@ missing, whatever files it has, with the case it waits on, and shown so. A run o
 case runs the challenge again (`harness/changed.py`). Where the required case's answer is known
 only to a tolerance, the challenge's is known no closer, and its `tolerance` says so.
 
+### A parameterized case
+
+A case may be stated over numbers: a block's sides, a bore's diameter and depth, how far it is
+grown. Its header names them in `[params]`, in order, each with its public value and its range
+(`range = [low, high]`, each bound a formula of the numbers before it, open at both ends unless
+`closed` says `"low"`, `"high"` or `"both"`); `[let]` names quantities of them; and `[volume]` and
+`[area]` each give, beside the public `value`, a `formula` of both, which must hold over the whole
+of the ranges and give the public values at the public numbers. A formula is arithmetic,
+comparisons, `min`, `max`, `sqrt`, the trigonometric functions and `pi`, and nothing else
+(`harness/params.py`). `[boundaries]` may name where the author expects a kernel's choices to
+change, each a formula that is zero there (`zero`), solved by moving one number (`along`), from
+the public numbers or from some set first (`from`). The description says what the numbers are,
+and the solid as a set states it in their letters. A parameterized case is an addition: the case
+it generalizes, its public instance, stays a case of its own.
+
+The case is graded at three tiers of instances, each as any case is, to 1e-6 against its formulas
+there:
+
+- **its public instance**: the case at its public numbers. This is the case's grade, on the board
+  and in every tally, and it is timed as any case is.
+- **its probes**: the public numbers moved to each end of each range (a millionth and a thousandth
+  of the range in from an open end), to each boundary and a millionth either side of it, and to
+  where two boundaries meet. Each number is moved as its place in its range, so that the numbers
+  ranged by it keep theirs: a block made narrower keeps its bore the same fraction of its width.
+  They are generated from the header, public, and run with the case.
+- **its secret set**: sixteen instances (or `[secret] count`) drawn from a seed only the scheduled
+  run holds (`BREP_BENCH_SEED`): half anywhere in the ranges, each number as its `draw` says
+  (`uniform` or `log` between two formulas, by default uniform over its range; or its public
+  value with the chance `keep` gives), half drawn so and then moved to a boundary and a random
+  distance off it, between 1e-10 and 1e-2 of the number moved. Every kernel runs the same ones.
+  The board shows how many of each outcome a kernel had, and the seed's SHA-256, and nothing else:
+  no instance's numbers, measures or reasons are printed or kept, and their STEP files are
+  measured outside the measures' cache. When the seed is changed, the old one is published, so
+  that anyone can draw its instances again and check them against the hash, and an instance a
+  kernel failed becomes a probe of its case where the probes do not already find the same.
+
+An implementation reads the numbers from the environment: `BREP_BENCH_PARAMS` holds them as one
+flat JSON object of numbers by name, at every run of a parameterized case, the public one too. Its
+kernel's helper gives a number it does not hold the value the implementation passes, the case's
+public one, so that run by hand the implementation builds the public instance. The probes and the
+secret set are counted on the case's page and the board beside the case's grade, and do not change
+it; a kernel wrong at some other numbers of a case where its public outcome is not is marked, the
+answer a user would least expect.
+
 ## An implementation
 
 Each kernel lives in `kernels/<kernel>/`, listed in `kernels.json`. The directory holds a runner and
@@ -277,7 +321,9 @@ The harness runs a kernel's `command` from `kernels.json` once per case:
 <command> CASE OUT.stl [OUT.step]
 ```
 
-`CASE` is the case's id. A runner whose kernel writes STEP is given `OUT.step` too, and the solid
+`CASE` is the case's id; for a parameterized case its numbers are in the environment, in
+`BREP_BENCH_PARAMS` (see [a parameterized case](#a-parameterized-case)). A runner whose kernel
+writes STEP is given `OUT.step` too, and the solid
 written there is its whole answer (see [STEP is the answer](#step-is-the-answer) below). Otherwise,
 and wherever it has no STEP to give, the runner builds the case with its implementation, writes the
 result's triangles to `OUT.stl` (binary or ASCII), and prints one line of JSON as the last line of
@@ -495,6 +541,13 @@ One entry per kernel:
 
 ## Versions
 
+- **1.21:** a case may be parameterized: stated over numbers, with its measures as formulas of
+  them, and graded at its public numbers as any case is, and beside that at probes generated from
+  its header and at a secret set drawn from a seed the board does not show ("A parameterized
+  case"). An implementation of one reads its numbers from `BREP_BENCH_PARAMS`. Unlike 1.10's
+  families, the case's grade is its public instance's alone, its other instances are counted
+  rather than all required to pass, and the instances are placed on the edges of the space and
+  about its boundaries rather than drawn uniformly. Every other case is graded as before.
 - **1.20:** the harness reads a STEP file's lengths and angles in the units its solids'
   representation context assigns, where the file says, not in the last units it defines: a file
   may define others for its other representations (an inch for its annotation, the millimetre an
