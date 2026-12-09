@@ -1,5 +1,6 @@
 //! What the implementations of one category of cases share, beyond `crate::bench`: one module
 //! per category.
+pub mod benchy;
 pub mod boolean;
 pub mod chamfer;
 pub mod cnc;

@@ -9,8 +9,8 @@
 //! * **The foot** under the floor: a hexagon at z = −360, its walls leaning 3° out as they rise,
 //!   its root filled to 10 against the floor, the fills mitred at its corners. In its face a
 //!   recess (round a hexagon of circles of 8, drafted 3°, up to z = −330), the rim of its ceiling
-//!   rounded to 8 eased through its tighter corners (a variable Fillet); a slot through into the
-//!   cavity; and a groove 8 wide and 8 deep round the recess.
+//!   rounded to 8 in one Fillet, wider than its corners there; a slot through into the cavity;
+//!   and a groove 8 wide and 8 deep round the recess.
 //! * **The end pads**: a circle of 200 on the faces y = −40 and 820, run 60 into the walls
 //!   growing 3° (the kernel's cone), their roots filled to 10. **The side pads**: an ellipse 240
 //!   by 180 on the faces x = ±265, run 35 into the walls growing 3° (Draft), filled to 10.
@@ -23,20 +23,21 @@
 //!
 //! Every feature of the part is built, but not every blend as the part has it: the part's are
 //! B-spline surfaces whose shape is not stated by any dimension (where an inside corner's fill
-//! runs into the floor's round, where the recess's round is eased through its corners, the side
-//! pad's drafted flank), and here they are the ones cadrs's Fillet and Draft make. The recess's
-//! round is taken as 8 at the middle of each side falling linearly to the corner's own radius at
-//! its ends. So the solid is near the part and not the part.
+//! runs into the floor's round, where the recess's round turns its corners, the side pad's
+//! drafted flank), and here they are the ones cadrs's Fillet and Draft make. The recess's round
+//! turns each corner as the rolling ball does, its centre running back round the corner's axis:
+//! the lemon of a spindle torus, cut off at the axis. So the solid is near the part and not the
+//! part.
 //!
 //! A workaround: the foot's root fills meet mitred at the foot's sharp corners, which cadrs's
 //! Fillet does not make (it rolls round such a corner), so the foot is what six slabs have in
 //! common, each wall's section drawn with its fill and extruded along the wall.
 use crate::bench::{block, common, cone, cut, cut_each, cylinder, extrude, mirrored, p3, union, v3, P3, V3};
 use crate::shared::draft::{drafted, is_side};
-use crate::shared::fillet::{fillet, fillet_variable};
+use crate::shared::fillet::fillet;
 use crate::shared::integration::Path;
 use crate::Refusal;
-use cadrs_kernel::{Axis, BodyId, CurveKind, DefaultKernel, FilletLaw, Kernel, Loop, Pick, Plane, Profile, SurfaceKind};
+use cadrs_kernel::{Axis, BodyId, DefaultKernel, Loop, Pick, Plane, Profile, SurfaceKind};
 
 const X: V3 = V3::new(1.0, 0.0, 0.0);
 const Y: V3 = V3::new(0.0, 1.0, 0.0);
@@ -228,23 +229,8 @@ pub fn build(k: &mut DefaultKernel) -> Result<BodyId, Refusal> {
     let rim = |p: &P3| (p.z - BOTTOM).abs() < 1e-7 && p.x.abs() < 95.0 && p.y > 155.0 && p.y < 425.0;
     let edges = k.edges_where(body, &|e| rim(&e.start) && rim(&e.mid) && rim(&e.end))?;
     // Its ceiling's rim is rounded to 8, wider than its corners there (their radius of 8 at the
-    // face less 30 tan 3°), so the round is eased through them: 8 at the middle of each side,
-    // falling to the corner's own radius at each end of it, and that all round each corner.
-    let corner = RECESS_CORNER - (BOTTOM - FOOT_FACE) * FEATURE_DRAFT.to_radians().tan();
-    let all = k.edges(body)?;
-    let laws: Vec<FilletLaw> = edges
-        .into_iter()
-        .map(|edge| {
-            let straight = all.iter().any(|e| e.id == edge && e.curve == CurveKind::Line);
-            let radii = if straight {
-                vec![(0.0, corner), (0.5, RECESS_ROUND), (1.0, corner)]
-            } else {
-                vec![(0.0, corner), (1.0, corner)]
-            };
-            FilletLaw { edge, radii }
-        })
-        .collect();
-    let body = at("the recess's ceiling round, 8 eased through its tighter corners", fillet_variable(k, body, &laws))?;
+    // face less 30 tan 3°): the kernel turns each corner as the lemon of a spindle torus.
+    let body = at("the recess's ceiling round of 8", fillet(k, body, &edges, RECESS_ROUND))?;
 
     // The slot through the recess's ceiling into the cavity (the rectangle x ±35, y 196 to 376
     // with its corners rounded to 15, and the circle of 120 about (0, 286)), and the groove 8
