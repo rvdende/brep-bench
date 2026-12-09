@@ -199,6 +199,10 @@ fn measured(k: &DefaultKernel, body: BodyId, out: &str, out_step: Option<&str>) 
         BodyClass::Solid => {}
         other => return Err(format!("the result is not a solid but {other:?}").into()),
     }
+    // BREP_BODY=<file>: the solid in the kernel's own format, to replay in the kernel's tests
+    if let Some(path) = std::env::var_os("BREP_BODY") {
+        std::fs::write(path, k.write_body(body)?).expect("the body file writes");
+    }
     // given OUT.step, the solid written there is the whole answer (SPEC.md, "A runner"): nothing
     // measured or meshed; only where the writer declines does the runner go on to its triangles
     let step_error = match out_step.map(|path| (path, k.export_step(&[body]))) {

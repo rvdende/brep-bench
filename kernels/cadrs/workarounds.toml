@@ -4,4 +4,4 @@
 "integration/nist-ctc-01" = "no mitred corner where a fillet turns a sharp edge (the Fillet rolls round it as a torus)"
 "integration/nist-ctc-05" = "no mitred corner where a fillet turns a sharp edge (the Fillet rolls round it as a torus)"
 "integration/nist-ctc-02" = "no mitred corner where a fillet turns a sharp edge (the Fillet rolls round it as a torus)"
-"integration/benchy" = "no union or cut by a tool with a face lying on the body's (a hawse bridge and its bore are cut one after the other, the bridge without its floor strip), and no face split by a closed curve inside it (a hawse pad's outline is extruded to a tube to split by)"
+"integration/benchy" = "no mitred corner where two rounds meet in a concave corner (the well's upright corners are rounded before its rims), no fillet as large as the round it runs over (the ramp's corner into the deck is rounded with the well's creases, not drawn in its section)"

@@ -30,6 +30,9 @@ pub fn stage(k: &mut DefaultKernel) -> Option<Refusal> {
         let body = staged(k)?;
         let m = cadrs_kernel::Kernel::mass_properties(k, body)?;
         eprintln!("measured: {m:?}");
+        if let Some(path) = std::env::var_os("BREP_BODY") {
+            std::fs::write(path, cadrs_kernel::Kernel::write_body(k, body)?).expect("the body file writes");
+        }
         let issues = k.get(body)?.check_with(cadrs_kernel::native::CheckLevel::Full);
         eprintln!("issues: {} {:?}", issues.len(), issues.iter().take(3).map(|i| i.to_string()).collect::<Vec<_>>());
         Ok(())

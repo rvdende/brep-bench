@@ -105,10 +105,7 @@ fn hawse_bosses(k: &mut K) -> Result<Vec<BodyId>, Refusal> {
         let side = sheet(k, &hull::side(sign)?)?;
         let whole = k.faces(side)?[0].id;
         let axis = v3(0.7071067811866493, sign * 0.6984011233336535, -0.11061587104094556);
-        // (A closed curve inside a face is no cut to cadrs's split by curves: the outline slid
-        // through the side cuts it instead.)
-        let tube = k.extrude_curves(&[PathCurve::Bspline(outline.to_bspline())], axis, -1.0, 1.0, 0)?.first()?;
-        let split = k.split_faces(side, &[whole], &SplitTool::Body(tube))?.first()?;
+        let split = k.split_faces(side, &[whole], &SplitTool::Curves(vec![PathCurve::Bspline(outline.to_bspline())]))?.first()?;
         let centre = p3(24.198656672801327, sign * 4.574626653109219, 20.86803163687767);
         let pad = k.face_at(split, centre)?;
         let outward = k.face_normals_at(split, pad, &[centre])?[0].dot(&axis) > 0.0;
@@ -125,8 +122,8 @@ fn hawse_tools(k: &mut K) -> Result<Vec<BodyId>, Refusal> {
         let side = if i == 0 { -1.0 } else { 1.0 };
         let axis = v3(0.7071067811866493, 0.6984011233336535 * side, -0.11061587104094556);
         let centre = p3(24.198656672801327, 4.574626653109219 * side, 20.86803163687767);
-        tools.push(cylinder(k, centre - axis * 3.0, axis, 2.0, 6.0)?);
-        tools.push(bridge);
+        let bore = cylinder(k, centre - axis * 3.0, axis, 2.0, 6.0)?;
+        tools.push(union(k, bridge, bore)?);
     }
     Ok(tools)
 }
@@ -160,8 +157,6 @@ pub fn shell(k: &mut K) -> Result<BodyId, Refusal> {
     }
     let (rail, _) = rails::continuous(k)?;
     let hull = union(k, hull, rail)?;
-    // (next.BREP rounds the shoulder on the hull with the sharp rail and unites the round's
-    // fill with the finished shell.)
     let shoulders = creases_on(k, hull, &outer, |e| on_section(&underside[..5], &e.mid))?;
     let hull = round(k, hull, &shoulders, 0.2, "hull rail shoulder")?;
     let pads = hawse_bosses(k)?;
@@ -176,17 +171,17 @@ pub fn shell(k: &mut K) -> Result<BodyId, Refusal> {
     }
     let open = hull::open(k)?;
     let mut well = surfaces(k, open)?;
-    let mut hull = attempt(k, "hull less its well", hull, |k| cut(k, hull, open))?;
-    // (next.BREP unites the hawse tools with the well's before the cut; cadrs's union of them
-    // is refused, so they are cut one after the other.)
+    let mut open = open;
     for tool in hawse_tools(k)? {
         well.extend(surfaces(k, tool)?);
-        hull = attempt(k, "hull less a hawse bridge and bore", hull, |k| cut(k, hull, tool))?;
+        open = union(k, open, tool)?;
     }
+    let hull = attempt(k, "hull less its well", hull, |k| cut(k, hull, open))?;
     if debug {
         eprintln!("hull with its well {}", super::tools::volume(k, hull)?);
     }
-    // (next.BREP rounds the rims first and mitres the corners' rounds into them.)
+    // (next.BREP rounds the rims first and mitres the corners' rounds into them; cadrs's Fillet
+    // has no mitre where two rims' rounds meet in a concave corner.)
     let hull = vertical_corners(k, hull)?;
     let inner_rims = creases_on(k, hull, &well, |e| on_section(&profile[..5], &e.mid))?;
     round(k, hull, &inner_rims, 0.2, "inner rail round")

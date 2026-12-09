@@ -22,10 +22,20 @@ fn tool(k: &mut K, knots: Vec<f64>, profiles: [Vec<H>; 3]) -> Result<BodyId, Ref
         top
     };
     let ((u0, u1), (v0, v1)) = surface.range();
-    // (next.BREP's tool also has a strip 1 wide inboard of the bridge's foot, lying on the
-    // foredeck: it is in the well already, and cadrs's cut refuses a tool lying on the deck.)
-    let mut faces = vec![sheet(k, &surface)?, sheet(k, &raised(&surface))?];
-    for c in [surface.iso_u_curve(u0), surface.iso_u_curve(u1), surface.iso_v_curve(v0), surface.iso_v_curve(v1)] {
+    // A strip 1 wide inboard of the bridge's foot, lying on the foredeck, is part of the tool.
+    let contact = surface.iso_v_curve(v0);
+    let inward = v3(0.0, if super::tools::pt(&contact.cps[0]).y < 0.0 { 1.0 } else { -1.0 }, 0.0);
+    let floor = super::tools::ruled_surface(&contact, |h| shifted(h, inward))?;
+    let ((f0, f1), (_, g1)) = floor.range();
+    let mut faces = vec![sheet(k, &surface)?, sheet(k, &raised(&surface))?, sheet(k, &floor)?, sheet(k, &raised(&floor))?];
+    for c in [
+        surface.iso_u_curve(u0),
+        surface.iso_u_curve(u1),
+        surface.iso_v_curve(v1),
+        floor.iso_u_curve(f0),
+        floor.iso_u_curve(f1),
+        floor.iso_v_curve(g1),
+    ] {
         faces.push(ruled(k, &c, |h| shifted(h, up))?);
     }
     Ok(k.sew_solid(&faces, 1e-6)?.first()?)
