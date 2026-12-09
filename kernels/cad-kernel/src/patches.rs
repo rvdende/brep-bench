@@ -13,14 +13,14 @@ use std::sync::Arc;
 pub fn bezier(poles: Vec<Vec<[f64; 3]>>) -> Net {
     let clamped = |d: usize| [vec![0.; d + 1], vec![1.; d + 1]].concat();
     let (du, dv) = (poles.len() - 1, poles[0].len() - 1);
-    Net {
+    Net::of(
         du,
         dv,
-        uknots: clamped(du),
-        vknots: clamped(dv),
+        clamped(du),
+        clamped(dv),
         poles,
-        weights: None,
-    }
+        None,
+    )
 }
 
 /// The block on the floor z = 0 under the part `us` × `vs` of `patch` (a graph over the floor),
@@ -30,23 +30,21 @@ pub fn bezier(poles: Vec<Vec<[f64; 3]>>) -> Net {
 /// trims, in the same parameters, as they were.
 pub fn under(patch: &Net, us: [f64; 2], vs: [f64; 2]) -> Result<Brep, String> {
     let top = patch.segment(us, vs);
-    let floor = Net {
-        poles: top
-            .poles
+    let floor = top.clone().with_poles(
+        top.poles
             .iter()
             .map(|r| r.iter().map(|p| [p[0], p[1], 0.]).collect())
             .collect(),
-        ..top.clone()
-    };
+    );
     // a wall under a rim of the top: degree 1 up from its foot on the floor
-    let wall = |rim: Vec<[f64; 3]>, knots: &[f64], d: usize| Net {
-        du: d,
-        dv: 1,
-        uknots: knots.to_vec(),
-        vknots: vec![0., 0., 1., 1.],
-        poles: rim.iter().map(|p| vec![[p[0], p[1], 0.], *p]).collect(),
-        weights: None,
-    };
+    let wall = |rim: Vec<[f64; 3]>, knots: &[f64], d: usize| Net::of(
+        d,
+        1,
+        knots.to_vec(),
+        vec![0., 0., 1., 1.],
+        rim.iter().map(|p| vec![[p[0], p[1], 0.], *p]).collect(),
+        None,
+    );
     let (last, lastv) = (top.poles.len() - 1, top.poles[0].len() - 1);
     let walls = [
         wall(top.poles[0].clone(), &top.vknots, top.dv),

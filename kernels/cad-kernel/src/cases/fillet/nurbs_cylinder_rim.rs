@@ -34,15 +34,15 @@ const CIRCLE_W: [f64; 9] = [1., H, 1., H, 1., H, 1., H, 1.];
 
 pub fn build() -> Result<Brep, String> {
     // the net's control point (i, j) is (5cᵢ, zⱼ), weighted wᵢ
-    let net = Net {
-        du: 2,
-        dv: 1,
-        uknots: vec![0., 0., 0., 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1., 1., 1.],
-        vknots: vec![0., 0., 1., 1.],
-        poles: CIRCLE.iter().map(|&[x, y]| vec![[R * x, R * y, 0.], [R * x, R * y, HEIGHT]])
+    let net = Net::of(
+        2,
+        1,
+        vec![0., 0., 0., 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1., 1., 1.],
+        vec![0., 0., 1., 1.],
+        CIRCLE.iter().map(|&[x, y]| vec![[R * x, R * y, 0.], [R * x, R * y, HEIGHT]])
             .collect(),
-        weights: Some(CIRCLE_W.iter().map(|&w| vec![w, w]).collect()),
-    };
+        Some(CIRCLE_W.iter().map(|&w| vec![w, w]).collect()),
+    );
     // the side as one sheet closed round u, in two faces, sewn to the two discs
     let names = vec!["east".to_string(), "west".to_string()];
     let side = grid_sheet(&net, &[0., 0.5, 1.], &[0., 1.], &names, [true, false])?;

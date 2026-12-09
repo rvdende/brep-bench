@@ -21,14 +21,14 @@ pub fn build() -> Result<Brep, String> {
         .map(|c| MERIDIAN.iter().map(|m| [m[0] * c[0], m[0] * c[1], m[1]]).collect())
         .collect();
     let weights = CIRCLE_W.iter().map(|wi| MERIDIAN_W.iter().map(|wj| wi * wj).collect()).collect();
-    let net = Net {
-        du: 2,
-        dv: 2,
-        uknots: vec![0., 0., 0., 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1., 1., 1.],
-        vknots: vec![0., 0., 0., 0.5, 0.5, 1., 1., 1.],
+    let net = Net::of(
+        2,
+        2,
+        vec![0., 0., 0., 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1., 1., 1.],
+        vec![0., 0., 0., 0.5, 0.5, 1., 1., 1.],
         poles,
-        weights: Some(weights),
-    };
+        Some(weights),
+    );
     // the net as one sheet closed round u (its seam the meridian at u = 0 and 1), in two bands and
     // two faces along each; the edges at v = 0 and 1 are the poles
     let names = vec!["east".to_string(), "west".to_string()];

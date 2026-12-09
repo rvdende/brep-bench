@@ -30,7 +30,7 @@ pub fn build() -> Result<Brep, String> {
     let (top, end) = ([LENGTH - LEGS[0], 0., HEIGHT], [LENGTH, 0., HEIGHT - LEGS[1]]);
     let w = RHO / (1. - RHO);
     let (knots, weights) = (vec![0., 0., 0., 1., 1., 1.], (w != 1.).then(|| vec![1., w, 1.]));
-    let conic = BSpline { degree: 2, knots, poles: vec![top, edge, end], weights, periodic: false };
+    let conic = BSpline::of(2, knots, vec![top, edge, end], weights, false);
     // the piece's section: the two legs and the conic between their ends, swept along +y
     let section = Profile { origin: edge, normal: [0., 1., 0.], names: vec![], loops: vec![vec![
         ProfileEdge::Line { a: top, b: edge },

@@ -32,14 +32,14 @@ const BORE_W: [f64; 9] = [1., H, 1., H, 1., H, 1., H, 1.];
 /// The sleeve: its bore the net, its outer side a cylinder, its ends annuli, sewn shut.
 fn sleeve() -> Result<Brep, String> {
     let [z0, z1] = ENDS;
-    let net = Net {
-        du: 2,
-        dv: 1,
-        uknots: vec![0., 0., 0., 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1., 1., 1.],
-        vknots: vec![0., 0., 1., 1.],
-        poles: BORE.iter().map(|&[x, y]| vec![[x, y, z0], [x, y, z1]]).collect(),
-        weights: Some(BORE_W.iter().map(|&w| vec![w, w]).collect()),
-    };
+    let net = Net::of(
+        2,
+        1,
+        vec![0., 0., 0., 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1., 1., 1.],
+        vec![0., 0., 1., 1.],
+        BORE.iter().map(|&[x, y]| vec![[x, y, z0], [x, y, z1]]).collect(),
+        Some(BORE_W.iter().map(|&w| vec![w, w]).collect()),
+    );
     let names = vec!["bore".to_string(), "bore".to_string()];
     let bore = grid_sheet(&net, &[0., 0.5, 1.], &[0., 1.], &names, [true, false])?;
     let up = [0., 0., 1.];

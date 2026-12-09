@@ -79,8 +79,8 @@ fn bezier(row: &Row) -> Result<BSpline, String> {
 
 fn patch(p: &Patch) -> Result<Brep, String> {
     let knots = vec![0., 0., 0., 0., 1., 1., 1., 1.];
-    Ok(sheet(Net { du: 3, dv: 3, uknots: knots.clone(), vknots: knots,
-                poles: p.iter().map(|row| row.to_vec()).collect(), weights: None })?)
+    Ok(sheet(Net::of(3, 3, knots.clone(), knots,
+                p.iter().map(|row| row.to_vec()).collect(), None))?)
 }
 
 /// The flat face inside the closed loop of cubic Bézier curves on `rows`, in the plane with

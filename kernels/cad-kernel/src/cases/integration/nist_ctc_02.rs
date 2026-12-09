@@ -381,11 +381,11 @@ fn side_pad() -> Result<Brep, String> {
             vec![q(p[0]), q(add(p[0], p[1])), q(p[1]), q(add(p[1], p[2])), q(p[2])]
         };
         let (near, far) = (at(x0, 0.), at(x0 - depth, grow));
-        Net { du: 2, dv: 1, uknots: vec![0., 0., 0., 0.5, 0.5, 1., 1., 1.],
-            vknots: vec![0., 0., 1., 1.],
-            poles: (0..5).map(|i| vec![near[i], far[i]]).collect(),
-            weights: Some((0..5).map(|i| if i % 2 == 1 { vec![w, w] } else { vec![1., 1.] })
-                .collect()) }
+        Net::of(2, 1, vec![0., 0., 0., 0.5, 0.5, 1., 1., 1.],
+            vec![0., 0., 1., 1.],
+            (0..5).map(|i| vec![near[i], far[i]]).collect(),
+            Some((0..5).map(|i| if i % 2 == 1 { vec![w, w] } else { vec![1., 1.] })
+                .collect()))
     }).collect();
     Ok(lofted([x0, yc, zc], [-1., 0., 0.], [0., depth], vec![nets])?)
 }

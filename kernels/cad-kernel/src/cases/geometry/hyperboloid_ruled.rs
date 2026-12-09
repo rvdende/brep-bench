@@ -18,14 +18,14 @@ pub fn build() -> Result<Brep, String> {
     let upper = arc(&Frame::new([0., 0., HALF], up, [0., 1., 0.]), R, [0., TAU]);
     // the ruled surface between them: a net linear in v whose first and last columns are the
     // rims. Their weights are alike, so the line at each parameter joins the two points on it
-    let net = Net {
-        du: 2,
-        dv: 1,
-        uknots: lower.knots.clone(),
-        vknots: vec![0., 0., 1., 1.],
-        poles: lower.poles.iter().zip(&upper.poles).map(|(&a, &b)| vec![a, b]).collect(),
-        weights: lower.weights.as_ref().map(|w| w.iter().map(|&w| vec![w, w]).collect()),
-    };
+    let net = Net::of(
+        2,
+        1,
+        lower.knots.clone(),
+        vec![0., 0., 1., 1.],
+        lower.poles.iter().zip(&upper.poles).map(|(&a, &b)| vec![a, b]).collect(),
+        lower.weights.as_ref().map(|w| w.iter().map(|&w| vec![w, w]).collect()),
+    );
     // the side as one sheet closed round u, in two faces, its ends the two discs, sewn shut
     let names = vec!["east".to_string(), "west".to_string()];
     let side = grid_sheet(&net, &[0., PI, TAU], &[0., 1.], &names, [true, false])?;

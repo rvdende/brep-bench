@@ -24,14 +24,14 @@ const PLANE: f64 = 4.;
 /// (xᵢ, yⱼ, 4).
 fn patch(xs: &[f64], ys: &[f64]) -> Net {
     let clamped = |n: usize| [vec![0.; n], vec![1.; n]].concat();
-    Net {
-        du: xs.len() - 1,
-        dv: ys.len() - 1,
-        uknots: clamped(xs.len()),
-        vknots: clamped(ys.len()),
-        poles: xs.iter().map(|&x| ys.iter().map(|&y| [x, y, PLANE]).collect()).collect(),
-        weights: None,
-    }
+    Net::of(
+        xs.len() - 1,
+        ys.len() - 1,
+        clamped(xs.len()),
+        clamped(ys.len()),
+        xs.iter().map(|&x| ys.iter().map(|&y| [x, y, PLANE]).collect()).collect(),
+        None,
+    )
 }
 
 /// The box from `lo` to `hi`, one of its faces at z = 4 the sheet of `net` and the other five

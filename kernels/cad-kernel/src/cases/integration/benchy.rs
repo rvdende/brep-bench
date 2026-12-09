@@ -421,13 +421,13 @@ fn band() -> Result<Brep, String> {
     let r = STEM - c;
     let half = (t.abs() / r).asin();
     let mid = c + r / half.cos();
-    let stem = Net { du: 2, dv: 1, uknots: vec![0., 0., 0., 1., 1., 1.], vknots: lin.clone(),
-                     poles: [t, 0., -t].iter().zip([s, mid, s])
+    let stem = Net::of(2, 1, vec![0., 0., 0., 1., 1., 1.], lin.clone(),
+                     [t, 0., -t].iter().zip([s, mid, s])
                          .map(|(&t, s)| vec![at([s, t], -1.7), at([s, t], 0.)]).collect(),
-                     weights: Some(vec![vec![1., 1.], vec![half.cos(); 2], vec![1., 1.]]) };
+                     Some(vec![vec![1., 1.], vec![half.cos(); 2], vec![1., 1.]]));
     let back = vec![port[13].clone(), starboard[0].clone()];
-    let ruled = |poles: Vec<Vec<V>>, du: usize, knots: &Vec<f64>| Net {
-        du, dv: 1, uknots: knots.clone(), vknots: lin.clone(), poles, weights: None };
+    let ruled = |poles: Vec<Vec<V>>, du: usize, knots: &Vec<f64>| Net::of(
+        du, 1, knots.clone(), lin.clone(), poles, None);
     let ring = vec![ruled(starboard, 3, &uniform), stem, ruled(port, 3, &uniform),
                     ruled(back, 1, &lin)];
     let bow = lofted(o, n, [-1.7, 0.], vec![ring])?;
@@ -442,8 +442,8 @@ fn side(s: f64) -> Vec<Vec<V>> {
 /// The side net and its mirror image, sewn with the stern and the planes z = 0 and z = 30.
 fn hull() -> Result<Brep, String> {
     let (port, starboard) = (side(1.), side(-1.));
-    let net = |poles: Vec<Vec<V>>, du: usize, uknots: Vec<f64>| Net {
-        du, dv: 3, uknots, vknots: HULL_V.to_vec(), poles, weights: None };
+    let net = |poles: Vec<Vec<V>>, du: usize, uknots: Vec<f64>| Net::of(
+        du, 3, uknots, HULL_V.to_vec(), poles, None);
     let stern = vec![port[0].clone(), starboard[0].clone()];
     let mut faces = vec![sheet(net(port.clone(), 3, HULL_U.to_vec()))?,
                          sheet(net(starboard.clone(), 3, HULL_U.to_vec()))?,
@@ -464,7 +464,7 @@ fn hull() -> Result<Brep, String> {
 /// A sheet of the poles `poles` (rows along u, `du` the degree across them) over the knots given.
 fn net(du: usize, uknots: &[f64], dv: usize, vknots: &[f64], poles: Vec<Vec<V>>)
     -> Result<Brep, String> {
-    Ok(sheet(Net { du, dv, uknots: uknots.to_vec(), vknots: vknots.to_vec(), poles, weights: None })?)
+    Ok(sheet(Net::of(du, dv, uknots.to_vec(), vknots.to_vec(), poles, None))?)
 }
 
 /// A point of the hull's edge along its net's row `i` (the stem the last, the transom's corner the

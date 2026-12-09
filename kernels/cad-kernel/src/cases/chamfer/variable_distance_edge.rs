@@ -32,8 +32,8 @@ fn d1(z: f64) -> f64 { D1_FOOT + D1_RATE * z }
 /// a function of the height) and linear along z (`v`).
 fn wall(a: &dyn Fn(f64) -> [f64; 3], b: &dyn Fn(f64) -> [f64; 3], z: [f64; 2]) -> Net {
     let linear = vec![0., 0., 1., 1.];
-    Net { du: 1, dv: 1, uknots: linear.clone(), vknots: linear,
-          poles: vec![vec![a(z[0]), a(z[1])], vec![b(z[0]), b(z[1])]], weights: None }
+    Net::of(1, 1, linear.clone(), linear,
+          vec![vec![a(z[0]), a(z[1])], vec![b(z[0]), b(z[1])]], None)
 }
 
 pub fn build() -> Result<Brep, String> {

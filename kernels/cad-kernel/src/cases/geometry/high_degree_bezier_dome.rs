@@ -14,8 +14,8 @@ fn height(i: usize, j: usize) -> f64 { (4 + (3 * i + 5 * j) % 7) as f64 }
 /// as the patch runs): row k of poles is `rows(k)`, the curve over x at that step round.
 fn net(du: usize, rows: impl Fn(usize) -> Vec<[f64; 3]>) -> Net {
     let clamped = |d: usize| [vec![0.; d + 1], vec![1.; d + 1]].concat();
-    Net { du, dv: DEGREE, uknots: clamped(du), vknots: clamped(DEGREE),
-          poles: (0..=du).map(rows).collect(), weights: None }
+    Net::of(du, DEGREE, clamped(du), clamped(DEGREE),
+          (0..=du).map(rows).collect(), None)
 }
 
 pub fn build() -> Result<Brep, String> {

@@ -34,15 +34,15 @@ const FIT: f64 = 1e-5;
 /// knots 0, 1, …, 14, carried straight up. Its seam stands where the segment on the poles `first`
 /// to `first` + 3 starts.
 fn prism(first: usize) -> Result<Brep, String> {
-    let side = Net {
-        du: 3,
-        dv: 1,
-        uknots: (0..15).map(f64::from).collect(),
-        vknots: vec![0., 0., 1., 1.],
-        poles: (0..11).map(|k| POLES[(first + k) % 8])
+    let side = Net::of(
+        3,
+        1,
+        (0..15).map(f64::from).collect(),
+        vec![0., 0., 1., 1.],
+        (0..11).map(|k| POLES[(first + k) % 8])
             .map(|[x, y]| vec![[x, y, 0.], [x, y, HEIGHT]]).collect(),
-        weights: None,
-    };
+        None,
+    );
     Ok(lofted([0., 0., 0.], [0., 0., 1.], [0., HEIGHT], vec![vec![side]])?)
 }
 

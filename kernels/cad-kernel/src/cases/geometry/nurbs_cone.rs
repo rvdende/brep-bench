@@ -19,14 +19,14 @@ pub fn build() -> Result<Brep, String> {
     // the control point (i, 0) is 5cᵢ on the floor, (i, 1) the apex, both weighted wᵢ
     let poles = CIRCLE.iter().map(|c| vec![[R * c[0], R * c[1], 0.], [0., 0., APEX]]).collect();
     let weights = CIRCLE_W.iter().map(|&w| vec![w, w]).collect();
-    let net = Net {
-        du: 2,
-        dv: 1,
-        uknots: vec![0., 0., 0., 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1., 1., 1.],
-        vknots: vec![0., 0., 1., 1.],
+    let net = Net::of(
+        2,
+        1,
+        vec![0., 0., 0., 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1., 1., 1.],
+        vec![0., 0., 1., 1.],
         poles,
-        weights: Some(weights),
-    };
+        Some(weights),
+    );
     // the side as one sheet closed round u, in two faces; its edge at v = 1 is the apex, a pole
     let names = vec!["east".to_string(), "west".to_string()];
     let side = grid_sheet(&net, &[0., 0.5, 1.], &[0., 1.], &names, [true, false])?;

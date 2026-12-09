@@ -28,8 +28,8 @@ pub fn build() -> Result<Brep, String> {
     let edge = [LENGTH, 0., HEIGHT];
     let (top, end) = ([LENGTH - LEG, 0., HEIGHT], [LENGTH, 0., HEIGHT - LEG]);
     let poles = vec![top, [LENGTH - LEG / 2., 0., HEIGHT], edge, [LENGTH, 0., HEIGHT - LEG / 2.], end];
-    let quartic = BSpline { degree: 4, knots: vec![0., 0., 0., 0., 0., 1., 1., 1., 1., 1.], poles, weights: None,
-        periodic: false };
+    let quartic = BSpline::of(4, vec![0., 0., 0., 0., 0., 1., 1., 1., 1., 1.], poles, None,
+        false);
     // the piece's section: the two legs and the quartic between their ends, swept along +y
     let section = Profile { origin: edge, normal: [0., 1., 0.], names: vec![], loops: vec![vec![
         ProfileEdge::Line { a: top, b: edge },
