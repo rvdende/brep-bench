@@ -2,7 +2,7 @@
  "kernel": "cadrs",
  "version": "cadrs_kernel 0.2.12-beta (brep-bench runner 0.2.0)",
  "measured": "exact",
- "run": "2026-12-09T16:41:59Z",
+ "run": "2026-12-10T17:05:54Z",
  "host": {
   "cpu": "AMD Ryzen 5 7600X 6-Core Processor",
   "cores": 12,
@@ -32568,59 +32568,60 @@
    "case": "swept/tapered-thread-turned-once-in-mesh",
    "outcome": "built",
    "why": "",
-   "seconds": 3.914477579,
-   "cpu_seconds": 29.60238,
+   "seconds": 2.51079327,
+   "cpu_seconds": 19.59808,
    "time_places": 9,
-   "peak_mb": 708.4,
-   "own_seconds": 3.879099645,
-   "own_cpu_seconds": 29.566585279,
+   "peak_mb": 63.9,
+   "own_seconds": 2.50461074,
+   "own_cpu_seconds": 19.591383073,
    "measured": "step",
-   "volume": 4149.776060921082,
-   "area": 3465.785457304147,
-   "faces": 136381,
+   "volume": 4167.161103565893,
+   "area": 3530.2558704745857,
+   "faces": 241,
    "mesh": null,
    "centroid": [
-    38.15201440297655,
-    26.90265210932535,
-    6.193257763689261
+    38.153171340607834,
+    26.900361940128178,
+    6.19402087397298
    ],
    "inertia": [
     [
-     356010.37882275565,
-     12052.412826558473,
-     -3409.056110837439
+     358910.3761448137,
+     12187.51415099452,
+     -3403.6215969139967
     ],
     [
-     12052.412826558471,
-     213269.64292063226,
-     3910.6701399195745
+     12187.51415099452,
+     214684.38357520994,
+     3813.223841866796
     ],
     [
-     -3409.056110837439,
-     3910.6701399195745,
-     285979.39034394606
+     -3403.6215969139967,
+     3813.223841866796,
+     288290.55781562265
     ]
    ],
    "step": {
     "schema": "AUTOMOTIVE_DESIGN",
     "form": "advanced",
-    "solids": 2,
-    "shells": 2,
-    "faces": 136381,
-    "loops": 136387,
-    "edges": 212083,
-    "vertices": 75708,
+    "solids": 1,
+    "shells": 1,
+    "faces": 241,
+    "loops": 241,
+    "edges": 568,
+    "vertices": 329,
     "surfaces": {
-     "plane": 136381
+     "bspline": 239,
+     "plane": 2
     },
     "curves": {
-     "line": 212083
+     "bspline": 568
     },
-    "triangles": 135030,
+    "triangles": 0,
     "unpaired": 0,
-    "bytes": 157559613,
-    "gzipped": 36842909,
-    "kept": false
+    "bytes": 4524127,
+    "gzipped": 1496278,
+    "kept": true
    }
   },
   {
