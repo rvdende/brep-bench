@@ -12,6 +12,15 @@
          first call JIT-compiling the compiler (hundreds of ms against a few of building). -->
     <PublishAot>true</PublishAot>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Start-up. A dehydrated image is rebuilt in memory on every start, and a position-independent
+         one has its million pointers relocated by the loader; together about four-fifths of a start
+         that builds nothing. Neither: the image is mapped as linked, and only the pages touched are
+         read. The binary is larger (52 MB for 44). -->
+    <IlcDehydrate>false</IlcDehydrate>
+    <PositionIndependentExecutable>false</PositionIndependentExecutable>
+    <!-- Nothing the runner reads is fetched: XML's URL resolver would compile in HTTP, sockets and TLS. -->
+    <XmlResolverIsNetworkingEnabledByDefault>false</XmlResolverIsNetworkingEnabledByDefault>
+    <EventSourceSupport>false</EventSourceSupport>
     <DefaultItemExcludes>$(DefaultItemExcludes);upstream/**;cases/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>

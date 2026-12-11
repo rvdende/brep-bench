@@ -469,14 +469,9 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
         name = r["kernel"]
         row = r["rows"].get(cid)
         stl = os.path.join(ROOT, "results", "meshes", name, cid + ".stl")
-        href = mb = None
-        if row and os.path.exists(stl):
-            keep_file(stl, os.path.join(SITE, "meshes", name, cid + ".stl"))
-            href = f"{up}meshes/{e(name)}/{e(cid)}.stl"
-            mb = os.path.getsize(stl) / 1e6
+        has_stl = bool(row) and os.path.exists(stl)
         # its STEP file, what the viewer shows where the run kept it (run.py's STEP_KEPT),
-        # gzipped, or unzipped as a run before STEP_SUFFIX kept it; its triangles are shown only
-        # where there is none, or it cannot be read
+        # gzipped, or unzipped as a run before STEP_SUFFIX kept it
         step_href = step_mb = None
         kept = [x for x in (STEP_SUFFIX, ".step") if os.path.exists(stl[:-len(".stl")] + x)]
         if row and (row.get("step") or {}).get("faces") and kept:
@@ -484,6 +479,13 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
                       os.path.join(SITE, "meshes", name, cid + kept[0]))
             step_href = f"{up}meshes/{e(name)}/{e(cid)}{kept[0]}"
             step_mb = os.path.getsize(stl[:-len(".stl")] + kept[0]) / 1e6
+        # its triangles, copied into the site only where it has no STEP file there: GitHub Pages
+        # publishes at most 1 GB, and the triangles of every result came to some 6 GB
+        href = mb = None
+        if has_stl and not step_href:
+            keep_file(stl, os.path.join(SITE, "meshes", name, cid + ".stl"))
+            href = f"{up}meshes/{e(name)}/{e(cid)}.stl"
+            mb = os.path.getsize(stl) / 1e6
         src = source(registry.get(name, {}), cid)
         code = None
         if src and os.path.exists(src):
@@ -507,7 +509,7 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
                         # a parameterized case's public numbers, which its probes move
                         "public": c["family"].public if c.get("family") else None,
                         "likeness": likeness.likeness(stl_tris(stl), ref)["iou"]
-                                    if ref is not None and href else None})
+                                    if ref is not None and has_stl else None})
     # which other results each agrees with
     for en in entries:
         en["friends"] = [o["name"] for o in entries if o is not en
@@ -611,8 +613,8 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
         if has_view:
             # what the viewer draws: the entry's B-rep, its STEP file's faces, each colored by its
             # surface, its edges drawn between them; only where it has no STEP file to show (its
-            # kernel wrote none, or it was too large to keep: `unshown` says which), or the file
-            # cannot be read, its triangles instead
+            # kernel wrote none, or it was too large to keep: `unshown` says which), its triangles
+            # instead, the only entries whose triangles the site keeps
             out.append("<div id=view hidden" + (f" data-reference='{ref_en['stl']}'" if ref_en
                                                 else "") + "><div class=stage><canvas id=viewer></canvas>"
                        # turning while the solid is read and meshed (and while the viewer's

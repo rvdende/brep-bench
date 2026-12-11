@@ -329,9 +329,33 @@ jobs:
           restore-keys: bench-results-
       - name: Render the scoreboard and the case pages
         run: python3 harness/site.py
+      # named for the attempt: a re-run's artifact sits beside the earlier attempts' in the same
+      # run, and deploy-pages refuses a name that more than one artifact has
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: site
+      # the run's artifact list can lag the upload by a while, and deploy-pages reads it only once
+      - name: Wait for the site artifact to be listed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: github-pages-${{ github.run_attempt }}
+        run: |
+          for i in $(seq 60); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$NAME" --jq '.total_count' || echo "an error")
+            if [ "$n" = 1 ]; then exit 0; fi
+            echo "$NAME is not listed yet ($n found); checking again in 10s"
+            sleep 10
+          done
+          echo "::error::$NAME was still not listed after 10 minutes"
+          exit 1
+      # deploy-pages names the Pages deployment after the commit (GITHUB_SHA, no input changes it),
+      # so every attempt of a run, and every scheduled or dispatched run of the same commit, asks
+      # for the same deployment.  Once one stalls and times out, the later ones get no status from
+      # Pages and time out too (run 48620294278, four attempts): re-running cannot clear it, a new
+      # commit on main does.
       - name: Deploy the site
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
