@@ -302,18 +302,18 @@
       "binary": ["kernels/cadrs/target/release/brep-bench-cadrs"]
     },
     {
-      "name": "cadrs-lean",
+      "name": "leancad",
       "kernel": "https://github.com/netrondev/leancad",
       "license": "MIT OR Apache-2.0",
       "software": [],
       "backend": "Lean 4",
-      "frontend": "Lean 4 (an experiment: exact arithmetic, no floating point)",
-      "build": ["env", "-C", "kernels/cadrs-lean", "lake", "build"],
-      "command": ["kernels/cadrs-lean/.lake/build/bin/brep-bench-cadrs-lean"],
-      "version": ["kernels/cadrs-lean/.lake/build/bin/brep-bench-cadrs-lean", "--version"],
-      "source": "kernels/cadrs-lean/cases/{category}/{name_snake}.lean",
+      "frontend": "Lean 4 (an experiment: exact arithmetic for planes and quadrics, floating point for sheets of any other kind)",
+      "build": ["env", "-C", "kernels/leancad", "lake", "build"],
+      "command": ["kernels/leancad/.lake/build/bin/brep-bench-leancad"],
+      "version": ["kernels/leancad/.lake/build/bin/brep-bench-leancad", "--version"],
+      "source": "kernels/leancad/cases/{category}/{name_snake}.lean",
       "step": true,
-      "binary": ["kernels/cadrs-lean/.lake/build/bin/brep-bench-cadrs-lean"]
+      "binary": ["kernels/leancad/.lake/build/bin/brep-bench-leancad"]
     },
     {
       "name": "smlib",

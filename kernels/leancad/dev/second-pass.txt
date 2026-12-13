@@ -1,0 +1,34 @@
+Left for the second pass (2026-12-13):
+- swept/hypoid-gear-cut-by-its-pinion: loop open at (26.724496, 11.900612, 16.491085). The flank's sheet folds at a cusp 2e-3 past
+  where the edge's sheet covers it; the spur between is kept. Looking for a second near minimum in `least` did not fix it.
+- swept/bull-nose-along-a-looping-spline: curve parted at its two tightest places (r 1.79); loop open at (10, 11.835938, -1.470663).
+  True volume by an independent sum: 10956.986453 (cad-kernel 10956.98646 agrees; cadrs's 10956.93979 is 4.3e-6 off).
+- Net.lean `Strand.met`: `size * 4e-6` (was 1e-5) is a number fitted between two failures. Replace by a rule from the geometry before committing.
+- fillet/tee-of-two-cylinders: passed in the 13:58 UTC official run, refused in the 18:24 one; loop open at (-0.931174, -3.334376, 4.988180), sheet 3. Not looked into.
+- integration/nist-ctc-01: over 60 s in the exact kernel. Not known yet whether its answer is right.
+- Rounds: cadrs never crosses a round with the face it touches; it takes the contact line it has (`fillet.rs`, head). Ours searches for that
+  crossing and matches near-tangent ends by the angle between the sheets. Handing the contact lines over would do without.
+
+Exact numbers with a root within a root (the golf ball's √(1 + φ²)): try HexNumberField of github.com/leanprover/hex
+(real algebraic numbers, core without Mathlib, Lean 4.36) in place of Surd on that one case first; measure its speed.
+A proved check of a result would want it too. (Pointed out 2026-12-13.)
+Beside it hex-real-roots (certified counts of the real roots of integer polynomials, squarefree): for telling how many
+crossings there are where two nearly meet, as Trace.lean's allRoots cannot; polynomial surfaces only. The two bring some
+20 packages: a package of its own if at all, the kernel stays core Lean. Not before its timings against Surd are seen.
+A draft of nested roots in Surd itself (over d a b: a + b√d; no hex, which takes 5-27 ms an operation) is in
+~/.cache/leancad-nested-root-draft: Surd.lean compiles there, the rest not yet. Still to do there: = and ≠ on exact numbers
+go by how they are written (Curve.lean, Ops.lean, Val.insert), the golf ball's case, the theorems of proofs/Proofs/Surd.lean;
+watch the speed where Brep.lean counts on rootOf refusing. Check the 49 exact cases against its base.jsonl.
+Curves and surfaces in the Lean libraries (read by another session, none tried): hex-resultant + hex-mv-poly for the exact places
+where a crossing of two quadrics turns back or passes itself, hex-real-roots to count its branches between them (Trace.lean looks
+for both in floats); first test: one quadric-quadric crossing against Trace.lean's turning points. Not for sweeps; coefficients with
+roots may be a trouble. Mathlib for proofs: InnerProductSpace/NormDet (area under a linear map), Calculus/ImplicitFunction
+(crossings are smooth where not tangent), ConstantSpeed, BoundedVariation, Tactic/Inclusion, RingTheory/Polynomial/Bernstein.
+The user: a gear (helicon-face-gear-hobbed-by-its-worm and the like) is one tooth, copied round. As a kernel rule: a shape that a turn
+of 1/n about an axis takes to itself says so; crossings are found for one sheet of each orbit only, and the pieces, corners and
+faces turned n times. For the missing hobbed gears, the bevel gear (166 s of CPU), cutters, knurls.
+RELATED.md in the kernel's folder is the map of all this.
+REFERENCE WRONG: swept/drum-screwed-across-ring-sector, area 200.4542804525 should be 200.454408971452 (volume 62.5700536546 should be
+62.570053683997). Directly: at radius r the drum covers angles within a(r) = acos((r² + 99)/(20 r)) of its middle, so the groove's
+section at any angle is between r = 9 and 11, |z - kφ| ≤ 1/2 + k a(r), k = 1/(4π): volume and area are single integrals. Ours and
+cadrs's agree with that to 1e-11. To be put right in the bench only with the user's yes.
