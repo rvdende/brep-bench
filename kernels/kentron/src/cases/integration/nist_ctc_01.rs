@@ -13,19 +13,20 @@
 //!   walls meet the plate's underside, are rounded to 10, the rounds ending on the waist's curved
 //!   walls.
 //! - A hexagonal boss 100 across its flats on the top, 50 high, its top edges chamfered 5
-//!   (kentron's chamfer) and its root rounded to 5.
+//!   (kentron's chamfer) and its root rounded to 5 (kentron's fillet, mitred at its corners).
 //!
-//! The two chains of rounds are built by Booleans, not kentron's fillet: each chain turns round a
-//! sharp outside corner (a lug's, the boss's), where the two rounds are mitred, and kentron's
-//! fillet does not yet join rounds at a corner (it stops each at the edge's end with a flat cap).
-//! Each round is the band beside its walls less the cylinder the rolling ball's centre line
-//! bounds, which is the same solid. (Flagged in `workarounds.toml`.)
+//! The lugs' root rounds are built by Booleans, not kentron's fillet: each chain turns round the
+//! lug's sharp outside corner, where its two rounds are mitred, and runs out where the lug's wall
+//! meets the waist's curved wall; kentron 0.24.0's fillet mitres the corner but leaves too much
+//! where the rounds run out (792 mm³). Each round is the band beside its walls less the cylinder
+//! the rolling ball's centre line bounds, which is the same solid. (Flagged in `workarounds.toml`.)
+//!
 //! - Holes right through: four of diameter 25 at (±160, ±45), four of diameter 35 at
 //!   (±325, ±175) through the lugs, a slot 40 wide from x = −325 to −245 with round ends, and a
 //!   slot 100 by 50 from x = 235 to 335 with its corners rounded to 10.
 //! - Two drills into the waist's lower wall at x = ±30, z = −25: diameter 20, 45 deep, with a
 //!   118° point.
-use crate::bench::{d, edge_through, p, v};
+use crate::bench::{edge_through, p, v};
 use crate::Refusal;
 use kentron::blend;
 use kentron::boolean;
@@ -129,21 +130,16 @@ pub fn build(m: &mut Model) -> Result<Shape, Refusal> {
         })
         .collect::<Result<Vec<_>, _>>()?;
     let boss = blend::chamfer(m, boss, &top, 5.0)?;
-    // Its root rounded to 5, the rounds mitred at its corners: the hexagonal ring 5 wide round
-    // it on the plate, 5 high, less the cylinder of each side's round.
-    let ring = prism(m, &hexagon(55.0), 0.0, 5.0)?;
-    let inside = prism(m, &hexagon(50.0), -1.0, 6.0)?;
-    let mut rolled = vec![inside];
-    for k in 0..6 {
-        let a = (60.0 * k as f64).to_radians();
-        let start = p(55.0 * a.cos() + 50.0 * a.sin(), 55.0 * a.sin() - 50.0 * a.cos(), 5.0);
-        let along = d(-a.sin(), a.cos(), 0.0);
-        rolled.push(Cylinder::new(5.0, 100.0).with_frame(Frame::from_z(start, along)).build(m)?);
-    }
-    let rolled = boolean::union_all(m, &rolled)?;
-    rounds.push(boolean::difference(m, ring, rolled)?);
-
-    let mut solids = vec![plate, boss];
+    // On the plate, its root rounded to 5 in one call, the rounds mitred at its corners.
+    let part = boolean::union(m, plate, boss)?;
+    let root = (0..6)
+        .map(|k| {
+            let a = (60.0 * k as f64).to_radians();
+            edge_through(m, part, p(50.0 * a.cos(), 50.0 * a.sin(), 0.0))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let part = blend::fillet(m, part, &root, 5.0)?;
+    let mut solids = vec![part];
     solids.extend(rounds);
     let part = boolean::union_all(m, &solids)?;
 

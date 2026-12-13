@@ -5,11 +5,9 @@
 //!
 //! The ring is its meridian quadrilateral revolved. The thread is its section in a half-plane
 //! through the worm's axis screwed along the pitch cone (`build::tapered`, exact: its corners
-//! conical helices), cut to its ends (`gears::tapered_thread`). The sweep cut from the blank
-//! (`sweeps::cut_from`) takes the thread on the kernel's smooth road: the walls its flanks' contact
-//! curves and its edges sweep, tracked over the roll and fitted, trimmed as a plug of a few
-//! neighbouring tooth spaces, one of them turned into its thirty copies and those cut from the
-//! ring at once.
+//! conical helices), cut to its ends (`gears::tapered_thread`).
+//! Ask the kernel to choose a sweep cut with 0.9 mm envelope tolerance.
+//! A section fit approximates both the remaining blank and the tooth spaces.
 use crate::gears::{cut_in_mesh, tapered_thread};
 use crate::sketch::polygon;
 use cad_kernel::build::revolve;
@@ -20,5 +18,5 @@ pub fn build() -> Result<Brep, String> {
     let quad = polygon(&[[40., 0., -9.], [52., 0., -9.], [52., 0., -1.7], [40., 0., -0.3]]);
     let ring = revolve(&quad, [0.; 3], [0., 0., 1.], TAU)?;
     let at = [0., 30., 6.];
-    cut_in_mesh(&ring, &tapered_thread(at, 0., 52.)?, at)
+    cut_in_mesh(&ring, &tapered_thread(at, 0., 52.)?, at, 0.9)
 }
