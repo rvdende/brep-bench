@@ -5,10 +5,11 @@ code as HTML, escaped, its tokens in <span>s whose classes style.css colours:
   t a type (a Capitalised name), f a function called or defined, m a macro or an attribute.
 
 A language is told by the file's extension: Rust (.rs), Python (.py), Rhai (.rhai),
-Firmament (.firmament) and Solvent (.sv); any other file comes back escaped and nothing more.
+Firmament (.firmament), Solvent (.sv) and Lean (.lean); any other file comes back escaped and nothing more.
 `loc(code, path)` counts its lines of code by the same lexers, leaving out comments. A lexer here is a
 list of patterns tried in order at each place, not a parser: it knows strings and comments from
-code, and names by their spelling and by whether a `(` follows them. Standard library only."""
+code, and names by their spelling and by whether a `(` follows them (in Lean, whose calls have no
+brackets, by whether a name stands first and an argument follows it). Standard library only."""
 import html
 import os
 import re
@@ -23,6 +24,11 @@ RHAI_KEYWORDS = """as break catch const continue do else export fn for if import
     private return switch throw try until while""".split()
 SOLVENT_KEYWORDS = """use unit param component in repeat cycle ring about as when claim fix private
     construction preview some not and or over at next prev""".split()
+LEAN_KEYWORDS = """abbrev at by calc class def deriving do else end example extends for from fun have
+    if import in inductive infix infixl infixr instance let local macro match mut mutual namespace
+    noncomputable notation opaque open partial prefix private protected public rec return scoped
+    section set_option show structure syntax termination_by then theorem lemma axiom universe
+    unless unsafe variable where while with""".split()
 
 NUMBER = r"\b(?:0[xob][0-9a-fA-F_]+|\d[\d_]*(?:\.\d[\d_]*|\.(?![.\w]))?(?:[eE][+-]?\d[\d_]*)?)"
 BLOCK = r"/\*[\s\S]*?\*/"
@@ -70,7 +76,30 @@ LEXERS = {
         ("n", NUMBER + r"(?:[a-zA-Z]+\b)?"),  # a length or an angle with its unit: 5mm, 90deg
         ("id", r"[A-Za-z_]\w*"),
     ], SOLVENT_KEYWORDS, ["true", "false"]),
+    ".lean": lexer([
+        # A block comment may hold others (one deep, here).
+        ("c", r"--[^\n]*|/-(?:/-[\s\S]*?-/|(?!/-|-/)[\s\S])*-/"),
+        ("s", r"(?:\b[a-z]!)?" + DQ + r"|(?<!\w)'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^'\\\n])'"),
+        ("m", r"@\[[^\]\n]*\]|\#[a-z]\w*"),
+        ("n", NUMBER),
+        ("id", r"[^\W\d][\w']*[?!]?"),
+    ], LEAN_KEYWORDS, ["true", "false", "sorry"]),
 }
+
+
+def lean_call(code, start, end):
+    """Whether the Lean name at `start` to `end` is defined there, or called: first in its
+    expression, or a method's after a dot, with an argument after it."""
+    before = code[code.rfind("\n", 0, start) + 1:start]
+    if re.search(r"\b(?:def|abbrev|theorem|lemma) +(?:[\w.]+\.)?$", before):
+        return True
+    if re.match(r"(?: +[\w']+)* *:(?!=)", code[end:]):  # names being given a type
+        return False
+    after = re.match(r" +(?:[(\[⟨\"\d]|\.?([^\W\d][\w']*))", code[end:end + 40])
+    if not after or after.group(1) in LEAN_KEYWORDS:
+        return False
+    return not before.strip() or re.search(
+        r"(?:[^\w\s)\]⟩'\"?!]|(?<![\w.])(?:let|do|if|then|else|return|in|by|match)) *$", before) is not None
 
 
 def kind(name, after, keywords, constants):
@@ -99,6 +128,11 @@ def tokens(code, lex):
             cls = "m"
         elif cls == "id":
             cls = kind(text, code[end:end + 40], keywords, constants)
+            if keywords == LEXERS[".lean"][1]:
+                if cls in (None, "f"):
+                    cls = "f" if lean_call(code, start, end) else None
+                elif cls == "b" and text[0].isupper():  # a type's short name, as P3 is
+                    cls = "t"
         elif cls == "s" and text.startswith(('"""', "'''")) \
                 and not code[code.rfind("\n", 0, start) + 1:start].strip():
             cls = "c"

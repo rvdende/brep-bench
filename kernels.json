@@ -302,6 +302,20 @@
       "binary": ["kernels/cadrs/target/release/brep-bench-cadrs"]
     },
     {
+      "name": "cadrs-lean",
+      "kernel": "https://github.com/netrondev/leancad",
+      "license": "MIT OR Apache-2.0",
+      "software": [],
+      "backend": "Lean 4",
+      "frontend": "Lean 4 (an experiment: exact arithmetic, no floating point)",
+      "build": ["env", "-C", "kernels/cadrs-lean", "lake", "build"],
+      "command": ["kernels/cadrs-lean/.lake/build/bin/brep-bench-cadrs-lean"],
+      "version": ["kernels/cadrs-lean/.lake/build/bin/brep-bench-cadrs-lean", "--version"],
+      "source": "kernels/cadrs-lean/cases/{category}/{name_snake}.lean",
+      "step": true,
+      "binary": ["kernels/cadrs-lean/.lake/build/bin/brep-bench-cadrs-lean"]
+    },
+    {
       "name": "smlib",
       "kernel": "https://github.com/NVIDIA-Omniverse/usd-brep",
       "license": "Apache-2.0",

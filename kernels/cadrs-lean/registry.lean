@@ -1,0 +1,101 @@
+import cases.primitives.box
+import cases.primitives.cone_frustum
+import cases.primitives.cylinder
+import cases.primitives.extruded_l
+import cases.primitives.revolved_sector
+import cases.primitives.revolved_washer
+import cases.primitives.sphere
+import cases.primitives.torus
+import cases.boolean.boss_on_a_lobe_of_the_same_radius
+import cases.boolean.box_minus_through_cylinder
+import cases.boolean.boxes_common
+import cases.boolean.boxes_cut
+import cases.boolean.boxes_sharing_a_face
+import cases.boolean.boxes_sharing_part_of_a_face
+import cases.boolean.boxes_union
+import cases.boolean.chain_of_three_balls_halved
+import cases.boolean.chain_of_three_balls
+import cases.boolean.countersink_undercutting_a_counterbore
+import cases.boolean.cross_drilled_cube
+import cases.boolean.diamond_plug_square_bore
+import cases.boolean.drilled_plate
+import cases.boolean.elbow_tighter_than_its_tube
+import cases.boolean.golf_ball
+import cases.boolean.half_cylinder_boss_tangent
+import cases.boolean.half_torus
+import cases.boolean.hemisphere
+import cases.boolean.indexed_pattern
+import cases.boolean.linked_tori
+import cases.boolean.napkin_ring
+import cases.boolean.nested_shells
+import cases.boolean.offset_hole_sphere
+import cases.boolean.plate_cross_drilled_through_its_holes
+import cases.boolean.reuleaux_tetrahedron
+import cases.boolean.ring_of_balls
+import cases.boolean.skew_cylinders_united
+import cases.boolean.sphere_lens
+import cases.boolean.sphere_pocket
+import cases.boolean.spheres_union
+import cases.boolean.steinmetz_common
+import cases.boolean.steinmetz_union
+import cases.boolean.stepped_shaft
+import cases.boolean.thread_crest_on_the_shank_across_its_runout
+import cases.boolean.tori_common
+import cases.boolean.tube_flush_ends
+import cases.boolean.tube
+import cases.boolean.unequal_lens_aslant
+import cases.chamfer.cube_all_edges
+import cases.chamfer.cube_all_edges_mitered
+import cases.chamfer.octahedron_all_edges
+
+/-- The cases under their names. -/
+def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
+  ("primitives/box", Bench.primitives.box.solid),
+  ("primitives/cone-frustum", Bench.primitives.cone_frustum.solid),
+  ("primitives/cylinder", Bench.primitives.cylinder.solid),
+  ("primitives/extruded-l", Bench.primitives.extruded_l.solid),
+  ("primitives/revolved-sector", Bench.primitives.revolved_sector.solid),
+  ("primitives/revolved-washer", Bench.primitives.revolved_washer.solid),
+  ("primitives/sphere", Bench.primitives.sphere.solid),
+  ("primitives/torus", Bench.primitives.torus.solid),
+  ("boolean/boss-on-a-lobe-of-the-same-radius", Bench.boolean.boss_on_a_lobe_of_the_same_radius.solid),
+  ("boolean/box-minus-through-cylinder", Bench.boolean.box_minus_through_cylinder.solid),
+  ("boolean/boxes-common", Bench.boolean.boxes_common.solid),
+  ("boolean/boxes-cut", Bench.boolean.boxes_cut.solid),
+  ("boolean/boxes-sharing-a-face", Bench.boolean.boxes_sharing_a_face.solid),
+  ("boolean/boxes-sharing-part-of-a-face", Bench.boolean.boxes_sharing_part_of_a_face.solid),
+  ("boolean/boxes-union", Bench.boolean.boxes_union.solid),
+  ("boolean/chain-of-three-balls-halved", Bench.boolean.chain_of_three_balls_halved.solid),
+  ("boolean/chain-of-three-balls", Bench.boolean.chain_of_three_balls.solid),
+  ("boolean/countersink-undercutting-a-counterbore", Bench.boolean.countersink_undercutting_a_counterbore.solid),
+  ("boolean/cross-drilled-cube", Bench.boolean.cross_drilled_cube.solid),
+  ("boolean/diamond-plug-square-bore", Bench.boolean.diamond_plug_square_bore.solid),
+  ("boolean/drilled-plate", Bench.boolean.drilled_plate.solid),
+  ("boolean/elbow-tighter-than-its-tube", Bench.boolean.elbow_tighter_than_its_tube.solid),
+  ("boolean/golf-ball", Bench.boolean.golf_ball.solid),
+  ("boolean/half-cylinder-boss-tangent", Bench.boolean.half_cylinder_boss_tangent.solid),
+  ("boolean/half-torus", Bench.boolean.half_torus.solid),
+  ("boolean/hemisphere", Bench.boolean.hemisphere.solid),
+  ("boolean/indexed-pattern", Bench.boolean.indexed_pattern.solid),
+  ("boolean/linked-tori", Bench.boolean.linked_tori.solid),
+  ("boolean/napkin-ring", Bench.boolean.napkin_ring.solid),
+  ("boolean/nested-shells", Bench.boolean.nested_shells.solid),
+  ("boolean/offset-hole-sphere", Bench.boolean.offset_hole_sphere.solid),
+  ("boolean/plate-cross-drilled-through-its-holes", Bench.boolean.plate_cross_drilled_through_its_holes.solid),
+  ("boolean/reuleaux-tetrahedron", Bench.boolean.reuleaux_tetrahedron.solid),
+  ("boolean/ring-of-balls", Bench.boolean.ring_of_balls.solid),
+  ("boolean/skew-cylinders-united", Bench.boolean.skew_cylinders_united.solid),
+  ("boolean/sphere-lens", Bench.boolean.sphere_lens.solid),
+  ("boolean/sphere-pocket", Bench.boolean.sphere_pocket.solid),
+  ("boolean/spheres-union", Bench.boolean.spheres_union.solid),
+  ("boolean/steinmetz-common", Bench.boolean.steinmetz_common.solid),
+  ("boolean/steinmetz-union", Bench.boolean.steinmetz_union.solid),
+  ("boolean/stepped-shaft", Bench.boolean.stepped_shaft.solid),
+  ("boolean/thread-crest-on-the-shank-across-its-runout", Bench.boolean.thread_crest_on_the_shank_across_its_runout.solid),
+  ("boolean/tori-common", Bench.boolean.tori_common.solid),
+  ("boolean/tube-flush-ends", Bench.boolean.tube_flush_ends.solid),
+  ("boolean/tube", Bench.boolean.tube.solid),
+  ("boolean/unequal-lens-aslant", Bench.boolean.unequal_lens_aslant.solid),
+  ("chamfer/cube-all-edges", Bench.chamfer.cube_all_edges.solid),
+  ("chamfer/cube-all-edges-mitered", Bench.chamfer.cube_all_edges_mitered.solid),
+  ("chamfer/octahedron-all-edges", Bench.chamfer.octahedron_all_edges.solid)]

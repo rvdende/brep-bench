@@ -1,0 +1,23 @@
+name = "brep_bench_cadrs_lean"
+version = "0.1.0"
+defaultTargets = ["brep-bench-cadrs-lean"]
+
+# A case is built when it is run, not as the program starts.
+[leanOptions]
+compiler.extract_closed = false
+
+[[require]]
+name = "leancad"
+git = "https://github.com/netrondev/leancad"
+rev = "0571d2b69a73d0d05d474ecccf862d9b43d26407"
+
+[[lean_lib]]
+name = "cases"
+globs = ["cases.+"]
+
+[[lean_lib]]
+name = "registry"
+
+[[lean_exe]]
+name = "brep-bench-cadrs-lean"
+root = "Main"
