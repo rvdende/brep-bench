@@ -1,6 +1,6 @@
 //! A torus swept continuously under two turns. Only public kernel operations build geometry.
 use cad_kernel::build::torus;
-use cad_kernel::swept::closed::ring;
+use cad_kernel::sweeps::ring;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 

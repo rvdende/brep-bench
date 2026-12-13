@@ -39,3 +39,17 @@ pub fn plan_prism(m: &mut Model, z: f64, steps: &[kentron::sketch::Step], height
     let plan = sketch::profile(m, plane, steps, Outcome::Face)?;
     Ok(sweep::extrude(m, plan, Vector::new(0.0, 0.0, height))?.shape)
 }
+
+/// The block [0, 10] × [0, 10] × [0, 30] grooved along y by the cylinder of radius 5 about the line
+/// x = 5, z = 30, and its two knife edges, along x = 0 and x = 10 at z = 30.
+pub fn half_round_groove(m: &mut Model) -> Result<(Shape, [Shape; 2]), crate::Refusal> {
+    use crate::bench::{edge_through, frame, p};
+    use kentron::boolean;
+    use kentron::math::Direction;
+    use kentron::primitives::{Cuboid, Cylinder};
+    let block = Cuboid::new(10.0, 10.0, 30.0).build(m)?;
+    let groove = Cylinder::new(5.0, 12.0).with_frame(frame(p(5.0, -1.0, 30.0), Direction::Y)).build(m)?;
+    let grooved = boolean::difference(m, block, groove)?;
+    let knives = [edge_through(m, grooved, p(0.0, 5.0, 30.0))?, edge_through(m, grooved, p(10.0, 5.0, 30.0))?];
+    Ok((grooved, knives))
+}

@@ -7,7 +7,7 @@
 "geometry/ellipsoid-half" = "no ellipsoid"
 "geometry/nurbs-cone" = "no face closed on the seam of a clamped surface"
 "geometry/nurbs-sphere" = "no face closed on the seam of a clamped surface"
-"integration/nist-ctc-01" = "no fillet of edges meeting at a corner"
+"integration/nist-ctc-01" = "lug root rounds by Booleans: the fillet leaves too much where they run out onto a curved wall"
 "loft/slab-pinched-on-four-guides" = "no loft along guides"
 "loft/square-spire-on-four-guides" = "no loft along guides"
 "loft/square-to-octagon" = "no loft pairing a corner with a side"

@@ -106,7 +106,7 @@ pub fn worm_thread(at: V, from: f64, to: f64) -> Result<Brep, String> {
 /// axis, t from 0 to 60π: the kernel's arrangement cutting the sweep from the blank
 /// (`sweeps::cut_from`).
 pub fn hobbed(blank: &Brep, at: V, from: f64, to: f64) -> Result<Brep, String> {
-    cut_in_mesh(blank, &worm_thread(at, from, to)?, at)
+    cut_in_mesh(blank, &worm_thread(at, from, to)?, at, cad_kernel::geom::tolerance(blank.size()))
 }
 
 /// The tapered worm's thread on the line through `at` along the x axis, from x = `from` to `to`
@@ -134,9 +134,8 @@ pub fn tapered_thread(at: V, from: f64, to: f64) -> Result<Brep, String> {
 /// `blank` less what `thread`, on the line through `at` along x, passes through as it turns by t
 /// about its axis while the gear turns by t/30 about the z axis, t from 0 to 60π
 /// (`sweeps::cut_from`).
-pub fn cut_in_mesh(blank: &Brep, thread: &Brep, at: V) -> Result<Brep, String> {
+pub fn cut_in_mesh(blank: &Brep, thread: &Brep, at: V, tol: f64) -> Result<Brep, String> {
     let path = in_mesh(turn(at, [1., 0., 0.], 1.), 1. / 30.);
-    cad_kernel::sweeps::cut_from(blank, thread, &path, [0., 60. * std::f64::consts::PI], 0.01,
-        cad_kernel::geom::tolerance(blank.size()))
+    cad_kernel::sweeps::cut_from(blank, thread, &path, [0., 60. * std::f64::consts::PI], 0.01, tol)
         .map_err(|why| format!("the worm's sweep not cut: {why:?}"))
 }

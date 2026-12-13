@@ -8,7 +8,7 @@ publish = false
 
 [dependencies]
 # a release, exactly: the board says which, and moving to another is a change made here
-kentron = "=0.23.0"
+kentron = "=0.24.0"
 
 [profile.release]
 debug = 0

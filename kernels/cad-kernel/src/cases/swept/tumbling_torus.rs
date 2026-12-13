@@ -2,16 +2,10 @@
 //! about the vertical line through (2, 0, 0) and then by −t about the line through (0, 0.5, 0.5)
 //! along x, as t runs from −75° to 75°.
 //!
-//! Built by the kernel's sweep of a ring under any rigid motion (`swept::closed::ring`): a torus is
-//! a tool of revolution whose meridian is a loop clear of its axis, so its contact under the
-//! instant's twist is read meridian by meridian in closed form — here two curves at every
-//! instant, the outer touching all round and the inner folding four times. Each curve sweeps a
-//! tube, fitted; the inner one is dipped into the tool between its touching pieces and entered
-//! only where it stands outside the torus at both end poses. The box is split by the tubes and the
-//! torus where it starts and stops at once, its cells classified by membership, and the result
-//! judged by the sweep's definition before it is returned.
+//! The kernel chooses between the core circle's offset and the contact
+//! sheets of the ring. Both use the original tube fitting tolerance.
 use cad_kernel::build::torus;
-use cad_kernel::swept::closed::ring;
+use cad_kernel::sweeps::ring;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 
