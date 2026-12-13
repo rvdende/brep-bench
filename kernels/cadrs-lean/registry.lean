@@ -1,11 +1,3 @@
-import cases.primitives.box
-import cases.primitives.cone_frustum
-import cases.primitives.cylinder
-import cases.primitives.extruded_l
-import cases.primitives.revolved_sector
-import cases.primitives.revolved_washer
-import cases.primitives.sphere
-import cases.primitives.torus
 import cases.boolean.boss_on_a_lobe_of_the_same_radius
 import cases.boolean.box_minus_through_cylinder
 import cases.boolean.boxes_common
@@ -13,8 +5,8 @@ import cases.boolean.boxes_cut
 import cases.boolean.boxes_sharing_a_face
 import cases.boolean.boxes_sharing_part_of_a_face
 import cases.boolean.boxes_union
-import cases.boolean.chain_of_three_balls_halved
 import cases.boolean.chain_of_three_balls
+import cases.boolean.chain_of_three_balls_halved
 import cases.boolean.countersink_undercutting_a_counterbore
 import cases.boolean.cross_drilled_cube
 import cases.boolean.diamond_plug_square_bore
@@ -41,23 +33,413 @@ import cases.boolean.steinmetz_union
 import cases.boolean.stepped_shaft
 import cases.boolean.thread_crest_on_the_shank_across_its_runout
 import cases.boolean.tori_common
-import cases.boolean.tube_flush_ends
 import cases.boolean.tube
+import cases.boolean.tube_flush_ends
 import cases.boolean.unequal_lens_aslant
+import cases.chamfer.ball_in_conical_seat_distance_1_angle_45
+import cases.chamfer.ball_in_conical_seat_distance_2_angle_30
+import cases.chamfer.ball_in_conical_seat_distance_3_angle_15
+import cases.chamfer.ball_on_plate_rim_distance_1_angle_50
+import cases.chamfer.ball_on_plate_rim_distance_2_angle_40
+import cases.chamfer.ball_on_plate_rim_distance_2_angle_45
+import cases.chamfer.ball_on_post_two_distances
+import cases.chamfer.ball_segment_rim_chamfered_to_its_center
+import cases.chamfer.ball_segment_rim_two_distances
+import cases.chamfer.block_ridge
+import cases.chamfer.bored_ball_rim_chamfered_through_its_bore
+import cases.chamfer.bored_ball_rim_two_distances
+import cases.chamfer.box_top_asymmetric
+import cases.chamfer.capped_frustum_rim_distance_1_angle_45
+import cases.chamfer.capped_frustum_rim_distance_1_angle_60
+import cases.chamfer.capped_frustum_rim_distance_2_angle_45
 import cases.chamfer.cube_all_edges
 import cases.chamfer.cube_all_edges_mitered
+import cases.chamfer.cylinder_rim_to_point
+import cases.chamfer.half_round_groove_knife_edges
+import cases.chamfer.hemisphere_rim_chamfered_to_its_center
+import cases.chamfer.hemisphere_rim_distance_1_angle_45
+import cases.chamfer.hemisphere_rim_distance_2_angle_45
+import cases.chamfer.hemisphere_rim_two_distances
+import cases.chamfer.hole_through_post_at_plate_edge
+import cases.chamfer.l_block_inside_consumed
+import cases.chamfer.lens_rim_two_distances
+import cases.chamfer.narrow_sector_rim_distance_2_angle_45
 import cases.chamfer.octahedron_all_edges
+import cases.chamfer.octahedron_all_edges_mitered
+import cases.chamfer.sector_rim_distance_angle
+import cases.chamfer.spherical_sector_rim_distance_1_angle_45
+import cases.chamfer.spherical_sector_rim_distance_2_angle_60
+import cases.chamfer.spherical_sector_rim_distance_3_angle_30
+import cases.chamfer.spherical_sector_rim_two_distances
+import cases.chamfer.wide_sector_rim_distance_1_angle_45
+import cases.chamfer.wide_sector_rim_distance_2_angle_30
+import cases.chamfer.wide_sector_rim_distance_3_angle_20
+import cases.cnc.flat_end_mill_profile
+import cases.cnc.pocket_with_an_island
+import cases.draft.boss_on_plate
+import cases.draft.box_about_its_middle
+import cases.draft.box_cross_drilled
+import cases.draft.box_four_sides
+import cases.draft.box_one_side
+import cases.draft.box_outward
+import cases.draft.box_top_drafted_away
+import cases.draft.cylinder_parted_both_ways
+import cases.draft.hole_tapered
+import cases.draft.l_block_sides
+import cases.draft.l_block_sides_drafted_until_its_arms_close
+import cases.draft.pocket_walls
+import cases.draft.rounded_box_sides
+import cases.draft.rounded_pocket_walls
+import cases.draft.t_block_sides_drafted_until_its_bar_and_stem_close
+import cases.edit.ball_flat_deleted
+import cases.edit.ball_on_plate_root_bevel_deleted
+import cases.edit.ball_on_plate_root_round_deleted
+import cases.edit.blind_bore_floor_bevel_deleted
+import cases.edit.blind_bore_floor_round_deleted
+import cases.edit.block_bevel_deleted
+import cases.edit.block_edge_round_deleted
+import cases.edit.block_top_moved_up
+import cases.edit.block_two_rounds_deleted
+import cases.edit.boss_deleted
+import cases.edit.boss_root_round_deleted
+import cases.edit.box_every_round_deleted
+import cases.edit.countersink_deleted
+import cases.edit.cube_corner_rounds_deleted
+import cases.edit.cylinder_both_rims_rounds_deleted
+import cases.edit.cylinder_rim_bevel_deleted
+import cases.edit.cylinder_rim_round_deleted
+import cases.edit.domed_post_cap_turned_rounds_deleted
+import cases.edit.domed_post_round_deleted
+import cases.edit.double_frustum_ridge_round_deleted
+import cases.edit.double_frustum_turned_rounds_deleted
+import cases.edit.flat_cone_foot_round_deleted
+import cases.edit.frustum_flat_deleted
+import cases.edit.frustum_rim_bevel_deleted
+import cases.edit.frustum_rim_round_deleted
+import cases.edit.frustum_ring_groove_deleted
+import cases.edit.half_torus_both_rims_rounds_deleted
+import cases.edit.half_torus_outer_rim_round_deleted
+import cases.edit.hemisphere_rim_round_deleted
+import cases.edit.hole_both_rim_rounds_deleted
+import cases.edit.hole_deleted
+import cases.edit.hole_rim_round_deleted
+import cases.edit.hole_widened
+import cases.edit.holes_widened_until_merged
+import cases.edit.hub_keyway_deleted
+import cases.edit.l_block_inside_round_deleted
+import cases.edit.l_block_riser_moved
+import cases.edit.l_block_step_deleted
+import cases.edit.open_slot_deleted
+import cases.edit.rounded_block_top_moved_up
+import cases.edit.rounded_box_top_rim_chain_deleted
+import cases.edit.rounded_frustum_rounds_deleted
+import cases.edit.rounded_frustum_top_round_deleted
+import cases.edit.shaft_flat_deleted
+import cases.edit.shaft_open_keyway_deleted
+import cases.edit.shaft_ring_groove_deleted
+import cases.edit.shaft_round_groove_deleted
+import cases.edit.shaft_two_flats_deleted
+import cases.edit.shaft_v_groove_deleted
+import cases.edit.side_notch_deleted
+import cases.edit.tube_bore_ring_groove_deleted
+import cases.edit.turned_post_cone_turned_rounds_deleted
+import cases.edit.turned_post_round_deleted
+import cases.feature.hole_through_the_upper_arm
+import cases.feature.pad_down_to_cylinder
+import cases.feature.post_up_to_dome
+import cases.feature.rib_revolved_to_a_stop
+import cases.fillet.ball_and_post
+import cases.fillet.box_all_edges
+import cases.fillet.box_one_edge
+import cases.fillet.cylinder_rim
+import cases.fillet.cylinder_rim_to_dome
+import cases.fillet.eye_across_a_bar
+import cases.fillet.frame_rim_lobe_into_reverse_arc
+import cases.fillet.half_cylinder_every_edge_rounded
+import cases.fillet.half_round_groove_knife_edges
+import cases.fillet.hole_waist
+import cases.fillet.knife_edge
+import cases.fillet.l_block_inside_consumed
+import cases.fillet.l_pocket_floor_round_as_tight_as_its_corners
+import cases.fillet.l_prism_convex_edges
+import cases.fillet.nearly_flat_ridge
+import cases.fillet.notched_cube_inside_corner
+import cases.fillet.octahedron_all_edges
+import cases.fillet.plate_full_round
+import cases.fillet.plate_rim_over_a_blended_lug
+import cases.fillet.pocket_floor_round_as_tight_as_its_corners
+import cases.fillet.rectangular_pyramid_all_edges
+import cases.fillet.rib_end_rounded_a_hair_under_half_its_width
+import cases.fillet.round_swallowing_a_tiny_face
+import cases.fillet.rounded_block_top_rim
+import cases.fillet.slab_half_round
+import cases.fillet.sliver_strip
+import cases.fillet.square_boss_root_mixed_corners
+import cases.geometry.elliptic_cylinder
+import cases.geometry.elliptic_hole
+import cases.geometry.horn_torus
+import cases.geometry.hyperboloid
+import cases.geometry.hyperboloid_of_two_sheets
+import cases.geometry.hyperboloid_ruled
+import cases.geometry.lemon
+import cases.geometry.oblate_spheroid
+import cases.geometry.paraboloid
+import cases.geometry.spindle_torus
+import cases.geometry.torus_nearly_horn
+import cases.loft.square_to_octagon
+import cases.offset.ball_tipped_cone_shrunk_past_its_tip
+import cases.offset.ball_tipped_cone_shrunk_twice_its_tip
+import cases.offset.barrel_shrunk
+import cases.offset.blind_bored_block_grown
+import cases.offset.blind_bored_block_grown_past_its_bore
+import cases.offset.box_grown
+import cases.offset.box_shrunk
+import cases.offset.cone_grown
+import cases.offset.cylinder_grown
+import cases.offset.drilled_plate_grown
+import cases.offset.drilled_plate_grown_by_its_hole
+import cases.offset.drilled_plate_grown_past_its_hole
+import cases.offset.dumbbell_split
+import cases.offset.elliptic_cylinder_grown
+import cases.offset.filleted_ball_on_plate_grown_past_its_fillet
+import cases.offset.filleted_ball_on_plate_grown_twice_its_fillet
+import cases.offset.filleted_blind_bore_grown_past_its_fillet
+import cases.offset.filleted_cone_boss_grown_by_its_fillet
+import cases.offset.filleted_cone_boss_grown_past_its_fillet
+import cases.offset.filleted_cone_boss_grown_twice_its_fillet
+import cases.offset.filleted_post_grown_past_its_fillet
+import cases.offset.flanged_drum_shrunk
+import cases.offset.frustum_top_rounded_shrunk_past_its_round
+import cases.offset.grooved_drum_grown
+import cases.offset.l_block_grown
+import cases.offset.l_block_grown_sharp
+import cases.offset.l_block_rounded_inside_grown_past_its_round
+import cases.offset.l_block_shrunk
+import cases.offset.napkin_ring_grown
+import cases.offset.oblate_spheroid_grown
+import cases.offset.plate_with_a_square_hole_grown
+import cases.offset.plus_shaped_plate_grown
+import cases.offset.plus_shaped_plate_shrunk
+import cases.offset.pocketed_block_grown_past_its_corners
+import cases.offset.recessed_plate_grown_past_its_recess
+import cases.offset.rounded_frustum_shrunk_past_its_rounds
+import cases.offset.rounded_frustum_shrunk_to_a_stub
+import cases.offset.rounded_hemisphere_shrunk_past_its_round
+import cases.offset.rounded_puck_shrunk_by_its_rounds
+import cases.offset.rounded_puck_shrunk_past_its_rounds
+import cases.offset.slant_cut_cylinder_grown
+import cases.offset.square_pocketed_block_grown
+import cases.offset.star_prism_grown
+import cases.offset.tetrahedron_grown
+import cases.offset.torus_grown_past_its_hole
+import cases.offset.torus_grown_to_its_hole
+import cases.offset.torus_shrunk
+import cases.offset.turned_post_shrunk_past_its_round
+import cases.offset.turned_post_shrunk_twice_past_its_round
+import cases.offset.u_shaped_plate_grown
+import cases.offset.wide_hole_plate_grown_by_its_hole
+import cases.offset.windowed_plate_grown_past_its_corners
+import cases.parts.flange
+import cases.parts.pin_lug
+import cases.parts.pocketed_tray
+import cases.parts.shelf_bracket
+import cases.parts.turned_shaft
+import cases.parts.v_belt_pulley
+import cases.primitives.box
+import cases.primitives.cone_frustum
+import cases.primitives.cylinder
+import cases.primitives.extruded_l
+import cases.primitives.revolved_sector
+import cases.primitives.revolved_washer
+import cases.primitives.sphere
+import cases.primitives.torus
+import cases.scale.balls_united_a_million_from_the_origin
+import cases.scale.balls_united_tens_of_metres_across
+import cases.scale.cylinders_crossed_a_million_from_the_origin
+import cases.scale.drilled_plate_grown_by_its_hole_ten_times_larger
+import cases.scale.micron_balls_united
+import cases.scale.micron_cylinders_crossed
+import cases.scale.villarceau_half_torus_ten_thousand_times_larger
+import cases.shell.ball_tipped_cone_hollowed_past_its_tip
+import cases.shell.ball_tipped_cone_shelled_open_past_its_tip
+import cases.shell.bored_frustum_sealed_below_its_opening
+import cases.shell.bored_frustum_sealed_below_its_opening_at_three_point_one_times_the_size
+import cases.shell.box_five_faces_open
+import cases.shell.box_hairline_cavity
+import cases.shell.box_hollowed
+import cases.shell.box_open_top
+import cases.shell.box_open_top_and_bottom
+import cases.shell.box_open_top_and_front
+import cases.shell.box_open_top_outward
+import cases.shell.box_open_top_outward_sharp
+import cases.shell.box_paper_thin
+import cases.shell.box_walls_meeting
+import cases.shell.capsule_open_at_its_dome
+import cases.shell.capsule_open_base
+import cases.shell.cone_open_base
+import cases.shell.cylinder_open_top
+import cases.shell.cylinder_side_open
+import cases.shell.drilled_block_open_at_its_bore
+import cases.shell.drilled_block_open_top
+import cases.shell.dumbbell_neck_filled
+import cases.shell.frustum_bottom_rounded_shelled_open_past_its_round
+import cases.shell.frustum_open_at_both_ends_closing_below_its_top
+import cases.shell.frustum_sealed_below_its_opening
+import cases.shell.frustum_too_thick_to_hollow
+import cases.shell.half_torus_open_ends
+import cases.shell.hemisphere_open
+import cases.shell.hemisphere_shelled_outward_open_at_its_dome
+import cases.shell.hemisphere_shelled_outward_open_at_its_dome_by_a_half
+import cases.shell.hemisphere_shelled_outward_open_at_its_dome_by_two
+import cases.shell.hole_skin_merging_wall
+import cases.shell.l_block_open_at_its_step_outward_sharp
+import cases.shell.l_block_open_at_its_step_sharp
+import cases.shell.l_block_open_top
+import cases.shell.l_block_open_top_sharp
+import cases.shell.oblate_spheroid_hollowed
+import cases.shell.prolate_spheroid_hollowed
+import cases.shell.puck_bottom_rounded_shelled_open_past_its_round
+import cases.shell.round_consumed
+import cases.shell.round_shrunk_to_an_edge
+import cases.shell.rounded_frustum_hollowed_past_its_rounds
+import cases.shell.rounded_hemisphere_hollowed_past_its_round
+import cases.shell.rounded_puck_hollowed_past_its_rounds
+import cases.shell.rounded_tray
+import cases.shell.sphere_hollowed
+import cases.shell.sphere_open_at_a_cap
+import cases.shell.sphere_opening_sealed
+import cases.shell.sphere_pinhole_opening
+import cases.shell.tall_frustum_sealed_below_its_opening
+import cases.shell.torus_hollowed
+import cases.singular.ball_cut_aslant_through_a_pole
+import cases.singular.ball_dimpled_a_hair_from_its_cutters_pole
+import cases.singular.ball_halved_through_its_poles
+import cases.singular.balls_meeting_through_a_pole
+import cases.singular.cone_cut_aslant_through_its_apex
+import cases.singular.cone_halved_through_its_apex
+import cases.singular.cylinder_hoof
+import cases.singular.napkin_ring_poles_near_its_rims
+import cases.singular.napkin_ring_poles_on_its_rims
+import cases.singular.sectors_sharing_an_apex
+import cases.singular.sectors_sharing_an_apex_ten_times_larger
+import cases.spline.rational_cap
+import cases.spline.rational_spheroid
+import cases.sweep.circle_along_a_nearly_full_arc
+import cases.sweep.circle_along_arc
+import cases.sweep.duct_elbow
+import cases.sweep.hollow_reducer
+import cases.sweep.mitered_elbow
+import cases.sweep.mitered_picture_frame
+import cases.sweep.mitered_pipe_on_cube_edges
+import cases.sweep.round_cornered_pipe
+import cases.sweep.square_along_a_nearly_full_arc
+import cases.swept.ball_swung_across_its_own_center_line
+import cases.swept.ball_swung_groove
+import cases.swept.bar_plunged_aslant_into_plate
+import cases.swept.bar_swung_partway_into_ring_sector
+import cases.swept.bar_turned_facing_the_axis
+import cases.swept.box_slid_along_its_face
+import cases.swept.box_slid_aslant
+import cases.swept.bull_nose_swung_partway_into_ring_sector
+import cases.swept.core_drill_pushed_aslant_through_plate
+import cases.swept.cube_spun_on_its_diagonal_inside_a_block
+import cases.swept.domed_mill_swung_partway_into_ring_sector
+import cases.swept.drill_pushed_through_plate
+import cases.swept.drill_swung_partway_into_ring_sector
+import cases.swept.drum_pushed_through_plate
+import cases.swept.drum_swung_partway_into_ring_sector
+import cases.swept.end_mill_slid_across_block
+import cases.swept.end_mill_turned_about_a_line_through_its_end
+import cases.swept.flat_ring_swung_partway_into_ring_sector
+import cases.swept.half_drum_swung_partway_into_ring_sector
+import cases.swept.pin_swung_through_ring_sector
+import cases.swept.ring_lying_flat_turned_whole
+import cases.swept.ring_slid_flat_past_its_hole
+import cases.swept.rod_spun_about_a_line_through_it
+import cases.swept.rounded_block_slid_aslant
+import cases.swept.square_bar_on_its_edge_swung
+import cases.swept.tilted_box_pushed_aslant_through_plate
+import cases.swept.torus_slid_through_rod
+import cases.swept.two_beads_slid_through_rod
+import cases.swept.v_bit_engraving_stopped
+import cases.swept.v_wheel_slid_across_block
+import cases.tangent.ball_in_a_paraboloid_cup
+import cases.tangent.ball_in_band
+import cases.tangent.bore_a_micron_from_the_wall
+import cases.tangent.boxes_a_hair_apart_united
+import cases.tangent.coaxial_overlap
+import cases.tangent.cone_hollowed_to_a_thousandth_wall
+import cases.tangent.cone_tip_on_a_ball_aslant
+import cases.tangent.cone_tip_on_face
+import cases.tangent.crossed_cylinders_a_hair_deep_united
+import cases.tangent.cube_turned_a_hair
+import cases.tangent.cylinder_bored_to_a_ten_thousandth_wall
+import cases.tangent.cylinder_bored_to_a_thirty_thousandth_wall
+import cases.tangent.cylinder_bored_to_a_thousandth_wall
+import cases.tangent.cylinder_inscribed_through_a_cube
+import cases.tangent.equal_cylinders_crossing_a_hair_apart
+import cases.tangent.grazing_cylinders
+import cases.tangent.hairline_slot
+import cases.tangent.half_balls_overlapping
+import cases.tangent.half_tori_overlapping
+import cases.tangent.ice_cream_cone
+import cases.tangent.inscribed_ball_common
+import cases.tangent.inscribed_ball_union
+import cases.tangent.knife_edge_dish
+import cases.tangent.midsphere_common
+import cases.tangent.paraboloid_tip_a_ten_thousandth_high
+import cases.tangent.paraboloid_tip_on_face
+import cases.tangent.pole_cap_a_ten_thousandth_high
+import cases.tangent.small_box_widened_a_hundredth_cut
+import cases.tangent.small_cone_widened_a_hundredth_cut
+import cases.tangent.small_cube_raised_a_hundredth_common
+import cases.tangent.small_cube_raised_a_hundredth_cut
+import cases.tangent.small_cube_raised_a_hundredth_united
+import cases.tangent.small_cube_turned_about_its_edge_common
+import cases.tangent.small_cylinder_raised_a_hundredth_common
+import cases.tangent.small_cylinder_raised_a_hundredth_cut
+import cases.tangent.small_cylinder_raised_a_hundredth_united
+import cases.tangent.small_cylinder_slid_a_fiftieth_common
+import cases.tangent.small_cylinder_slid_a_fiftieth_cut
+import cases.tangent.small_cylinder_slid_a_fiftieth_united
+import cases.tangent.small_cylinder_widened_a_hundredth_cut
+import cases.tangent.tangent_tee_common
+import cases.tangent.tangent_tee_union
+import cases.tangent.thin_lens
+import cases.tangent.torus_in_drum
+import cases.tangent.torus_through_a_square_slab
+import cases.tangent.villarceau_half_torus
+import cases.tangent.viviani_common
+import cases.tangent.viviani_cut
+import cases.tangent.viviani_union
+import cases.tangent.wedge_a_millionth_steep
+import cases.tangent.wide_cone_tip_on_a_block_aslant
+import cases.thicken.angle_bracket_inward
+import cases.thicken.angle_bracket_rounded
+import cases.thicken.angle_bracket_sharp
+import cases.thicken.bent_flange
+import cases.thicken.bent_flange_past_its_bend
+import cases.thicken.cone_frustum
+import cases.thicken.cup_past_its_bend
+import cases.thicken.half_pipe_inward
+import cases.thicken.half_pipe_outward
+import cases.thicken.hemisphere_both_sides
+import cases.thicken.hemisphere_to_its_center
+import cases.thicken.narrow_cup_thickened_twice_its_bend
+import cases.thicken.open_box_inward
+import cases.thicken.open_box_outward_rounded
+import cases.thicken.open_box_outward_sharp
+import cases.thicken.pan_thickened_three_times_its_bend
+import cases.thicken.plate_with_holes
+import cases.thicken.rectangle
+import cases.thicken.sphere_skin
+import cases.thicken.spherical_cap
+import cases.thicken.torus_inner_half
+import cases.thicken.tube
+import cases.thicken.v_bracket_sharp
 
 /-- The cases under their names. -/
 def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
-  ("primitives/box", Bench.primitives.box.solid),
-  ("primitives/cone-frustum", Bench.primitives.cone_frustum.solid),
-  ("primitives/cylinder", Bench.primitives.cylinder.solid),
-  ("primitives/extruded-l", Bench.primitives.extruded_l.solid),
-  ("primitives/revolved-sector", Bench.primitives.revolved_sector.solid),
-  ("primitives/revolved-washer", Bench.primitives.revolved_washer.solid),
-  ("primitives/sphere", Bench.primitives.sphere.solid),
-  ("primitives/torus", Bench.primitives.torus.solid),
   ("boolean/boss-on-a-lobe-of-the-same-radius", Bench.boolean.boss_on_a_lobe_of_the_same_radius.solid),
   ("boolean/box-minus-through-cylinder", Bench.boolean.box_minus_through_cylinder.solid),
   ("boolean/boxes-common", Bench.boolean.boxes_common.solid),
@@ -65,8 +447,8 @@ def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
   ("boolean/boxes-sharing-a-face", Bench.boolean.boxes_sharing_a_face.solid),
   ("boolean/boxes-sharing-part-of-a-face", Bench.boolean.boxes_sharing_part_of_a_face.solid),
   ("boolean/boxes-union", Bench.boolean.boxes_union.solid),
-  ("boolean/chain-of-three-balls-halved", Bench.boolean.chain_of_three_balls_halved.solid),
   ("boolean/chain-of-three-balls", Bench.boolean.chain_of_three_balls.solid),
+  ("boolean/chain-of-three-balls-halved", Bench.boolean.chain_of_three_balls_halved.solid),
   ("boolean/countersink-undercutting-a-counterbore", Bench.boolean.countersink_undercutting_a_counterbore.solid),
   ("boolean/cross-drilled-cube", Bench.boolean.cross_drilled_cube.solid),
   ("boolean/diamond-plug-square-bore", Bench.boolean.diamond_plug_square_bore.solid),
@@ -93,9 +475,410 @@ def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
   ("boolean/stepped-shaft", Bench.boolean.stepped_shaft.solid),
   ("boolean/thread-crest-on-the-shank-across-its-runout", Bench.boolean.thread_crest_on_the_shank_across_its_runout.solid),
   ("boolean/tori-common", Bench.boolean.tori_common.solid),
-  ("boolean/tube-flush-ends", Bench.boolean.tube_flush_ends.solid),
   ("boolean/tube", Bench.boolean.tube.solid),
+  ("boolean/tube-flush-ends", Bench.boolean.tube_flush_ends.solid),
   ("boolean/unequal-lens-aslant", Bench.boolean.unequal_lens_aslant.solid),
+  ("chamfer/ball-in-conical-seat-distance-1-angle-45", Bench.chamfer.ball_in_conical_seat_distance_1_angle_45.solid),
+  ("chamfer/ball-in-conical-seat-distance-2-angle-30", Bench.chamfer.ball_in_conical_seat_distance_2_angle_30.solid),
+  ("chamfer/ball-in-conical-seat-distance-3-angle-15", Bench.chamfer.ball_in_conical_seat_distance_3_angle_15.solid),
+  ("chamfer/ball-on-plate-rim-distance-1-angle-50", Bench.chamfer.ball_on_plate_rim_distance_1_angle_50.solid),
+  ("chamfer/ball-on-plate-rim-distance-2-angle-40", Bench.chamfer.ball_on_plate_rim_distance_2_angle_40.solid),
+  ("chamfer/ball-on-plate-rim-distance-2-angle-45", Bench.chamfer.ball_on_plate_rim_distance_2_angle_45.solid),
+  ("chamfer/ball-on-post-two-distances", Bench.chamfer.ball_on_post_two_distances.solid),
+  ("chamfer/ball-segment-rim-chamfered-to-its-center", Bench.chamfer.ball_segment_rim_chamfered_to_its_center.solid),
+  ("chamfer/ball-segment-rim-two-distances", Bench.chamfer.ball_segment_rim_two_distances.solid),
+  ("chamfer/block-ridge", Bench.chamfer.block_ridge.solid),
+  ("chamfer/bored-ball-rim-chamfered-through-its-bore", Bench.chamfer.bored_ball_rim_chamfered_through_its_bore.solid),
+  ("chamfer/bored-ball-rim-two-distances", Bench.chamfer.bored_ball_rim_two_distances.solid),
+  ("chamfer/box-top-asymmetric", Bench.chamfer.box_top_asymmetric.solid),
+  ("chamfer/capped-frustum-rim-distance-1-angle-45", Bench.chamfer.capped_frustum_rim_distance_1_angle_45.solid),
+  ("chamfer/capped-frustum-rim-distance-1-angle-60", Bench.chamfer.capped_frustum_rim_distance_1_angle_60.solid),
+  ("chamfer/capped-frustum-rim-distance-2-angle-45", Bench.chamfer.capped_frustum_rim_distance_2_angle_45.solid),
   ("chamfer/cube-all-edges", Bench.chamfer.cube_all_edges.solid),
   ("chamfer/cube-all-edges-mitered", Bench.chamfer.cube_all_edges_mitered.solid),
-  ("chamfer/octahedron-all-edges", Bench.chamfer.octahedron_all_edges.solid)]
+  ("chamfer/cylinder-rim-to-point", Bench.chamfer.cylinder_rim_to_point.solid),
+  ("chamfer/half-round-groove-knife-edges", Bench.chamfer.half_round_groove_knife_edges.solid),
+  ("chamfer/hemisphere-rim-chamfered-to-its-center", Bench.chamfer.hemisphere_rim_chamfered_to_its_center.solid),
+  ("chamfer/hemisphere-rim-distance-1-angle-45", Bench.chamfer.hemisphere_rim_distance_1_angle_45.solid),
+  ("chamfer/hemisphere-rim-distance-2-angle-45", Bench.chamfer.hemisphere_rim_distance_2_angle_45.solid),
+  ("chamfer/hemisphere-rim-two-distances", Bench.chamfer.hemisphere_rim_two_distances.solid),
+  ("chamfer/hole-through-post-at-plate-edge", Bench.chamfer.hole_through_post_at_plate_edge.solid),
+  ("chamfer/l-block-inside-consumed", Bench.chamfer.l_block_inside_consumed.solid),
+  ("chamfer/lens-rim-two-distances", Bench.chamfer.lens_rim_two_distances.solid),
+  ("chamfer/narrow-sector-rim-distance-2-angle-45", Bench.chamfer.narrow_sector_rim_distance_2_angle_45.solid),
+  ("chamfer/octahedron-all-edges", Bench.chamfer.octahedron_all_edges.solid),
+  ("chamfer/octahedron-all-edges-mitered", Bench.chamfer.octahedron_all_edges_mitered.solid),
+  ("chamfer/spherical-sector-rim-distance-1-angle-45", Bench.chamfer.spherical_sector_rim_distance_1_angle_45.solid),
+  ("chamfer/spherical-sector-rim-distance-2-angle-60", Bench.chamfer.spherical_sector_rim_distance_2_angle_60.solid),
+  ("chamfer/spherical-sector-rim-distance-3-angle-30", Bench.chamfer.spherical_sector_rim_distance_3_angle_30.solid),
+  ("chamfer/spherical-sector-rim-two-distances", Bench.chamfer.spherical_sector_rim_two_distances.solid),
+  ("chamfer/wide-sector-rim-distance-1-angle-45", Bench.chamfer.wide_sector_rim_distance_1_angle_45.solid),
+  ("chamfer/wide-sector-rim-distance-2-angle-30", Bench.chamfer.wide_sector_rim_distance_2_angle_30.solid),
+  ("chamfer/wide-sector-rim-distance-3-angle-20", Bench.chamfer.wide_sector_rim_distance_3_angle_20.solid),
+  ("cnc/flat-end-mill-profile", Bench.cnc.flat_end_mill_profile.solid),
+  ("cnc/pocket-with-an-island", Bench.cnc.pocket_with_an_island.solid),
+  ("draft/boss-on-plate", Bench.draft.boss_on_plate.solid),
+  ("draft/box-about-its-middle", Bench.draft.box_about_its_middle.solid),
+  ("draft/box-cross-drilled", Bench.draft.box_cross_drilled.solid),
+  ("draft/box-four-sides", Bench.draft.box_four_sides.solid),
+  ("draft/box-one-side", Bench.draft.box_one_side.solid),
+  ("draft/box-outward", Bench.draft.box_outward.solid),
+  ("draft/box-top-drafted-away", Bench.draft.box_top_drafted_away.solid),
+  ("draft/cylinder-parted-both-ways", Bench.draft.cylinder_parted_both_ways.solid),
+  ("draft/hole-tapered", Bench.draft.hole_tapered.solid),
+  ("draft/l-block-sides", Bench.draft.l_block_sides.solid),
+  ("draft/l-block-sides-drafted-until-its-arms-close", Bench.draft.l_block_sides_drafted_until_its_arms_close.solid),
+  ("draft/pocket-walls", Bench.draft.pocket_walls.solid),
+  ("draft/rounded-box-sides", Bench.draft.rounded_box_sides.solid),
+  ("draft/rounded-pocket-walls", Bench.draft.rounded_pocket_walls.solid),
+  ("draft/t-block-sides-drafted-until-its-bar-and-stem-close", Bench.draft.t_block_sides_drafted_until_its_bar_and_stem_close.solid),
+  ("edit/ball-flat-deleted", Bench.edit.ball_flat_deleted.solid),
+  ("edit/ball-on-plate-root-bevel-deleted", Bench.edit.ball_on_plate_root_bevel_deleted.solid),
+  ("edit/ball-on-plate-root-round-deleted", Bench.edit.ball_on_plate_root_round_deleted.solid),
+  ("edit/blind-bore-floor-bevel-deleted", Bench.edit.blind_bore_floor_bevel_deleted.solid),
+  ("edit/blind-bore-floor-round-deleted", Bench.edit.blind_bore_floor_round_deleted.solid),
+  ("edit/block-bevel-deleted", Bench.edit.block_bevel_deleted.solid),
+  ("edit/block-edge-round-deleted", Bench.edit.block_edge_round_deleted.solid),
+  ("edit/block-top-moved-up", Bench.edit.block_top_moved_up.solid),
+  ("edit/block-two-rounds-deleted", Bench.edit.block_two_rounds_deleted.solid),
+  ("edit/boss-deleted", Bench.edit.boss_deleted.solid),
+  ("edit/boss-root-round-deleted", Bench.edit.boss_root_round_deleted.solid),
+  ("edit/box-every-round-deleted", Bench.edit.box_every_round_deleted.solid),
+  ("edit/countersink-deleted", Bench.edit.countersink_deleted.solid),
+  ("edit/cube-corner-rounds-deleted", Bench.edit.cube_corner_rounds_deleted.solid),
+  ("edit/cylinder-both-rims-rounds-deleted", Bench.edit.cylinder_both_rims_rounds_deleted.solid),
+  ("edit/cylinder-rim-bevel-deleted", Bench.edit.cylinder_rim_bevel_deleted.solid),
+  ("edit/cylinder-rim-round-deleted", Bench.edit.cylinder_rim_round_deleted.solid),
+  ("edit/domed-post-cap-turned-rounds-deleted", Bench.edit.domed_post_cap_turned_rounds_deleted.solid),
+  ("edit/domed-post-round-deleted", Bench.edit.domed_post_round_deleted.solid),
+  ("edit/double-frustum-ridge-round-deleted", Bench.edit.double_frustum_ridge_round_deleted.solid),
+  ("edit/double-frustum-turned-rounds-deleted", Bench.edit.double_frustum_turned_rounds_deleted.solid),
+  ("edit/flat-cone-foot-round-deleted", Bench.edit.flat_cone_foot_round_deleted.solid),
+  ("edit/frustum-flat-deleted", Bench.edit.frustum_flat_deleted.solid),
+  ("edit/frustum-rim-bevel-deleted", Bench.edit.frustum_rim_bevel_deleted.solid),
+  ("edit/frustum-rim-round-deleted", Bench.edit.frustum_rim_round_deleted.solid),
+  ("edit/frustum-ring-groove-deleted", Bench.edit.frustum_ring_groove_deleted.solid),
+  ("edit/half-torus-both-rims-rounds-deleted", Bench.edit.half_torus_both_rims_rounds_deleted.solid),
+  ("edit/half-torus-outer-rim-round-deleted", Bench.edit.half_torus_outer_rim_round_deleted.solid),
+  ("edit/hemisphere-rim-round-deleted", Bench.edit.hemisphere_rim_round_deleted.solid),
+  ("edit/hole-both-rim-rounds-deleted", Bench.edit.hole_both_rim_rounds_deleted.solid),
+  ("edit/hole-deleted", Bench.edit.hole_deleted.solid),
+  ("edit/hole-rim-round-deleted", Bench.edit.hole_rim_round_deleted.solid),
+  ("edit/hole-widened", Bench.edit.hole_widened.solid),
+  ("edit/holes-widened-until-merged", Bench.edit.holes_widened_until_merged.solid),
+  ("edit/hub-keyway-deleted", Bench.edit.hub_keyway_deleted.solid),
+  ("edit/l-block-inside-round-deleted", Bench.edit.l_block_inside_round_deleted.solid),
+  ("edit/l-block-riser-moved", Bench.edit.l_block_riser_moved.solid),
+  ("edit/l-block-step-deleted", Bench.edit.l_block_step_deleted.solid),
+  ("edit/open-slot-deleted", Bench.edit.open_slot_deleted.solid),
+  ("edit/rounded-block-top-moved-up", Bench.edit.rounded_block_top_moved_up.solid),
+  ("edit/rounded-box-top-rim-chain-deleted", Bench.edit.rounded_box_top_rim_chain_deleted.solid),
+  ("edit/rounded-frustum-rounds-deleted", Bench.edit.rounded_frustum_rounds_deleted.solid),
+  ("edit/rounded-frustum-top-round-deleted", Bench.edit.rounded_frustum_top_round_deleted.solid),
+  ("edit/shaft-flat-deleted", Bench.edit.shaft_flat_deleted.solid),
+  ("edit/shaft-open-keyway-deleted", Bench.edit.shaft_open_keyway_deleted.solid),
+  ("edit/shaft-ring-groove-deleted", Bench.edit.shaft_ring_groove_deleted.solid),
+  ("edit/shaft-round-groove-deleted", Bench.edit.shaft_round_groove_deleted.solid),
+  ("edit/shaft-two-flats-deleted", Bench.edit.shaft_two_flats_deleted.solid),
+  ("edit/shaft-v-groove-deleted", Bench.edit.shaft_v_groove_deleted.solid),
+  ("edit/side-notch-deleted", Bench.edit.side_notch_deleted.solid),
+  ("edit/tube-bore-ring-groove-deleted", Bench.edit.tube_bore_ring_groove_deleted.solid),
+  ("edit/turned-post-cone-turned-rounds-deleted", Bench.edit.turned_post_cone_turned_rounds_deleted.solid),
+  ("edit/turned-post-round-deleted", Bench.edit.turned_post_round_deleted.solid),
+  ("feature/hole-through-the-upper-arm", Bench.feature.hole_through_the_upper_arm.solid),
+  ("feature/pad-down-to-cylinder", Bench.feature.pad_down_to_cylinder.solid),
+  ("feature/post-up-to-dome", Bench.feature.post_up_to_dome.solid),
+  ("feature/rib-revolved-to-a-stop", Bench.feature.rib_revolved_to_a_stop.solid),
+  ("fillet/ball-and-post", Bench.fillet.ball_and_post.solid),
+  ("fillet/box-all-edges", Bench.fillet.box_all_edges.solid),
+  ("fillet/box-one-edge", Bench.fillet.box_one_edge.solid),
+  ("fillet/cylinder-rim", Bench.fillet.cylinder_rim.solid),
+  ("fillet/cylinder-rim-to-dome", Bench.fillet.cylinder_rim_to_dome.solid),
+  ("fillet/eye-across-a-bar", Bench.fillet.eye_across_a_bar.solid),
+  ("fillet/frame-rim-lobe-into-reverse-arc", Bench.fillet.frame_rim_lobe_into_reverse_arc.solid),
+  ("fillet/half-cylinder-every-edge-rounded", Bench.fillet.half_cylinder_every_edge_rounded.solid),
+  ("fillet/half-round-groove-knife-edges", Bench.fillet.half_round_groove_knife_edges.solid),
+  ("fillet/hole-waist", Bench.fillet.hole_waist.solid),
+  ("fillet/knife-edge", Bench.fillet.knife_edge.solid),
+  ("fillet/l-block-inside-consumed", Bench.fillet.l_block_inside_consumed.solid),
+  ("fillet/l-pocket-floor-round-as-tight-as-its-corners", Bench.fillet.l_pocket_floor_round_as_tight_as_its_corners.solid),
+  ("fillet/l-prism-convex-edges", Bench.fillet.l_prism_convex_edges.solid),
+  ("fillet/nearly-flat-ridge", Bench.fillet.nearly_flat_ridge.solid),
+  ("fillet/notched-cube-inside-corner", Bench.fillet.notched_cube_inside_corner.solid),
+  ("fillet/octahedron-all-edges", Bench.fillet.octahedron_all_edges.solid),
+  ("fillet/plate-full-round", Bench.fillet.plate_full_round.solid),
+  ("fillet/plate-rim-over-a-blended-lug", Bench.fillet.plate_rim_over_a_blended_lug.solid),
+  ("fillet/pocket-floor-round-as-tight-as-its-corners", Bench.fillet.pocket_floor_round_as_tight_as_its_corners.solid),
+  ("fillet/rectangular-pyramid-all-edges", Bench.fillet.rectangular_pyramid_all_edges.solid),
+  ("fillet/rib-end-rounded-a-hair-under-half-its-width", Bench.fillet.rib_end_rounded_a_hair_under_half_its_width.solid),
+  ("fillet/round-swallowing-a-tiny-face", Bench.fillet.round_swallowing_a_tiny_face.solid),
+  ("fillet/rounded-block-top-rim", Bench.fillet.rounded_block_top_rim.solid),
+  ("fillet/slab-half-round", Bench.fillet.slab_half_round.solid),
+  ("fillet/sliver-strip", Bench.fillet.sliver_strip.solid),
+  ("fillet/square-boss-root-mixed-corners", Bench.fillet.square_boss_root_mixed_corners.solid),
+  ("geometry/elliptic-cylinder", Bench.geometry.elliptic_cylinder.solid),
+  ("geometry/elliptic-hole", Bench.geometry.elliptic_hole.solid),
+  ("geometry/horn-torus", Bench.geometry.horn_torus.solid),
+  ("geometry/hyperboloid", Bench.geometry.hyperboloid.solid),
+  ("geometry/hyperboloid-of-two-sheets", Bench.geometry.hyperboloid_of_two_sheets.solid),
+  ("geometry/hyperboloid-ruled", Bench.geometry.hyperboloid_ruled.solid),
+  ("geometry/lemon", Bench.geometry.lemon.solid),
+  ("geometry/oblate-spheroid", Bench.geometry.oblate_spheroid.solid),
+  ("geometry/paraboloid", Bench.geometry.paraboloid.solid),
+  ("geometry/spindle-torus", Bench.geometry.spindle_torus.solid),
+  ("geometry/torus-nearly-horn", Bench.geometry.torus_nearly_horn.solid),
+  ("loft/square-to-octagon", Bench.loft.square_to_octagon.solid),
+  ("offset/ball-tipped-cone-shrunk-past-its-tip", Bench.offset.ball_tipped_cone_shrunk_past_its_tip.solid),
+  ("offset/ball-tipped-cone-shrunk-twice-its-tip", Bench.offset.ball_tipped_cone_shrunk_twice_its_tip.solid),
+  ("offset/barrel-shrunk", Bench.offset.barrel_shrunk.solid),
+  ("offset/blind-bored-block-grown-past-its-bore", Bench.offset.blind_bored_block_grown_past_its_bore.solid),
+  ("offset/box-grown", Bench.offset.box_grown.solid),
+  ("offset/box-shrunk", Bench.offset.box_shrunk.solid),
+  ("offset/cone-grown", Bench.offset.cone_grown.solid),
+  ("offset/cylinder-grown", Bench.offset.cylinder_grown.solid),
+  ("offset/drilled-plate-grown", Bench.offset.drilled_plate_grown.solid),
+  ("offset/drilled-plate-grown-by-its-hole", Bench.offset.drilled_plate_grown_by_its_hole.solid),
+  ("offset/drilled-plate-grown-past-its-hole", Bench.offset.drilled_plate_grown_past_its_hole.solid),
+  ("offset/dumbbell-split", Bench.offset.dumbbell_split.solid),
+  ("offset/elliptic-cylinder-grown", Bench.offset.elliptic_cylinder_grown.solid),
+  ("offset/filleted-ball-on-plate-grown-past-its-fillet", Bench.offset.filleted_ball_on_plate_grown_past_its_fillet.solid),
+  ("offset/filleted-ball-on-plate-grown-twice-its-fillet", Bench.offset.filleted_ball_on_plate_grown_twice_its_fillet.solid),
+  ("offset/filleted-blind-bore-grown-past-its-fillet", Bench.offset.filleted_blind_bore_grown_past_its_fillet.solid),
+  ("offset/filleted-cone-boss-grown-by-its-fillet", Bench.offset.filleted_cone_boss_grown_by_its_fillet.solid),
+  ("offset/filleted-cone-boss-grown-past-its-fillet", Bench.offset.filleted_cone_boss_grown_past_its_fillet.solid),
+  ("offset/filleted-cone-boss-grown-twice-its-fillet", Bench.offset.filleted_cone_boss_grown_twice_its_fillet.solid),
+  ("offset/filleted-post-grown-past-its-fillet", Bench.offset.filleted_post_grown_past_its_fillet.solid),
+  ("offset/flanged-drum-shrunk", Bench.offset.flanged_drum_shrunk.solid),
+  ("offset/frustum-top-rounded-shrunk-past-its-round", Bench.offset.frustum_top_rounded_shrunk_past_its_round.solid),
+  ("offset/grooved-drum-grown", Bench.offset.grooved_drum_grown.solid),
+  ("offset/l-block-grown", Bench.offset.l_block_grown.solid),
+  ("offset/l-block-grown-sharp", Bench.offset.l_block_grown_sharp.solid),
+  ("offset/l-block-rounded-inside-grown-past-its-round", Bench.offset.l_block_rounded_inside_grown_past_its_round.solid),
+  ("offset/l-block-shrunk", Bench.offset.l_block_shrunk.solid),
+  ("offset/napkin-ring-grown", Bench.offset.napkin_ring_grown.solid),
+  ("offset/oblate-spheroid-grown", Bench.offset.oblate_spheroid_grown.solid),
+  ("offset/plate-with-a-square-hole-grown", Bench.offset.plate_with_a_square_hole_grown.solid),
+  ("offset/plus-shaped-plate-grown", Bench.offset.plus_shaped_plate_grown.solid),
+  ("offset/plus-shaped-plate-shrunk", Bench.offset.plus_shaped_plate_shrunk.solid),
+  ("offset/pocketed-block-grown-past-its-corners", Bench.offset.pocketed_block_grown_past_its_corners.solid),
+  ("offset/recessed-plate-grown-past-its-recess", Bench.offset.recessed_plate_grown_past_its_recess.solid),
+  ("offset/rounded-frustum-shrunk-past-its-rounds", Bench.offset.rounded_frustum_shrunk_past_its_rounds.solid),
+  ("offset/rounded-frustum-shrunk-to-a-stub", Bench.offset.rounded_frustum_shrunk_to_a_stub.solid),
+  ("offset/rounded-hemisphere-shrunk-past-its-round", Bench.offset.rounded_hemisphere_shrunk_past_its_round.solid),
+  ("offset/rounded-puck-shrunk-by-its-rounds", Bench.offset.rounded_puck_shrunk_by_its_rounds.solid),
+  ("offset/rounded-puck-shrunk-past-its-rounds", Bench.offset.rounded_puck_shrunk_past_its_rounds.solid),
+  ("offset/slant-cut-cylinder-grown", Bench.offset.slant_cut_cylinder_grown.solid),
+  ("offset/square-pocketed-block-grown", Bench.offset.square_pocketed_block_grown.solid),
+  ("offset/star-prism-grown", Bench.offset.star_prism_grown.solid),
+  ("offset/tetrahedron-grown", Bench.offset.tetrahedron_grown.solid),
+  ("offset/torus-grown-past-its-hole", Bench.offset.torus_grown_past_its_hole.solid),
+  ("offset/torus-grown-to-its-hole", Bench.offset.torus_grown_to_its_hole.solid),
+  ("offset/torus-shrunk", Bench.offset.torus_shrunk.solid),
+  ("offset/turned-post-shrunk-past-its-round", Bench.offset.turned_post_shrunk_past_its_round.solid),
+  ("offset/turned-post-shrunk-twice-past-its-round", Bench.offset.turned_post_shrunk_twice_past_its_round.solid),
+  ("offset/u-shaped-plate-grown", Bench.offset.u_shaped_plate_grown.solid),
+  ("offset/wide-hole-plate-grown-by-its-hole", Bench.offset.wide_hole_plate_grown_by_its_hole.solid),
+  ("offset/windowed-plate-grown-past-its-corners", Bench.offset.windowed_plate_grown_past_its_corners.solid),
+  ("parts/flange", Bench.parts.flange.solid),
+  ("parts/pin-lug", Bench.parts.pin_lug.solid),
+  ("parts/pocketed-tray", Bench.parts.pocketed_tray.solid),
+  ("parts/shelf-bracket", Bench.parts.shelf_bracket.solid),
+  ("parts/turned-shaft", Bench.parts.turned_shaft.solid),
+  ("parts/v-belt-pulley", Bench.parts.v_belt_pulley.solid),
+  ("primitives/box", Bench.primitives.box.solid),
+  ("primitives/cone-frustum", Bench.primitives.cone_frustum.solid),
+  ("primitives/cylinder", Bench.primitives.cylinder.solid),
+  ("primitives/extruded-l", Bench.primitives.extruded_l.solid),
+  ("primitives/revolved-sector", Bench.primitives.revolved_sector.solid),
+  ("primitives/revolved-washer", Bench.primitives.revolved_washer.solid),
+  ("primitives/sphere", Bench.primitives.sphere.solid),
+  ("primitives/torus", Bench.primitives.torus.solid),
+  ("scale/balls-united-a-million-from-the-origin", Bench.scale.balls_united_a_million_from_the_origin.solid),
+  ("scale/balls-united-tens-of-metres-across", Bench.scale.balls_united_tens_of_metres_across.solid),
+  ("scale/cylinders-crossed-a-million-from-the-origin", Bench.scale.cylinders_crossed_a_million_from_the_origin.solid),
+  ("scale/drilled-plate-grown-by-its-hole-ten-times-larger", Bench.scale.drilled_plate_grown_by_its_hole_ten_times_larger.solid),
+  ("scale/micron-balls-united", Bench.scale.micron_balls_united.solid),
+  ("scale/micron-cylinders-crossed", Bench.scale.micron_cylinders_crossed.solid),
+  ("scale/villarceau-half-torus-ten-thousand-times-larger", Bench.scale.villarceau_half_torus_ten_thousand_times_larger.solid),
+  ("shell/ball-tipped-cone-hollowed-past-its-tip", Bench.shell.ball_tipped_cone_hollowed_past_its_tip.solid),
+  ("shell/ball-tipped-cone-shelled-open-past-its-tip", Bench.shell.ball_tipped_cone_shelled_open_past_its_tip.solid),
+  ("shell/bored-frustum-sealed-below-its-opening", Bench.shell.bored_frustum_sealed_below_its_opening.solid),
+  ("shell/bored-frustum-sealed-below-its-opening-at-three-point-one-times-the-size", Bench.shell.bored_frustum_sealed_below_its_opening_at_three_point_one_times_the_size.solid),
+  ("shell/box-five-faces-open", Bench.shell.box_five_faces_open.solid),
+  ("shell/box-hairline-cavity", Bench.shell.box_hairline_cavity.solid),
+  ("shell/box-hollowed", Bench.shell.box_hollowed.solid),
+  ("shell/box-open-top", Bench.shell.box_open_top.solid),
+  ("shell/box-open-top-and-bottom", Bench.shell.box_open_top_and_bottom.solid),
+  ("shell/box-open-top-and-front", Bench.shell.box_open_top_and_front.solid),
+  ("shell/box-open-top-outward", Bench.shell.box_open_top_outward.solid),
+  ("shell/box-open-top-outward-sharp", Bench.shell.box_open_top_outward_sharp.solid),
+  ("shell/box-paper-thin", Bench.shell.box_paper_thin.solid),
+  ("shell/box-walls-meeting", Bench.shell.box_walls_meeting.solid),
+  ("shell/capsule-open-at-its-dome", Bench.shell.capsule_open_at_its_dome.solid),
+  ("shell/capsule-open-base", Bench.shell.capsule_open_base.solid),
+  ("shell/cone-open-base", Bench.shell.cone_open_base.solid),
+  ("shell/cylinder-open-top", Bench.shell.cylinder_open_top.solid),
+  ("shell/cylinder-side-open", Bench.shell.cylinder_side_open.solid),
+  ("shell/drilled-block-open-at-its-bore", Bench.shell.drilled_block_open_at_its_bore.solid),
+  ("shell/drilled-block-open-top", Bench.shell.drilled_block_open_top.solid),
+  ("shell/dumbbell-neck-filled", Bench.shell.dumbbell_neck_filled.solid),
+  ("shell/frustum-bottom-rounded-shelled-open-past-its-round", Bench.shell.frustum_bottom_rounded_shelled_open_past_its_round.solid),
+  ("shell/frustum-open-at-both-ends-closing-below-its-top", Bench.shell.frustum_open_at_both_ends_closing_below_its_top.solid),
+  ("shell/frustum-sealed-below-its-opening", Bench.shell.frustum_sealed_below_its_opening.solid),
+  ("shell/frustum-too-thick-to-hollow", Bench.shell.frustum_too_thick_to_hollow.solid),
+  ("shell/half-torus-open-ends", Bench.shell.half_torus_open_ends.solid),
+  ("shell/hemisphere-open", Bench.shell.hemisphere_open.solid),
+  ("shell/hemisphere-shelled-outward-open-at-its-dome", Bench.shell.hemisphere_shelled_outward_open_at_its_dome.solid),
+  ("shell/hemisphere-shelled-outward-open-at-its-dome-by-a-half", Bench.shell.hemisphere_shelled_outward_open_at_its_dome_by_a_half.solid),
+  ("shell/hemisphere-shelled-outward-open-at-its-dome-by-two", Bench.shell.hemisphere_shelled_outward_open_at_its_dome_by_two.solid),
+  ("shell/hole-skin-merging-wall", Bench.shell.hole_skin_merging_wall.solid),
+  ("shell/l-block-open-at-its-step-outward-sharp", Bench.shell.l_block_open_at_its_step_outward_sharp.solid),
+  ("shell/l-block-open-at-its-step-sharp", Bench.shell.l_block_open_at_its_step_sharp.solid),
+  ("shell/l-block-open-top", Bench.shell.l_block_open_top.solid),
+  ("shell/l-block-open-top-sharp", Bench.shell.l_block_open_top_sharp.solid),
+  ("shell/oblate-spheroid-hollowed", Bench.shell.oblate_spheroid_hollowed.solid),
+  ("shell/prolate-spheroid-hollowed", Bench.shell.prolate_spheroid_hollowed.solid),
+  ("shell/puck-bottom-rounded-shelled-open-past-its-round", Bench.shell.puck_bottom_rounded_shelled_open_past_its_round.solid),
+  ("shell/round-consumed", Bench.shell.round_consumed.solid),
+  ("shell/round-shrunk-to-an-edge", Bench.shell.round_shrunk_to_an_edge.solid),
+  ("shell/rounded-frustum-hollowed-past-its-rounds", Bench.shell.rounded_frustum_hollowed_past_its_rounds.solid),
+  ("shell/rounded-hemisphere-hollowed-past-its-round", Bench.shell.rounded_hemisphere_hollowed_past_its_round.solid),
+  ("shell/rounded-puck-hollowed-past-its-rounds", Bench.shell.rounded_puck_hollowed_past_its_rounds.solid),
+  ("shell/rounded-tray", Bench.shell.rounded_tray.solid),
+  ("shell/sphere-hollowed", Bench.shell.sphere_hollowed.solid),
+  ("shell/sphere-open-at-a-cap", Bench.shell.sphere_open_at_a_cap.solid),
+  ("shell/sphere-opening-sealed", Bench.shell.sphere_opening_sealed.solid),
+  ("shell/sphere-pinhole-opening", Bench.shell.sphere_pinhole_opening.solid),
+  ("shell/tall-frustum-sealed-below-its-opening", Bench.shell.tall_frustum_sealed_below_its_opening.solid),
+  ("shell/torus-hollowed", Bench.shell.torus_hollowed.solid),
+  ("singular/ball-cut-aslant-through-a-pole", Bench.singular.ball_cut_aslant_through_a_pole.solid),
+  ("singular/ball-dimpled-a-hair-from-its-cutters-pole", Bench.singular.ball_dimpled_a_hair_from_its_cutters_pole.solid),
+  ("singular/ball-halved-through-its-poles", Bench.singular.ball_halved_through_its_poles.solid),
+  ("singular/balls-meeting-through-a-pole", Bench.singular.balls_meeting_through_a_pole.solid),
+  ("singular/cone-cut-aslant-through-its-apex", Bench.singular.cone_cut_aslant_through_its_apex.solid),
+  ("singular/cone-halved-through-its-apex", Bench.singular.cone_halved_through_its_apex.solid),
+  ("singular/cylinder-hoof", Bench.singular.cylinder_hoof.solid),
+  ("singular/napkin-ring-poles-near-its-rims", Bench.singular.napkin_ring_poles_near_its_rims.solid),
+  ("singular/napkin-ring-poles-on-its-rims", Bench.singular.napkin_ring_poles_on_its_rims.solid),
+  ("singular/sectors-sharing-an-apex", Bench.singular.sectors_sharing_an_apex.solid),
+  ("singular/sectors-sharing-an-apex-ten-times-larger", Bench.singular.sectors_sharing_an_apex_ten_times_larger.solid),
+  ("spline/rational-cap", Bench.spline.rational_cap.solid),
+  ("spline/rational-spheroid", Bench.spline.rational_spheroid.solid),
+  ("sweep/circle-along-a-nearly-full-arc", Bench.sweep.circle_along_a_nearly_full_arc.solid),
+  ("sweep/circle-along-arc", Bench.sweep.circle_along_arc.solid),
+  ("sweep/duct-elbow", Bench.sweep.duct_elbow.solid),
+  ("sweep/hollow-reducer", Bench.sweep.hollow_reducer.solid),
+  ("sweep/mitered-elbow", Bench.sweep.mitered_elbow.solid),
+  ("sweep/mitered-picture-frame", Bench.sweep.mitered_picture_frame.solid),
+  ("sweep/mitered-pipe-on-cube-edges", Bench.sweep.mitered_pipe_on_cube_edges.solid),
+  ("sweep/round-cornered-pipe", Bench.sweep.round_cornered_pipe.solid),
+  ("sweep/square-along-a-nearly-full-arc", Bench.sweep.square_along_a_nearly_full_arc.solid),
+  ("swept/ball-swung-across-its-own-center-line", Bench.swept.ball_swung_across_its_own_center_line.solid),
+  ("swept/ball-swung-groove", Bench.swept.ball_swung_groove.solid),
+  ("swept/bar-plunged-aslant-into-plate", Bench.swept.bar_plunged_aslant_into_plate.solid),
+  ("swept/bar-swung-partway-into-ring-sector", Bench.swept.bar_swung_partway_into_ring_sector.solid),
+  ("swept/bar-turned-facing-the-axis", Bench.swept.bar_turned_facing_the_axis.solid),
+  ("swept/box-slid-along-its-face", Bench.swept.box_slid_along_its_face.solid),
+  ("swept/box-slid-aslant", Bench.swept.box_slid_aslant.solid),
+  ("swept/bull-nose-swung-partway-into-ring-sector", Bench.swept.bull_nose_swung_partway_into_ring_sector.solid),
+  ("swept/core-drill-pushed-aslant-through-plate", Bench.swept.core_drill_pushed_aslant_through_plate.solid),
+  ("swept/cube-spun-on-its-diagonal-inside-a-block", Bench.swept.cube_spun_on_its_diagonal_inside_a_block.solid),
+  ("swept/domed-mill-swung-partway-into-ring-sector", Bench.swept.domed_mill_swung_partway_into_ring_sector.solid),
+  ("swept/drill-pushed-through-plate", Bench.swept.drill_pushed_through_plate.solid),
+  ("swept/drill-swung-partway-into-ring-sector", Bench.swept.drill_swung_partway_into_ring_sector.solid),
+  ("swept/drum-pushed-through-plate", Bench.swept.drum_pushed_through_plate.solid),
+  ("swept/drum-swung-partway-into-ring-sector", Bench.swept.drum_swung_partway_into_ring_sector.solid),
+  ("swept/end-mill-slid-across-block", Bench.swept.end_mill_slid_across_block.solid),
+  ("swept/end-mill-turned-about-a-line-through-its-end", Bench.swept.end_mill_turned_about_a_line_through_its_end.solid),
+  ("swept/flat-ring-swung-partway-into-ring-sector", Bench.swept.flat_ring_swung_partway_into_ring_sector.solid),
+  ("swept/half-drum-swung-partway-into-ring-sector", Bench.swept.half_drum_swung_partway_into_ring_sector.solid),
+  ("swept/pin-swung-through-ring-sector", Bench.swept.pin_swung_through_ring_sector.solid),
+  ("swept/ring-lying-flat-turned-whole", Bench.swept.ring_lying_flat_turned_whole.solid),
+  ("swept/ring-slid-flat-past-its-hole", Bench.swept.ring_slid_flat_past_its_hole.solid),
+  ("swept/rod-spun-about-a-line-through-it", Bench.swept.rod_spun_about_a_line_through_it.solid),
+  ("swept/rounded-block-slid-aslant", Bench.swept.rounded_block_slid_aslant.solid),
+  ("swept/square-bar-on-its-edge-swung", Bench.swept.square_bar_on_its_edge_swung.solid),
+  ("swept/tilted-box-pushed-aslant-through-plate", Bench.swept.tilted_box_pushed_aslant_through_plate.solid),
+  ("swept/torus-slid-through-rod", Bench.swept.torus_slid_through_rod.solid),
+  ("swept/two-beads-slid-through-rod", Bench.swept.two_beads_slid_through_rod.solid),
+  ("swept/v-bit-engraving-stopped", Bench.swept.v_bit_engraving_stopped.solid),
+  ("swept/v-wheel-slid-across-block", Bench.swept.v_wheel_slid_across_block.solid),
+  ("tangent/ball-in-a-paraboloid-cup", Bench.tangent.ball_in_a_paraboloid_cup.solid),
+  ("tangent/ball-in-band", Bench.tangent.ball_in_band.solid),
+  ("tangent/bore-a-micron-from-the-wall", Bench.tangent.bore_a_micron_from_the_wall.solid),
+  ("tangent/boxes-a-hair-apart-united", Bench.tangent.boxes_a_hair_apart_united.solid),
+  ("tangent/coaxial-overlap", Bench.tangent.coaxial_overlap.solid),
+  ("tangent/cone-hollowed-to-a-thousandth-wall", Bench.tangent.cone_hollowed_to_a_thousandth_wall.solid),
+  ("tangent/cone-tip-on-a-ball-aslant", Bench.tangent.cone_tip_on_a_ball_aslant.solid),
+  ("tangent/cone-tip-on-face", Bench.tangent.cone_tip_on_face.solid),
+  ("tangent/crossed-cylinders-a-hair-deep-united", Bench.tangent.crossed_cylinders_a_hair_deep_united.solid),
+  ("tangent/cube-turned-a-hair", Bench.tangent.cube_turned_a_hair.solid),
+  ("tangent/cylinder-bored-to-a-ten-thousandth-wall", Bench.tangent.cylinder_bored_to_a_ten_thousandth_wall.solid),
+  ("tangent/cylinder-bored-to-a-thirty-thousandth-wall", Bench.tangent.cylinder_bored_to_a_thirty_thousandth_wall.solid),
+  ("tangent/cylinder-bored-to-a-thousandth-wall", Bench.tangent.cylinder_bored_to_a_thousandth_wall.solid),
+  ("tangent/cylinder-inscribed-through-a-cube", Bench.tangent.cylinder_inscribed_through_a_cube.solid),
+  ("tangent/equal-cylinders-crossing-a-hair-apart", Bench.tangent.equal_cylinders_crossing_a_hair_apart.solid),
+  ("tangent/grazing-cylinders", Bench.tangent.grazing_cylinders.solid),
+  ("tangent/hairline-slot", Bench.tangent.hairline_slot.solid),
+  ("tangent/half-balls-overlapping", Bench.tangent.half_balls_overlapping.solid),
+  ("tangent/half-tori-overlapping", Bench.tangent.half_tori_overlapping.solid),
+  ("tangent/ice-cream-cone", Bench.tangent.ice_cream_cone.solid),
+  ("tangent/inscribed-ball-common", Bench.tangent.inscribed_ball_common.solid),
+  ("tangent/inscribed-ball-union", Bench.tangent.inscribed_ball_union.solid),
+  ("tangent/knife-edge-dish", Bench.tangent.knife_edge_dish.solid),
+  ("tangent/midsphere-common", Bench.tangent.midsphere_common.solid),
+  ("tangent/paraboloid-tip-a-ten-thousandth-high", Bench.tangent.paraboloid_tip_a_ten_thousandth_high.solid),
+  ("tangent/paraboloid-tip-on-face", Bench.tangent.paraboloid_tip_on_face.solid),
+  ("tangent/pole-cap-a-ten-thousandth-high", Bench.tangent.pole_cap_a_ten_thousandth_high.solid),
+  ("tangent/small-box-widened-a-hundredth-cut", Bench.tangent.small_box_widened_a_hundredth_cut.solid),
+  ("tangent/small-cone-widened-a-hundredth-cut", Bench.tangent.small_cone_widened_a_hundredth_cut.solid),
+  ("tangent/small-cube-raised-a-hundredth-common", Bench.tangent.small_cube_raised_a_hundredth_common.solid),
+  ("tangent/small-cube-raised-a-hundredth-cut", Bench.tangent.small_cube_raised_a_hundredth_cut.solid),
+  ("tangent/small-cube-raised-a-hundredth-united", Bench.tangent.small_cube_raised_a_hundredth_united.solid),
+  ("tangent/small-cube-turned-about-its-edge-common", Bench.tangent.small_cube_turned_about_its_edge_common.solid),
+  ("tangent/small-cylinder-raised-a-hundredth-common", Bench.tangent.small_cylinder_raised_a_hundredth_common.solid),
+  ("tangent/small-cylinder-raised-a-hundredth-cut", Bench.tangent.small_cylinder_raised_a_hundredth_cut.solid),
+  ("tangent/small-cylinder-raised-a-hundredth-united", Bench.tangent.small_cylinder_raised_a_hundredth_united.solid),
+  ("tangent/small-cylinder-slid-a-fiftieth-common", Bench.tangent.small_cylinder_slid_a_fiftieth_common.solid),
+  ("tangent/small-cylinder-slid-a-fiftieth-cut", Bench.tangent.small_cylinder_slid_a_fiftieth_cut.solid),
+  ("tangent/small-cylinder-slid-a-fiftieth-united", Bench.tangent.small_cylinder_slid_a_fiftieth_united.solid),
+  ("tangent/small-cylinder-widened-a-hundredth-cut", Bench.tangent.small_cylinder_widened_a_hundredth_cut.solid),
+  ("tangent/tangent-tee-common", Bench.tangent.tangent_tee_common.solid),
+  ("tangent/tangent-tee-union", Bench.tangent.tangent_tee_union.solid),
+  ("tangent/thin-lens", Bench.tangent.thin_lens.solid),
+  ("tangent/torus-in-drum", Bench.tangent.torus_in_drum.solid),
+  ("tangent/torus-through-a-square-slab", Bench.tangent.torus_through_a_square_slab.solid),
+  ("tangent/villarceau-half-torus", Bench.tangent.villarceau_half_torus.solid),
+  ("tangent/viviani-common", Bench.tangent.viviani_common.solid),
+  ("tangent/viviani-cut", Bench.tangent.viviani_cut.solid),
+  ("tangent/viviani-union", Bench.tangent.viviani_union.solid),
+  ("tangent/wedge-a-millionth-steep", Bench.tangent.wedge_a_millionth_steep.solid),
+  ("tangent/wide-cone-tip-on-a-block-aslant", Bench.tangent.wide_cone_tip_on_a_block_aslant.solid),
+  ("thicken/angle-bracket-inward", Bench.thicken.angle_bracket_inward.solid),
+  ("thicken/angle-bracket-rounded", Bench.thicken.angle_bracket_rounded.solid),
+  ("thicken/angle-bracket-sharp", Bench.thicken.angle_bracket_sharp.solid),
+  ("thicken/bent-flange", Bench.thicken.bent_flange.solid),
+  ("thicken/bent-flange-past-its-bend", Bench.thicken.bent_flange_past_its_bend.solid),
+  ("thicken/cone-frustum", Bench.thicken.cone_frustum.solid),
+  ("thicken/cup-past-its-bend", Bench.thicken.cup_past_its_bend.solid),
+  ("thicken/half-pipe-inward", Bench.thicken.half_pipe_inward.solid),
+  ("thicken/half-pipe-outward", Bench.thicken.half_pipe_outward.solid),
+  ("thicken/hemisphere-both-sides", Bench.thicken.hemisphere_both_sides.solid),
+  ("thicken/hemisphere-to-its-center", Bench.thicken.hemisphere_to_its_center.solid),
+  ("thicken/narrow-cup-thickened-twice-its-bend", Bench.thicken.narrow_cup_thickened_twice_its_bend.solid),
+  ("thicken/open-box-inward", Bench.thicken.open_box_inward.solid),
+  ("thicken/open-box-outward-rounded", Bench.thicken.open_box_outward_rounded.solid),
+  ("thicken/open-box-outward-sharp", Bench.thicken.open_box_outward_sharp.solid),
+  ("thicken/pan-thickened-three-times-its-bend", Bench.thicken.pan_thickened_three_times_its_bend.solid),
+  ("thicken/plate-with-holes", Bench.thicken.plate_with_holes.solid),
+  ("thicken/rectangle", Bench.thicken.rectangle.solid),
+  ("thicken/sphere-skin", Bench.thicken.sphere_skin.solid),
+  ("thicken/spherical-cap", Bench.thicken.spherical_cap.solid),
+  ("thicken/torus-inner-half", Bench.thicken.torus_inner_half.solid),
+  ("thicken/tube", Bench.thicken.tube.solid),
+  ("thicken/v-bracket-sharp", Bench.thicken.v_bracket_sharp.solid)]
+
+/-- Those made from numbers given by name, each with the case's own where none is. -/
+def parameterized : List (String × ((String → Rat → Rat) → LeanKernel.Res LeanKernel.Solid)) := [
+  ("chamfer/sector-rim-distance-angle", Bench.chamfer.sector_rim_distance_angle.solid),
+  ("offset/blind-bored-block-grown", Bench.offset.blind_bored_block_grown.solid)]
