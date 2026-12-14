@@ -162,35 +162,47 @@ impl Model {
             if !e.names.iter().any(|n| n.ends_with("REPRESENTATION")) {
                 continue;
             }
-            let a = self.args_of(e.id)?;
-            let Some((_, v)) = a.iter().find(|(n, v)| n.ends_with("REPRESENTATION") && v.len().ok() == Some(3))
-            else {
-                continue;
-            };
-            let Ok(items) = v.at(1)?.items() else { continue };
+            let Some((items, context)) = self.representation(e.id)? else { continue };
             if !items.iter().any(|i| matches!(i, Val::Ref(r) if solids.contains(r))) {
                 continue;
             }
-            let ctx = self.args(v.at(2)?)?;
-            let Some(units) = part(&ctx, "GLOBAL_UNIT_ASSIGNED_CONTEXT") else { return Ok(None) };
-            let (mut length, mut angle) = (None, None);
-            for u in units.at(0)?.items()? {
-                let Val::Ref(id) = u else { continue };
-                let Some(ue) = self.entities.get(*id) else { continue };
-                if ue.names.iter().any(|n| n == "LENGTH_UNIT") {
-                    length = Some(self.unit(u, true)?);
-                }
-                if ue.names.iter().any(|n| n == "PLANE_ANGLE_UNIT") {
-                    angle = Some(self.unit(u, false)?);
-                }
-            }
-            let Some(length) = length else { return Ok(None) };
+            let Some(units) = self.units_of(&context)? else { return Ok(None) };
             match found {
-                Some(f) if f != (length, angle) => return Ok(None),
-                _ => found = Some((length, angle)),
+                Some(f) if f != units => return Ok(None),
+                _ => found = Some(units),
             }
         }
         Ok(found)
+    }
+
+    /// The items and the context of the representation numbered `id`, if it is one.
+    pub fn representation(&self, id: u64) -> R<Option<(Vec<Val>, Val)>> {
+        let a = self.args_of(id)?;
+        let Some((_, v)) = a.iter().find(|(n, v)| n.ends_with("REPRESENTATION") && v.len().ok() == Some(3))
+        else {
+            return Ok(None);
+        };
+        let Ok(items) = v.at(1)?.items() else { return Ok(None) };
+        Ok(Some((items.to_vec(), v.at(2)?.clone())))
+    }
+
+    /// The units of length and of plane angle a representation's context assigns, where it
+    /// assigns one of length.
+    pub fn units_of(&self, context: &Val) -> R<Option<(f64, Option<f64>)>> {
+        let ctx = self.args(context)?;
+        let Some(units) = part(&ctx, "GLOBAL_UNIT_ASSIGNED_CONTEXT") else { return Ok(None) };
+        let (mut length, mut angle) = (None, None);
+        for u in units.at(0)?.items()? {
+            let Val::Ref(id) = u else { continue };
+            let Some(ue) = self.entities.get(*id) else { continue };
+            if ue.names.iter().any(|n| n == "LENGTH_UNIT") {
+                length = Some(self.unit(u, true)?);
+            }
+            if ue.names.iter().any(|n| n == "PLANE_ANGLE_UNIT") {
+                angle = Some(self.unit(u, false)?);
+            }
+        }
+        Ok(length.map(|l| (l, angle)))
     }
 
     fn unit(&self, r: &Val, length: bool) -> R<f64> {
@@ -272,7 +284,7 @@ impl Model {
         Ok(c)
     }
 
-    fn frame(&self, r: &Val) -> R<Frame> {
+    pub fn frame(&self, r: &Val) -> R<Frame> {
         let a = self.one(r)?;
         if !a.is("AXIS2_PLACEMENT_3D") {
             return unsupported(format!("a placement {}", a.named()));

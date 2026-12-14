@@ -66,6 +66,10 @@
 //! context assigns (model.rs, `units`), given in millimetres. Anything else is
 //! said, as an error.
 //!
+//! A solid an assembly places (placed.rs) is measured once, where it is defined, and counted as
+//! often as it is placed: its volume and area are the same wherever it is, its centre of gravity
+//! and its inertia are carried there, and the whole's are put together from them (`assembled`).
+//!
 //! It was first written in Python (harness/mass.py, since removed) and then in Rust step for step,
 //! and still gives the Python measurer's answers digit for digit wherever a loop's two paths keep
 //! together (above; they part on about one file in a hundred, which it measured no nearer than
@@ -83,6 +87,7 @@ mod face;
 mod geom;
 mod loops;
 mod model;
+mod placed;
 mod py;
 mod step;
 mod surface;
@@ -92,6 +97,7 @@ use face::{Face, Settled, UNBOUNDED};
 use geom::*;
 use loops::{Loop, face_loops, newell};
 use model::Model;
+use placed::{Pose, placed};
 use py::*;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -141,9 +147,12 @@ impl Json {
     }
 }
 
-/// Each face of the file's solids: (face entity, its shell's orientation); and how many solids.
-fn faces_of(m: &Model) -> R<(Vec<(Val, bool)>, usize)> {
-    let mut out = Vec::new();
+/// The faces of one solid: each face's entity, and its shell's orientation.
+type Faces = Vec<(Val, bool)>;
+
+/// The file's solids: the number of each, and its faces.
+fn solids_of(m: &Model) -> R<Vec<(u64, Faces)>> {
+    let mut all = Vec::new();
     let solids: Vec<u64> = m
         .entities
         .list
@@ -154,8 +163,9 @@ fn faces_of(m: &Model) -> R<(Vec<(Val, bool)>, usize)> {
     if solids.is_empty() {
         return unsupported("no solid in the file");
     }
-    for r in &solids {
-        let a = m.args_of(*r)?;
+    for r in solids {
+        let mut out = Vec::new();
+        let a = m.args_of(r)?;
         let Some((name, args)) = a.iter().find(|(n, _)| SOLIDS.contains(&n.as_str())) else {
             return Err(Err::Uncaught("StopIteration", String::new()));
         };
@@ -178,8 +188,9 @@ fn faces_of(m: &Model) -> R<(Vec<(Val, bool)>, usize)> {
                 out.push((f.clone(), sense));
             }
         }
+        all.push((r, out));
     }
-    Ok((out, solids.len()))
+    Ok(all)
 }
 
 /// The middle and the size of a set of points' box.
@@ -303,49 +314,129 @@ fn about_centroid(
     )
 }
 
-/// The mass properties from a solid's summed integrals, or {"error": why}.
-fn props(
-    total: &[f64; NM],
-    failed: Option<&String>,
-    centre: V3,
-    nsolids: usize,
-    nfaces: usize,
-) -> Vec<(&'static str, Json)> {
+/// A solid's mass properties, or several's together; or why they are not had.
+#[derive(Clone)]
+struct Props {
+    volume: f64,
+    area: f64,
+    centroid: [f64; 3],
+    inertia: [[f64; 3]; 3],
+    solids: usize,
+    faces: usize,
+}
+type Read = Result<Props, String>;
+
+const NO_VOLUME: &str = "the solid has no volume";
+
+/// The mass properties from a solid's summed integrals.
+fn props(total: &[f64; NM], failed: Option<&String>, centre: V3, solids: usize, faces: usize) -> Read {
     if let Some(failed) = failed {
-        return vec![("error", Json::Str(format!("cannot measure: {}", failed)))];
+        return Err(failed.clone());
     }
-    let v = total[2];
-    if v == 0.0 {
-        return vec![(
-            "error",
-            Json::Str("cannot measure: the solid has no volume".into()),
-        )];
+    let volume = total[2];
+    if volume == 0.0 {
+        return Err(NO_VOLUME.into());
     }
     let m2 = [
         [total[6], total[9], total[11]],
         [total[9], total[7], total[10]],
         [total[11], total[10], total[8]],
     ];
-    let (g, inertia) = about_centroid(v, [total[3], total[4], total[5]], m2, centre);
-    vec![
-        ("volume", Json::Num(v)),
-        ("area", Json::Num(total[1])),
-        (
-            "centroid",
-            Json::List(g.iter().map(|x| Json::Num(*x)).collect()),
-        ),
-        (
-            "inertia",
-            Json::List(
-                inertia
-                    .iter()
-                    .map(|r| Json::List(r.iter().map(|x| Json::Num(*x)).collect()))
-                    .collect(),
-            ),
-        ),
-        ("solids", Json::Int(nsolids)),
-        ("faces", Json::Int(nfaces)),
-    ]
+    let (centroid, inertia) = about_centroid(volume, [total[3], total[4], total[5]], m2, centre);
+    Ok(Props { volume, area: total[1], centroid, inertia, solids, faces })
+}
+
+/// The properties of solids placed each where its poses say, from those of each where it is
+/// defined: a solid's inertia is turned with it, and taken about the whole's centre of gravity
+/// by the parallel axes' theorem.
+fn assembled(parts: &[(&Read, &[Pose])]) -> Read {
+    let mut put: Vec<Props> = Vec::new();
+    for (part, poses) in parts {
+        let p = (*part).as_ref().map_err(|why| why.clone())?;
+        put.extend(poses.iter().map(|pose| Props {
+            centroid: pose.point(p.centroid),
+            inertia: pose.tensor(&p.inertia),
+            ..p.clone()
+        }));
+    }
+    let volume: f64 = put.iter().map(|p| p.volume).sum();
+    if volume == 0.0 {
+        return Err(NO_VOLUME.into());
+    }
+    let weighed = put.iter().fold([0.0; 3], |g, p| add(g, mul(p.centroid, p.volume)));
+    let centroid = mul(weighed, 1.0 / volume);
+    let mut inertia = [[0.0; 3]; 3];
+    for p in &put {
+        let d = sub(p.centroid, centroid);
+        for i in 0..3 {
+            for j in 0..3 {
+                let square = if i == j { dot(d, d) } else { 0.0 };
+                inertia[i][j] += p.inertia[i][j] + p.volume * (square - d[i] * d[j]);
+            }
+        }
+    }
+    Ok(Props {
+        volume,
+        area: put.iter().map(|p| p.area).sum(),
+        centroid,
+        inertia,
+        solids: put.iter().map(|p| p.solids).sum(),
+        faces: put.iter().map(|p| p.faces).sum(),
+    })
+}
+
+/// The mass properties as the answer gives them, or {"error": why}.
+fn told(read: Read) -> Vec<(&'static str, Json)> {
+    let list = |v: &[f64; 3]| Json::List(v.iter().map(|x| Json::Num(*x)).collect());
+    match read {
+        Err(why) => vec![("error", Json::Str(format!("cannot measure: {}", why)))],
+        Ok(p) => vec![
+            ("volume", Json::Num(p.volume)),
+            ("area", Json::Num(p.area)),
+            ("centroid", list(&p.centroid)),
+            ("inertia", Json::List(p.inertia.iter().map(list).collect())),
+            ("solids", Json::Int(p.solids)),
+            ("faces", Json::Int(p.faces)),
+        ],
+    }
+}
+
+/// What a solid, or an assembly, comes to: as the standard reads it, and read two other ways
+/// where they differ (the module's comment says how); or why it is no solid, and then what is
+/// kept of the rest is those other ways, which say why.
+struct Answer {
+    invalid: Option<String>,
+    standard: Read,
+    by_surface: Option<Read>,
+    by_seam: Option<Read>,
+}
+
+impl Answer {
+    fn json(self) -> Json {
+        let mut out = match self.invalid {
+            Some(why) => vec![("invalid", Json::Str(why))],
+            None => told(self.standard),
+        };
+        for (key, read) in [("by_surface", self.by_surface), ("by_seam", self.by_seam)] {
+            out.extend(read.map(|read| (key, Json::Obj(told(read)))));
+        }
+        Json::Obj(out)
+    }
+
+    /// Solids each placed where its poses say, put together; none is a solid if one is not.
+    fn assembled(parts: &[(Answer, Vec<Pose>)]) -> Answer {
+        let all = |read: fn(&Answer) -> Option<&Read>| {
+            let differs = parts.iter().any(|(a, _)| read(a).is_some());
+            let reads = || parts.iter().map(|(a, p)| (read(a).unwrap_or(&a.standard), p.as_slice()));
+            differs.then(|| assembled(&reads().collect::<Vec<_>>()))
+        };
+        Answer {
+            invalid: parts.iter().find_map(|(a, _)| a.invalid.clone()),
+            standard: all(|a| Some(&a.standard)).unwrap_or_else(|| Err(NO_VOLUME.into())),
+            by_surface: all(|a| a.by_surface.as_ref()),
+            by_seam: all(|a| a.by_seam.as_ref()),
+        }
+    }
 }
 
 type Measured = R<(Settled, Option<Settled>, Option<Settled>)>;
@@ -419,8 +510,48 @@ fn measure_faces(
 /// before any face is measured (the module's own comment says why).
 fn measure(text: &[u8], threads: usize, unsound: &mut dyn FnMut(&str)) -> R<Json> {
     let m = Model::new(text)?;
-    let (faces, nsolids) = faces_of(&m)?;
-    let (mut centre, mut scale) = bounding(&m)?;
+    let (solids, faces): (Vec<u64>, Vec<Faces>) = solids_of(&m)?.into_iter().unzip();
+    let Some(poses) = placed(&m, &solids)? else {
+        // all of them together, as they stand
+        let laid = lay(&m, faces.concat(), solids.len())?;
+        drop(m);
+        return Ok(laid.measure(threads, unsound)?.json());
+    };
+    let laid = faces.into_iter().map(|f| lay(&m, f, 1)).collect::<R<Vec<_>>>()?;
+    drop(m);
+    let mut parts = Vec::with_capacity(laid.len());
+    let mut unread = None;
+    for (l, poses) in laid.into_iter().zip(poses) {
+        match l.measure(threads, unsound) {
+            Ok(a) => parts.push((a, poses)),
+            // (one that is no solid makes the file none, whatever is not read of another)
+            Err(e @ (Err::Invalid(_) | Err::Uncaught(..))) => return Err(e),
+            Err(e) => {
+                unread.get_or_insert(e);
+            }
+        }
+    }
+    let whole = Answer::assembled(&parts);
+    match (unread, &whole.invalid) {
+        (Some(_), Some(why)) => Err(Err::Invalid(why.clone())),
+        (Some(e), None) => Err(e),
+        (None, _) => Ok(whole.json()),
+    }
+}
+
+/// Faces laid on their surfaces, to be measured about `centre`, their size `scale`.
+struct Laid {
+    found: Vec<Found>,
+    /// Why the first face that could not be laid could not.
+    unread: Option<Err>,
+    centre: V3,
+    scale: f64,
+    nsolids: usize,
+    nfaces: usize,
+}
+
+fn lay(m: &Model, faces: Faces, nsolids: usize) -> R<Laid> {
+    let (mut centre, mut scale) = bounding(m)?;
     // each face's loops on its surface first. Where a face cannot be laid on its surface, the
     // file is not measured, and the first such face is why; but the faces after it are still
     // laid, to be looked at below: one that plainly bounds nothing makes the file no solid,
@@ -428,7 +559,7 @@ fn measure(text: &[u8], threads: usize, unsound: &mut dyn FnMut(&str)) -> R<Json
     let mut found: Vec<Found> = Vec::with_capacity(faces.len());
     let mut unread: Option<Err> = None;
     for (f, sense) in &faces {
-        match laid(&m, f, *sense, scale) {
+        match laid(m, f, *sense, scale) {
             Ok(fd) => found.push(fd),
             Err(e @ Err::Invalid(_)) => return Err(e),
             Err(e @ Err::Uncaught(..)) if unread.is_none() => return Err(e),
@@ -457,33 +588,34 @@ fn measure(text: &[u8], threads: usize, unsound: &mut dyn FnMut(&str)) -> R<Json
             (centre, scale) = (mul(add(lo, hi), 0.5), norm(sub(hi, lo)));
         }
     }
-    drop(m);
-    // whether every face's loops bound a region of its surface, from the loops alone: the first
-    // that plainly do not (a face this cannot tell of, or cannot read, is left to be measured)
-    let plain = found
-        .iter()
-        .find(|fd| Face::unbounded(&fd.s, &fd.loops, fd.same, scale).unwrap_or(false))
-        .map(|fd| format!("face #{}: {}", fd.f.str(), UNBOUNDED));
-    if let Some(why) = &plain {
-        unsound(why);
-    }
     let nfaces = faces.len();
-    let rest = match unread {
-        Some(e) => Err(e),
-        None => integrate(found, centre, scale, threads, nsolids, nfaces),
-    };
-    match (plain, rest) {
-        (None, rest) => rest.map(Json::Obj),
-        // no solid, whatever measuring it came to: what is kept of that is the solid read
-        // another way, which says why (`by_surface`, `by_seam`)
-        (Some(why), Ok(out)) => {
-            let other = out.into_iter().filter(|(key, _)| key.starts_with("by_"));
-            let said = std::iter::once(("invalid", Json::Str(why)));
-            Ok(Json::Obj(said.chain(other).collect()))
+    Ok(Laid { found, unread, centre, scale, nsolids, nfaces })
+}
+
+impl Laid {
+    fn measure(self, threads: usize, unsound: &mut dyn FnMut(&str)) -> R<Answer> {
+        // whether every face's loops bound a region of its surface, from the loops alone: the
+        // first that plainly do not (a face this cannot tell of, or cannot read, is left to be
+        // measured)
+        let plain = self
+            .found
+            .iter()
+            .find(|fd| Face::unbounded(&fd.s, &fd.loops, fd.same, self.scale).unwrap_or(false))
+            .map(|fd| format!("face #{}: {}", fd.f.str(), UNBOUNDED));
+        if let Some(why) = &plain {
+            unsound(why);
         }
-        // nor is it one where another face could not be read or measured
-        (Some(why), Err(Err::Unsupported(_) | Err::Py(..))) => Err(Err::Invalid(why)),
-        (Some(_), Err(e)) => Err(e),
+        let rest = match self.unread {
+            Some(e) => Err(e),
+            None => integrate(self.found, self.centre, self.scale, threads, self.nsolids, self.nfaces),
+        };
+        match (plain, rest) {
+            // no solid, whatever measuring it came to
+            (invalid, Ok(rest)) => Ok(Answer { invalid, ..rest }),
+            // nor is it one where another face could not be read or measured
+            (Some(why), Err(Err::Unsupported(_) | Err::Py(..))) => Err(Err::Invalid(why)),
+            (_, Err(e)) => Err(e),
+        }
     }
 }
 
@@ -498,7 +630,7 @@ fn integrate(
     threads: usize,
     nsolids: usize,
     nfaces: usize,
-) -> R<Vec<(&'static str, Json)>> {
+) -> R<Answer> {
     // the solid as the standard reads it, and as a writer who directs a face's loops by its
     // surface's normal would mean it (where any face's normal is against its surface's)
     let against = found.iter().any(|fd| !fd.same);
@@ -539,32 +671,13 @@ fn integrate(
             }
         }
     }
-    let mut out = props(&totals[0], failed[0].as_ref(), centre, nsolids, nfaces);
-    if against {
-        out.push((
-            "by_surface",
-            Json::Obj(props(
-                &totals[1],
-                failed[1].as_ref(),
-                centre,
-                nsolids,
-                nfaces,
-            )),
-        ));
-    }
-    if by_seam {
-        out.push((
-            "by_seam",
-            Json::Obj(props(
-                &totals[2],
-                failed[2].as_ref(),
-                centre,
-                nsolids,
-                nfaces,
-            )),
-        ));
-    }
-    Ok(out)
+    let read = |k: usize| props(&totals[k], failed[k].as_ref(), centre, nsolids, nfaces);
+    Ok(Answer {
+        invalid: None,
+        standard: read(0),
+        by_surface: against.then(|| read(1)),
+        by_seam: by_seam.then(|| read(2)),
+    })
 }
 
 /// The file as Python reads its text: every line's end a `\n`.
@@ -874,6 +987,139 @@ mod tests {
         }
         s += &format!("#900=CLOSED_SHELL('',({}));\n", shell.join(","));
         s + "#901=MANIFOLD_SOLID_BREP('',#900);\nENDSEC;\nEND-ISO-10303-21;\n"
+    }
+
+    const CONTEXT: &str = "(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNIT_ASSIGNED_CONTEXT((#1)) \
+                           REPRESENTATION_CONTEXT('',''))";
+
+    /// `a_cube`, a part's shape (#1010, its frame #1003), in a file of more records.
+    fn a_part(more: &str) -> String {
+        let part = format!(
+            "#1000=CARTESIAN_POINT('',(0.,0.,0.));\n#1001=DIRECTION('',(0.,0.,1.));\n\
+             #1002=DIRECTION('',(1.,0.,0.));\n#1003=AXIS2_PLACEMENT_3D('',#1000,#1001,#1002);\n\
+             #1004={CONTEXT};\n#1010=ADVANCED_BREP_SHAPE_REPRESENTATION('',(#1003,#901),#1004);\n"
+        );
+        a_cube(true).replace("ENDSEC;\nEND-ISO", &(part + more + "ENDSEC;\nEND-ISO"))
+    }
+
+    /// A frame at a point, numbered `n`, its x along y and its z along x.
+    fn a_frame(n: usize, at: V3) -> String {
+        format!(
+            "#{n}=AXIS2_PLACEMENT_3D('',#{},#{},#{});\n#{}=CARTESIAN_POINT('',({:?},{:?},{:?}));\n\
+             #{}=DIRECTION('',(1.,0.,0.));\n#{}=DIRECTION('',(0.,1.,0.));\n",
+            n + 1, n + 2, n + 3, n + 1, at[0], at[1], at[2], n + 2, n + 3
+        )
+    }
+
+    /// An occurrence of the product #`part`, whose shape is #`shape`, in that of #2000, whose
+    /// shape is #2010, at the frame #`at`; the relationship names the two shapes in either order.
+    fn an_occurrence(n: usize, (part, shape): (usize, usize), at: usize, swapped: bool) -> String {
+        let (mut shapes, mut frames) = ((shape, 2010), (1003, at));
+        if swapped {
+            (shapes, frames) = ((shapes.1, shapes.0), (frames.1, frames.0));
+        }
+        format!(
+            "#{n}=CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(#{},#{});\n\
+             #{}=(REPRESENTATION_RELATIONSHIP('','',#{},#{}) \
+             REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#{}) SHAPE_REPRESENTATION_RELATIONSHIP());\n\
+             #{}=ITEM_DEFINED_TRANSFORMATION('','',#{},#{});\n\
+             #{}=PRODUCT_DEFINITION_SHAPE('','',#{});\n\
+             #{}=NEXT_ASSEMBLY_USAGE_OCCURRENCE('','','',#2000,#{part},$);\n",
+            n + 1, n + 3, n + 1, shapes.0, shapes.1, n + 2, n + 2, frames.0, frames.1, n + 3, n + 4, n + 4
+        )
+    }
+
+    /// The products of a part (#1020) and of what it is placed in (#2000), and their shapes.
+    const PRODUCTS: &str = "#1020=PRODUCT_DEFINITION('','',$,$);\n\
+        #1021=PRODUCT_DEFINITION_SHAPE('','',#1020);\n\
+        #1022=SHAPE_DEFINITION_REPRESENTATION(#1021,#1010);\n\
+        #2000=PRODUCT_DEFINITION('','',$,$);\n\
+        #2001=PRODUCT_DEFINITION_SHAPE('','',#2000);\n\
+        #2002=SHAPE_DEFINITION_REPRESENTATION(#2001,#2010);\n\
+        #2010=SHAPE_REPRESENTATION('',(#1003,#2020,#2030),#1004);\n";
+
+    /// The answer is that of `n` unit cubes, centred at `at`, whose moments about it are `about`.
+    fn cubes(text: &str, n: usize, at: V3, about: V3) {
+        let (out, said) = answer(text, 1);
+        assert!(said.is_empty(), "{:?}", said);
+        let near = |a: f64, b: f64| assert!((a - b).abs() < 1e-12, "{} and not {}: {}", a, b, out);
+        near(number(&out, "\"volume\": "), n as f64);
+        near(number(&out, "\"area\": "), 6.0 * n as f64);
+        let list = |key: &str| -> Vec<f64> {
+            let rest = &out[out.find(key).unwrap() + key.len()..];
+            let digits = rest.split(['[', ']', ',', ' ']).filter(|s| !s.is_empty());
+            digits.map_while(|s| s.parse().ok()).collect()
+        };
+        let (centroid, inertia) = (list("\"centroid\": "), list("\"inertia\": "));
+        (0..3).for_each(|k| near(centroid[k], at[k]));
+        (0..3).for_each(|k| near(inertia[4 * k], about[k]));
+        assert!(out.ends_with(&format!("\"solids\": {}, \"faces\": {}}}", n, 6 * n)), "{}", out);
+    }
+
+    /// A part defined once and placed twice is two solids, each where it is placed, whichever way
+    /// round the relationship names the part and the assembly. (The frame turns the part's x to
+    /// y, its y to z and its z to x, so that its centre stays half way along each.)
+    #[test]
+    fn a_part_placed_twice() {
+        let frames = a_frame(2020, [0.0; 3]) + &a_frame(2030, [0.0, 0.0, 4.0]);
+        for swapped in [false, true] {
+            let part = (1020, 1010);
+            let uses = an_occurrence(3000, part, 2020, swapped) + &an_occurrence(3010, part, 2030, swapped);
+            let text = a_part(&(frames.clone() + PRODUCTS + &uses));
+            cubes(&text, 2, [0.5, 0.5, 2.5], [1.0 / 3.0 + 8.0, 1.0 / 3.0 + 8.0, 1.0 / 3.0]);
+        }
+    }
+
+    /// An assembly of two of a part, itself placed three times in another: six of the part. The
+    /// middle assembly's shape is said to be one with another representation, which is placed.
+    #[test]
+    fn an_assembly_placed_in_another() {
+        let part = (1020, 1010);
+        let mut more = a_frame(2020, [0.0; 3]) + &a_frame(2030, [0.0, 0.0, 4.0]) + PRODUCTS;
+        more += &(an_occurrence(3000, part, 2020, false) + &an_occurrence(3010, part, 2030, false));
+        more += "#4010=SHAPE_REPRESENTATION('',(#1003),#1004);\n\
+                 #4011=SHAPE_REPRESENTATION_RELATIONSHIP('','',#4010,#2010);\n\
+                 #5010=SHAPE_REPRESENTATION('',(#1003),#1004);\n";
+        for (k, x) in [(0, -10.0), (1, 0.0), (2, 10.0)] {
+            // (moved along x alone: the frame from which it is moved is turned as the other is)
+            more += &a_frame(6000 + 20 * k, [x, 0.0, 0.0]);
+            more += &a_frame(6010 + 20 * k, [0.0; 3]);
+            let use_ = an_occurrence(7000 + 10 * k, (2000, 4010), 6000 + 20 * k, false);
+            more += &use_.replace("#2010)", "#5010)").replace("#1003,", &format!("#{},", 6010 + 20 * k));
+        }
+        let (across, along) = (6.0 * (1.0 / 6.0 + 4.0), 4.0 * 100.0);
+        cubes(&a_part(&more), 6, [0.5, 0.5, 2.5], [across, across + along, 1.0 + along]);
+    }
+
+    /// A part placed by a mapped item of the assembly's shape, and one placed once only: it is
+    /// where it is placed, and not where it is defined.
+    #[test]
+    fn a_part_placed_as_a_mapped_item() {
+        let more = a_frame(2020, [7.0, 0.0, 0.0])
+            + "#2000=REPRESENTATION_MAP(#1003,#1010);\n#2001=MAPPED_ITEM('',#2000,#2020);\n\
+               #2010=SHAPE_REPRESENTATION('',(#1003,#2001),#1004);\n";
+        cubes(&a_part(&more), 1, [7.5, 0.5, 0.5], [1.0 / 6.0; 3]);
+    }
+
+    /// What is not followed is said, and not measured as if it were not there: shapes placed in
+    /// one another, and an assembly in another unit than its part.
+    #[test]
+    fn placements_that_are_not_followed() {
+        let why = |text: String| match measure(text.as_bytes(), 1, &mut |_| ()) {
+            Err(Err::Unsupported(why)) => why,
+            _ => panic!("it is measured"),
+        };
+        let map = |k: usize, shape: usize| {
+            format!("#{}=REPRESENTATION_MAP(#1003,#{shape});\n#{}=MAPPED_ITEM('',#{},#1003);\n", k, k + 1, k)
+        };
+        let round = map(2000, 1010) + &map(2100, 2010) + &map(2200, 2110)
+            + "#2010=SHAPE_REPRESENTATION('',(#2001,#2201),#1004);\n\
+               #2110=SHAPE_REPRESENTATION('',(#2101),#1004);\n";
+        assert_eq!(why(a_part(&round)), "a part placed within itself");
+        let metre = "#2300=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT($,.METRE.));\n#2301=".to_string()
+            + &CONTEXT.replace("#1)", "#2300)")
+            + ";\n#2010=SHAPE_REPRESENTATION('',(#2001),#2301);\n";
+        assert_eq!(why(a_part(&(map(2000, 1010) + &metre))), "an assembly in more than one unit of length");
     }
 
     /// A cube is measured, and nothing is said of it before; with one face's loop wound the

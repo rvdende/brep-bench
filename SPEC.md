@@ -419,7 +419,9 @@ is graded like any other, on its measures.
 
 The harness then measures the file's solid itself (`harness/mass/`), untimed: its volume and
 area, which are graded as a runner's measures are, and its centre of gravity and its moments of
-inertia (of unit density, about the centre), which are shown. It reads the exact geometry the file
+inertia (of unit density, about the centre), which are shown. A solid that the file defines
+once and places, as an assembly does its parts, is counted as often as it is placed, each where it
+is placed. It reads the exact geometry the file
 holds, surface by surface and edge by edge, and integrates over each face by the divergence and
 Green theorems, to well within the grade's 1e-6; it relies on no kernel's reader, and on none of
 the file's curves in a surface's parameters, which writers often leave out. A solid whose faces
