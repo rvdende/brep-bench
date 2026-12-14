@@ -180,6 +180,13 @@ jobs:
         if: matrix.kernel == 'aetheris'
         with:
           dotnet-version: "10.0.x"
+      # for leancad, a Lean kernel: lake, which builds it, by the version its lean-toolchain names
+      - uses: leanprover/lean-action@v1
+        if: matrix.kernel == 'leancad'
+        with:
+          lake-package-directory: kernels/leancad
+          auto-config: false
+          use-github-cache: false
       # the plan's `build` is space separated, so it is padded to match the whole name
       - name: Build the adapter
         if: >-
