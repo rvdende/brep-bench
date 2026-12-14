@@ -42,7 +42,7 @@ OUTCOMES = ["pass", "built", "refused", "wrong", "crashed", "timeout", "missing"
 # an outcome's letter in board.json
 CODES = {"pass": "p", "built": "b", "refused": "r", "wrong": "w", "crashed": "c", "timeout": "t",
          "missing": "."}
-THREE = "https://cdn.jsdelivr.net/npm/three@0.160.0"
+THREE = "https://cdn.jsdelivr.net/npm/three@0.161.0"
 # Open CASCADE for the browser, which meshes a STEP file's faces for the viewer
 OCCT_JS = "https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist"
 KATEX = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist"
