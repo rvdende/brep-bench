@@ -1,13 +1,13 @@
 import cases.util
 open LeanKernel Solid Bench
-open Net (pi Pt Shape Skin Frame Path drawn rounded moulded extruded)
+open Net (Pt Shape Frame drawn rounded moulded extruded casting splayed)
 open scoped FloatConst
 
 namespace Bench.integration.nist_ctc_02
 
 abbrev Plan := Array (Float × Float)
 
-/-- A convex outline, anticlockwise, with every side moved in. -/
+/-- An outline of straight sides, anticlockwise, with every side moved in. -/
 def inset (l : Plan) (d : Float) : Plan :=
   let n := l.size
   let way := fun (a b : Float × Float) => let x := b.1 - a.1; let y := b.2 - a.2; let m := (x * x + y * y).sqrt; (-y / m, x / m)
@@ -16,97 +16,53 @@ def inset (l : Plan) (d : Float) : Plan :=
     let k := d / (1 + a.1 * b.1 + a.2 * b.2)
     (p.1 + k * (a.1 + b.1), p.2 + k * (a.2 + b.2))
 
-/-- What convex plans at `level` make together, their walls leaning in as they go down to one floor (its height by x), every
-edge rounded by a ball of radius `r`: each plan's core grown by it, and the corners between one and the next (those `near`
-takes) filled first, so that the round at the floor goes on round them. Open at `top`, for what cuts it there. -/
-def casting (parts : Array Plan) (floor : Float → Float) (level top lean r : Float) (near : Pt → Bool := fun _ => true) : Shape :=
-  let k := (degF lean).tan; let t := floor 1 - floor 0
-  let piece := fun (l : Plan) =>
-    let ring := fun (z : Float) => (inset l ((level - z) * k + r * (1 + k * k).sqrt)).map fun (x, y) => pt x y z
-    -- (Each corner goes down its line as far as the core's floor.)
-    let over := fun (p : Pt) => floor p.x + r * (1 + t * t).sqrt - p.z
-    let low := (ring level).zipWith (fun a b => a.mix b (over a / (over a - over b))) (ring (level - 100))
-    let high := ring top
-    let n := l.size
-    let faces := #[low, high] ++ (Array.range n).map fun i => let j := (i + 1) % n; #[low[i]!, low[j]!, high[j]!, high[i]!]
-    let planes := outward faces
-    (⟨((Net.between low high).offset r).skins.filter fun s =>
-        let m := s.at_ 0.5 0.5; m.z < top && (parts.size == 1 || (m.z - floor m.x).abs > 1e-6 * r),
-      fun p => farFrom planes p - r, false⟩ : Shape)
-  let l := parts.map piece
-  let all := (l.extract 1 l.size).foldl (· ∪ ·) l[0]!
-  if parts.size == 1 then all else
-    -- (One floor to them all.)
-    let c := parts.flatten
-    let (lo, hi) := c.foldl (fun (a, b) (x, y) => (Net.lower a (pt x y 0), Net.upper b (pt x y 0))) (pt 1e300 1e300 0, pt (-1e300) (-1e300) 0)
-    let m := (lo + hi).smul 0.5; let h := (hi - lo).smul 0.5317
-    let sheet := Net.flat (pt m.x m.y (floor m.x)) (pt h.x 0 (h.x * t)) (pt 0 h.y 0)
-    -- (The walls somewhat longer than they are: the floor may be lower at the one than at the other.)
-    let walls := fun (b : Shape) =>
-      (⟨(b.skins.filter fun s => s.form matches .plane ..).map (·.wider 0.1), b.side, false⟩ : Shape)
-    let corners := (Array.range (l.size - 1)).flatMap fun i => (Net.ways (walls l[i]!) (walls l[i + 1]!) r true near).map fun s =>
-      let p := s.path 0.5
-      s.footed (Net.halfSpace (pt p.x p.y (floor p.x)) (pt t 0 (-1)) (8 * r)) r (1.5 * r)
-    corners.foldl (· ∪ ·) (⟨all.skins.push sheet, all.side, false⟩ : Shape)
-
 -- NIST's cast housing, from the sizes read off its reference.
-def solid (_ : Unit) : Res Net.Shape :=
+def solid (_ : Unit) : Res Net.Shape := do
   let both := #[1.0, -1]
   let up := pt 0 0 1
   let on := fun (s : Float) (b : Shape) => inFrame { x := pt s 0 0 } b
-  let k := (degF 3).tan; let c := (degF 3).cos; let s3 := (degF 3).sin
+  let k := (degF 3).tan; let c := (degF 3).cos; let s3 := (degF 3).sin; let slope := (degF 5).tan
   let loop := fun (l : Plan) => drawn l.back! (l.toList.map .to)
   let grown := fun (l : Plan) (r : Float) => rounded ((inset l (-r)).map fun p => (p, r))
   -- (A drill's flat at its mouth is out of the body, and so is none of its sheets.)
   let bore := fun (p way : Pt) (l : Plan) => let o := Net.outline l; Net.turned (Frame.along p way) (o.extract 1 o.size)
   let hole := fun (p way : Pt) (r deep : Float) => bore p way #[(0, -5), (r, -5), (r, deep), (0, deep + r / (degF 59).tan)]
-  -- The shell and the cavity 40 in from it: a hexagon run on into a rectangle.
-  let plan : Array Plan := #[#[(-250, 0), (250, 0), (250, 400), (100, 660), (-100, 660), (-250, 400)],
-    #[(175, 200), (175, 780), (-175, 780), (-175, 200)]]
-  let tub := fun (l : Array Plan) (z : Float) => casting l (fun _ => z) 0 15 2 25 fun p => 450 < p.y && p.y < 600
-  let cavity := tub (plan.map (inset · (40 / (degF 2).cos))) (-290)
+  -- The shell and the cavity 40 in from it: a hexagon run on into a rectangle, its walls leaning 2° in as they go down.
+  let plan : Plan := #[(-250, 0), (250, 0), (250, 400), (175, 530), (175, 780), (-175, 780), (-175, 530), (-250, 400)]
+  let tub := fun (l : Plan) (z : Float) => casting {} l 0 15 (pt 0 0 z) (-up) (degF 2) 25
+  let shell ← tub plan (-330)
+  let cavity ← tub (inset plan (40 / (degF 2).cos)) (-290)
   -- The foot under it, drawn from where its root of 10 ends on the floor, so that its sides meet mitred.
   let toe := (10 + 20 * s3) / c
   let foot := moulded {} (loop (inset #[(-135, 115), (135, 115), (135, 365), (82.5, 465), (-82.5, 465), (-135, 365)] (-toe)))
     (drawn (-toe, -360) [.to (-10 * c, -340 + 10 * s3), .round (0, -340) false (0, -330), .to (0, -320)])
-  -- (It, the pads and the round ends go some way into the shell: without the flat they end on in there.)
-  let foot := { foot with skins := foot.skins.pop }
-  -- The lugs: the wide one, notched, of two prongs and what is between them; and for its root the whole without the notch.
-  let w := 115 * (degF 10).tan
-  let lug := fun (rim : Float) (l : Array Plan) => casting l (fun x => -40 - (rim - x) * (degF 5).tan) 40 55 3 10 fun p => p.x > 285
-  let wide := lug 340 #[#[(225, 50 - w), (340, 50), (340, 140), (225, 140 + w)], #[(225, 90), (305, 90), (305, 310), (225, 310)],
-    #[(225, 260 - w), (340, 260), (340, 350), (225, 350 + w)]]
-  let whole := lug 340 #[#[(225, 50 - w), (340, 50), (340, 350), (225, 350 + w)]]
-  let narrow := lug 265 #[#[(150, 574 - w), (265, 574), (265, 690), (150, 690 + w)]]
-  -- The side pads, by hand: an ellipse's walls leaning 3° out, at each depth the curve that far beside it.
-  let rim := oval 120 90
-  let pad := inFrame ⟨pt 265 200 (-185), pt 0 1 0, pt 0 0 (-1), pt (-1) 0 0⟩
-    ⟨(stacked #[rim, rim.map fun f => atZ 35 (Net.Path.beside f (35 * k))]).skins.extract 0 8, fun p =>
-      let ends := max (-p.z) (p.z - 35)
-      let out := max ends (max (p.x.abs - 125) (p.y.abs - 95))
-      if out > 5 then out else max ends (ovalFar 120 90 (pt p.x p.y 0) - k * p.z), false⟩
+  -- The lugs, leaning 3° in as they go down from 40 to a floor that falls by 5° toward the shell: the wide one notched, and for
+  -- its root the whole without the notch.
+  let w := 115 * (degF 10).tan; let n := 35 * (degF 10).tan
+  let lug := fun (rim : Float) (l : Plan) => casting {} l 40 55 (pt rim 0 (-40)) (pt slope 0 (-1)) (degF 3) 10
+  let wide ← lug 340 #[(225, 50 - w), (340, 50), (340, 140), (305, 140 + n), (305, 260 - n), (340, 260), (340, 350), (225, 350 + w)]
+  let whole ← lug 340 #[(225, 50 - w), (340, 50), (340, 350), (225, 350 + w)]
+  let narrow ← lug 265 #[(150, 574 - w), (265, 574), (265, 690), (150, 690 + w)]
+  -- The side pads, ellipses leaning 3° out as they go in to the shell, and the round ends, the same.
+  let pad := splayed ⟨pt 265 200 (-185), pt 0 1 0, pt 0 0 (-1), pt (-1) 0 0⟩ (oval 120 90) 35 (degF 3)
   let ends := #[(-40.0, 1.0), (820, -1)].map fun (y, s) =>
-    Net.turned (Frame.along (pt 0 y (-140)) (pt 0 s 0)) (Net.outline #[(0, 0), (100, 0), (100 + 60 * k, 60), (0, 60)]).pop
-  -- Each stands on one flat wall of the shell, its root filled to 10.
+    Net.turned (Frame.along (pt 0 y (-140)) (pt 0 s 0)) (Net.outline #[(0, 0), (100, 0), (100 + 60 * k, 60), (0, 60)])
+  -- Each stands on one flat wall of the shell, its root filled to 10. (Not over the lugs: they are cut off at 40.)
   let wall := fun (p out : Pt) => Net.halfSpace p (out - up.smul (degF 2).tan) 500
   let roots := (both.flatMap fun s => #[(whole, 250.0), (narrow, 175), (pad, 250)].flatMap fun (b, x) =>
-      Net.ways (on s b) (wall (pt (s * x) 380 0) (pt s 0 0)) 10 true) ++
+      Net.ways (on s b) (wall (pt (s * x) 380 0) (pt s 0 0)) 10 true fun p => p.z < 40) ++
     Net.ways ends[0]! (wall (pt 0 0 0) (pt 0 (-1) 0)) 10 true ++ Net.ways ends[1]! (wall (pt 0 780 0) (pt 0 1 0)) 10 true
   let sides := both.flatMap fun s => #[wide, narrow, pad].map (on s)
-  let body := ((sides ++ ends).push foot).foldl (· ∪ ·) (tub plan (-330))
+  let body := ((sides ++ ends).push foot).foldl (· ∪ ·) shell
   -- All of it cut off at `z = 0` but for the lugs, up to 40 beyond a step with a root of 6.
   let steps := both.flatMap fun s => #[(270.0, 0.0, 500.0), (195, 545, 730)].map fun (a, y0, y1) =>
     on s (extruded ⟨pt 0 0 0, pt 1 0 0, up, pt 0 (-1) 0⟩ (drawn (a - 6, -10) [.to (400, -10), .to (400, 40), .to (a, 40), .to (a, 6),
       .round (a - 6, 6) false (a - 6, 0), .to (a - 6, -10)]) (-y1) (-y0))
   let body := body.filled roots 15 ∩ steps.foldl (· ∪ ·) (Net.halfSpace (pt 0 380 0) up 600)
-  -- The recess in the foot, its ceiling's rim rounded to 8: more than its corners are there, so each corner's ring goes
-  -- through its own axis. It is parted there, what is past the axis is left out, and the rest is followed as a spline.
-  let x := -(8 + 22 * s3) / c; let h := (64 - (8 + x) * (8 + x)).sqrt
+  -- The recess in the foot, its ceiling's rim rounded to 8: more than its corners are there, so those end in a tip.
+  let x := -(8 + 22 * s3) / c
   let recess := moulded {} (grown #[(82, 168), (82, 351.9332), (50.4649, 412), (-50.4649, 412), (-82, 351.9332), (-82, 168)] 8)
-    (drawn (10 * k, -370) [.to (x + 8 * c, -338 + 8 * s3), .round (x, -338) true (-8, -338 + h), .round (x, -338) true (x, -330)])
-  let recess : Shape := ⟨(recess.skins.filter fun f => (recess.side (f.at_ 0.5 0.5)).abs < 1e-6).map fun f => match f.form with
-    | .ring _ _ R _ => if R < 0 then { f with form := .spline } else f
-    | _ => f, recess.side, false⟩
+    (drawn (10 * k, -370) [.to (x + 8 * c, -338 + 8 * s3), .round (x, -338) true (x, -330)])
   let slot := extruded {} (grown #[(20, 211), (20, 361), (-20, 361), (-20, 211)] 15) (-340) (-280)
   let eye := Net.rod (pt 0 286 (-341)) (pt 0 286 (-279)) 60
   let ring : Plan := #[(91, 159), (91, 354.1521), (55.9048, 421), (-55.9048, 421), (-91, 354.1521), (-91, 159)]

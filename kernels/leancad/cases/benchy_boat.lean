@@ -170,8 +170,8 @@ def fitted (_ : Unit) : Shape :=
   let openings := #[door 1, door (-1), backWindow, frontWindow]
   let house := Task.spawn fun _ => wheelhouse ()
   let hull := withRodHolder (shell ())
-  let built := (#[house.get, chimney, coaming] ++ openings.map (·.1)).foldl (· ∪ ·) hull
-  built.less (#[cabinRoom, flue, cargoHold] ++ openings.map (·.2)) ∪ console ∪ wheel
+  let built := Shape.unite (#[hull, house.get, chimney, coaming] ++ openings.map (·.1))
+  .unite #[built.less (#[cabinRoom, flue, cargoHold] ++ openings.map (·.2)), console, wheel]
 
 def boat (_ : Unit) : Shape := (fitted ()).less (bores ++ keelCutters () ++ wallCutters ()) ∪ plaque ()
 

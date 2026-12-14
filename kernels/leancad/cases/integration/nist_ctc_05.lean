@@ -1,6 +1,6 @@
 import cases.util
 open LeanKernel Solid Bench
-open Net (pi Pt Shape Skin Frame Path lathe drawn extruded filledAll)
+open Net (Pt Shape Frame lathe drawn extruded)
 open scoped FloatConst
 
 namespace Bench.integration.nist_ctc_05
@@ -36,36 +36,29 @@ def solid (_ : Unit) : Res Net.Shape :=
   let r := 0.25
   let alongX : Frame := ⟨pt 0 0 0, pt 0 1 0, pt 0 0 1, pt 1 0 0⟩
   let lathed := fun (l : List (Float × Float)) => lathe {} l.head! (l.tail.map .to)
+  -- The flange and the hub, turned in one with the round between them; and each by itself, for what stands on both.
+  let turned := lathe {} (0, 0) [.to (11, 0), .to (11, 1), .to (6 + r, 1), .round (6 + r, 1 + r) false (6, 1 + r), .to (6, 4.75),
+    .to (5.75, 5), .to (0, 5), .to (0, 0)]
   let flange := lathed [(0, 0), (11, 0), (11, 1), (0, 1)]
   let hub := lathed [(0, 0.5), (6, 0.5), (6, 4.75), (5.75, 5), (0, 5)]
-  -- The rib by its two sides, run on past its crown and its ends, with all that rounds it into the flange and the hub.
-  let rib := let b := Net.box (pt (-10.5) (-2.75) 0.5) (pt 10.5 2.75 3); (⟨b.skins.extract 2 4, b.side, false⟩ : Shape)
-  let (roots, balls) := filledAll #[flange, hub, rib] r
-  let sided := (flange ∪ hub ∪ rib).filled roots (2 * r)
-  -- It ends under its crown, and under the flat on that, each with its own round where it meets the hub. Below 1.3, over
-  -- the rounds along the flange and under both at the rib, neither takes anything away.
-  let under := fun (s : Shape) (top : Nat) =>
-    let t : Shape := ⟨#[s.skins[top]!], s.side, false⟩
-    let l := Net.ways hub t r true
-    let b := (hub ∪ s).filled l (2 * r)
-    (⟨t.skins ++ l.map (·.sheet), fun p => if p.z < 1.3 then -1 else b.side p, false⟩ : Shape)
-  let low := (64.0 - 6.25 * 6.25).sqrt
-  let crown := under (extruded alongX (drawn (low, 0.5) [.round (0, -5.75) true (-low, 0.5), .to (low, 0.5)]) (-11.1) 11.1) 0
-  let flat := under (Net.box (pt (-11.2) (-5.5) 0.4) (pt 11.2 5.5 2.15)) 4
-  let body := (⟨sided.skins ++ balls ++ crown.skins ++ flat.skins, fun p => max (sided.side p) (max (crown.side p) (flat.side p)), false⟩ : Shape) ∩
-    Net.box (pt (-10.375) (-12) (-1)) (pt 10.375 12 6)
+  -- The rib: its sides stand on both, and where they meet the hub its crown and the flat on that are rounded too.
+  let high := (64.0 - 3.5 * 3.5).sqrt - 5.75
+  let sides := (Net.box (pt (-10.5) (-2.75) 0.5) (pt 10.5 2.75 3)).rooted #[flange, hub] r fun p => p.x.abs < 10.4 && p.z < 3
+  let crown := (extruded alongX (drawn (3.5, 0.5) [.to (3.5, high), .round (0, -5.75) true (-3.5, high), .to (-3.5, 0.5), .to (3.5, 0.5)])
+    (-10.4) 10.4).rooted #[hub] r fun p => p.z > 1.5
+  let flat := (Net.halfSpace (pt 0 0 2.15) (pt 0 0 1) 11).rooted #[hub] r
+  let body := (turned ∪ (sides ∩ crown ∩ flat)) ∩ Net.box (pt (-10.375) (-12) (-1)) (pt 10.375 12 6)
   let bore := lathed [(0, -0.5), (5.875, -0.5), (5, 0.375), (5, 4), (0, 4)]
-  -- The block: what is behind each of its walls, which lean and have a rounded foot.
+  -- The block: what is behind each of its walls, which lean and stand on the hub's flat top, rounded there.
+  let top := Net.halfSpace (pt 0 0 5) (pt 0 0 1) 9
   let wall := fun (foot out : Pt) (lean : Float) =>
-    let (x, y) := (lean.cos, -lean.sin); let d := r * (1 - y) / x
-    extruded ⟨foot, out, pt 0 0 1, out.cross (pt 0 0 1)⟩ (drawn (-8, -0.5) [.to (d, -0.5), .to (d, 0),
-      .round (d, r) false (d - r * x, r - r * y), .to (7 * lean.tan, 7), .to (-8, 7), .to (-8, -0.5)]) (-6) 6
+    (Net.halfSpace foot (out.smul lean.cos - (pt 0 0 1).smul lean.sin) 8).rooted #[top] r
   let a := degF 12.5; let back := -3.33; let front := back + 2 / a.cos
   let disc := lathe { o := pt 0 (-2) 0 } (0, 4.5) [.to (5 + r, 4.5), .to (5 + r, 5), .round (5 + r, 5 + r) false (5, 5 + r), .to (5, 12), .to (0, 12), .to (0, 4.5)]
   let x := pt 1 0 0; let y := pt 0 1 0
   let strip := disc ∩ wall (pt 2.5 0 5) x 0 ∩ wall (pt (-2.5) 0 5) (-x) 0
   let bar := wall (pt 0 front 5) y a ∩ wall (pt 3.5 0 5) x 0 ∩ wall (pt (-3.5) 0 5) (-x) 0
-  let block := (strip ∪ bar) ∩ wall (pt 0 back 5) (-y) (-a) ∩ Net.box (pt (-9) (-9) 4) (pt 9 9 11)
+  let block := (strip ∪ bar) ∩ wall (pt 0 back 5) (-y) (-a) ∩ Net.box (pt (-9) (-9) 4.25) (pt 9 9 11)
   let shaft := lathe {} (0, 10.5) [.to (1.25 + r, 10.5), .to (1.25 + r, 11), .round (1.25 + r, 11 + r) false (1.25, 11 + r), .to (1.25, 18.75), .to (1, 19), .to (0, 19), .to (0, 10.5)]
   let hole := fun (p way : Pt) (w deep : Float) =>
     lathe (Frame.along p way) (0, -0.3) [.to (w, -0.3), .to (w, deep), .to (0, deep + w / (degF 59).tan), .to (0, -0.3)]

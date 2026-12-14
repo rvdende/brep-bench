@@ -1,8 +1,3 @@
 # The cases built by working around a feature the kernel lacks, and what that is (SPEC.md, "A
 # workaround is flagged").
 "integration/nist-ctc-01" = "no round ended on a curved wall within the time: its rounds are made before its outline is cut"
-"cnc/ball-end-surface-raster" = "what the mill sweeps on each move worked out in the case, sheets and side"
-"swept/bull-nose-along-a-looping-spline" = "the mill's offset walls, its fold and its side worked out in the case"
-"cnc/five-axis-dome" = "what the ball-end mill leaves on a pass and round the pole, and the roughing, as sheets and sides by hand"
-"integration/nist-ctc-02" = "the drafted casting on a floor that is not level, and the tub, as sheets and sides by hand"
-"integration/nist-ctc-05" = "pieces of rounded bodies put together in the case, with sides of their own"

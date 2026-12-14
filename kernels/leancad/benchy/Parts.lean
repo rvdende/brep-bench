@@ -347,7 +347,7 @@ def hullShoulder (_ : Unit) : Shape :=
   let l := spinesAll (sided outer (hullWalls outer) false) (sided rail rail.skins false) 0.2
   (hull ∪ rail).filled (rolling l hull.side rail.side) 0.6
 /-- The hull under its rail with its pads. -/
-def hullRailed (_ : Unit) : Shape := hullShoulder () ∪ pad 0 ∪ pad 1
+def hullRailed (_ : Unit) : Shape := .unite #[hullShoulder (), pad 0, pad 1]
 
 /-- And less its well, with the rail's inner rims still sharp. -/
 def wellTool (_ : Unit) : Shape := (hawses ()).foldl (· ∪ ·) (wellCorners ())
