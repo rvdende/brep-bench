@@ -539,13 +539,11 @@ def bullNose (f : Frame) (h : Float) : Shape :=
 def leaningLine (l a h : Float) : Pt × Pt :=
   let (l, a) := (degF l, degF a); (pt 0 (h * l.cos) (h * l.sin), pt a.cos (a.sin * l.cos) (a.sin * l.sin))
 
-/-- The walls a ring of radius `R` and `r` about a frame's third way draws, its circle in so many parts. -/
-def ringWalls (m : Net.Motion) (f : Frame) (R r : Float) (parts : Nat) (from_ : Float := 0.1) : Array (Float × Float × (Float → Float → Pt)) :=
-  (Array.range parts).flatMap fun k => #[r, -r].map fun d =>
-    (0, 1, m.beside (fun u => let a := 2 * Net.pi * (from_ + (k.real + u) / parts.real); f.at_ (R * a.cos) (R * a.sin) 0) d)
+/-- The circle of radius `R` about a frame's third way, from a tenth of it on. -/
+def ringAt (f : Frame) (R : Float) : Path := fun u => let a := 2 * Net.pi * (0.1 + u); f.at_ (R * a.cos) (R * a.sin) 0
 def tumbled (k s : Float) (o u : Pt) (a b : Float) (x z r : Float) (times : Nat) : Shape :=
   let m := tumble k s o u a b
-  m.drawn (tumbler x z r) (ringWalls m (Frame.along (pt x 0 z) (pt 0 0 1)) 1 r 4) times
+  m.drawn (tumbler x z r) (m.tube (ringAt (Frame.along (pt x 0 z) (pt 0 0 1)) 1) r times) times
 
 def crossed (s : Float) : Shape :=
   let (o, u) := leaningLine 45 20 0.7071
@@ -555,7 +553,7 @@ def pushedRing (lean : Float) : Shape :=
   let f := Frame.along (pt 0 0 4) a
   let m := Net.Motion.slide (pt 0 0 (-8))
   let ring := Net.turned { o := pt 0 0 4, x := pt a.z 0 (-a.x), y := pt 0 1 0, z := a } ((Array.range 4).map fun k => .arc (3, 0) 1 (Net.pi * (k.real / 2 + 0.13)) (Net.pi * (k.real / 2 + 0.63))) f
-  Net.box (pt (-8) (-8) (-8)) (pt 8 8 0) \ m.drawn ring (ringWalls m f 3 1 4) 1
+  Net.box (pt (-8) (-8) (-8)) (pt 8 8 0) \ m.drawn ring (m.tube (ringAt f 3) 1 1) 1
 /-- All within `r` of a level curve that bends on no less. -/
 def tubed (f : Path) (r : Float) (parts : Nat) : Shape :=
   let way := fun (t : Float) => (f.rate t).unit
