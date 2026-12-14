@@ -79,7 +79,9 @@ import cases.chamfer.variable_distance_semicircular_rim
 import cases.chamfer.wide_sector_rim_distance_1_angle_45
 import cases.chamfer.wide_sector_rim_distance_2_angle_30
 import cases.chamfer.wide_sector_rim_distance_3_angle_20
+import cases.cnc.ball_end_surface_raster
 import cases.cnc.bull_nose_profile
+import cases.cnc.five_axis_dome
 import cases.cnc.flat_end_mill_profile
 import cases.cnc.pocket_with_an_island
 import cases.draft.boss_on_plate
@@ -225,9 +227,13 @@ import cases.geometry.saddle_drum
 import cases.geometry.saddle_drum_bored
 import cases.geometry.spindle_torus
 import cases.geometry.torus_nearly_horn
+import cases.integration.benchy
 import cases.integration.ctc_03_metric_enclosure
 import cases.integration.nist_ctc_01
+import cases.integration.nist_ctc_02
 import cases.integration.nist_ctc_03
+import cases.integration.nist_ctc_04
+import cases.integration.nist_ctc_05
 import cases.integration.utah_teapot
 import cases.loft.slab_pinched_on_four_guides
 import cases.loft.square_spire_on_four_guides
@@ -478,6 +484,7 @@ import cases.swept.fine_thread_with_sharp_crests
 import cases.swept.flat_ring_swung_partway_into_ring_sector
 import cases.swept.frustum_screwed_across_ring_sector
 import cases.swept.half_drum_swung_partway_into_ring_sector
+import cases.swept.helicon_face_gear_hobbed_by_its_worm
 import cases.swept.hypoid_gear_cut_by_its_pinion
 import cases.swept.key_carried_along_a_spline
 import cases.swept.pin_swung_through_ring_sector
@@ -493,6 +500,7 @@ import cases.swept.rod_spun_about_a_line_through_it
 import cases.swept.rounded_block_slid_aslant
 import cases.swept.short_bar_screwed_through_rod
 import cases.swept.spheroid_wheel_screwed_through_rod
+import cases.swept.spiroid_face_gear_hobbed_by_its_worm
 import cases.swept.spline_bar_screwed_through_rod
 import cases.swept.square_bar_on_its_edge_swung
 import cases.swept.square_bar_screwed_partway_up_rod
@@ -501,12 +509,14 @@ import cases.swept.square_on_a_planet_carrier
 import cases.swept.square_thread_at_a_growing_lead
 import cases.swept.square_thread_with_a_run_out
 import cases.swept.straight_bevel_gear_cut_by_its_pinion
+import cases.swept.tapered_thread_turned_once_in_mesh
 import cases.swept.tetrahedron_screwed
 import cases.swept.tilted_box_pushed_aslant_through_plate
 import cases.swept.torus_screwed_through_a_tilted_rod
 import cases.swept.torus_screwed_through_rod
 import cases.swept.torus_slid_through_rod
 import cases.swept.torus_turned_across_block
+import cases.swept.tumbling_benchy
 import cases.swept.tumbling_cube
 import cases.swept.tumbling_torus
 import cases.swept.tumbling_torus_crossed_difference
@@ -524,6 +534,7 @@ import cases.swept.v_bit_engraving_stopped
 import cases.swept.v_wheel_screwed_through_rod
 import cases.swept.v_wheel_slid_across_block
 import cases.swept.v_wheel_turned_once_round_rod
+import cases.swept.worm_wheel_hobbed_by_its_worm
 import cases.tangent.ball_in_a_paraboloid_cup
 import cases.tangent.ball_in_band
 import cases.tangent.bore_a_micron_from_the_wall
@@ -674,8 +685,6 @@ def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
   ("chamfer/wide-sector-rim-distance-1-angle-45", Bench.chamfer.wide_sector_rim_distance_1_angle_45.solid),
   ("chamfer/wide-sector-rim-distance-2-angle-30", Bench.chamfer.wide_sector_rim_distance_2_angle_30.solid),
   ("chamfer/wide-sector-rim-distance-3-angle-20", Bench.chamfer.wide_sector_rim_distance_3_angle_20.solid),
-  ("cnc/flat-end-mill-profile", Bench.cnc.flat_end_mill_profile.solid),
-  ("cnc/pocket-with-an-island", Bench.cnc.pocket_with_an_island.solid),
   ("draft/boss-on-plate", Bench.draft.boss_on_plate.solid),
   ("draft/box-about-its-middle", Bench.draft.box_about_its_middle.solid),
   ("draft/box-cross-drilled", Bench.draft.box_cross_drilled.solid),
@@ -749,18 +758,21 @@ def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
   ("feature/post-up-to-dome", Bench.feature.post_up_to_dome.solid),
   ("feature/rib-revolved-to-a-stop", Bench.feature.rib_revolved_to_a_stop.solid),
   ("fillet/ball-and-post", Bench.fillet.ball_and_post.solid),
+  ("fillet/boss-s-curve", Bench.fillet.boss_s_curve.solid),
   ("fillet/box-all-edges", Bench.fillet.box_all_edges.solid),
   ("fillet/box-one-edge", Bench.fillet.box_one_edge.solid),
   ("fillet/cylinder-rim", Bench.fillet.cylinder_rim.solid),
   ("fillet/cylinder-rim-to-dome", Bench.fillet.cylinder_rim_to_dome.solid),
   ("fillet/eye-across-a-bar", Bench.fillet.eye_across_a_bar.solid),
   ("fillet/frame-rim-lobe-into-reverse-arc", Bench.fillet.frame_rim_lobe_into_reverse_arc.solid),
+  ("fillet/half-cylinder-every-edge-rounded", Bench.fillet.half_cylinder_every_edge_rounded.solid),
   ("fillet/half-round-groove-knife-edges", Bench.fillet.half_round_groove_knife_edges.solid),
   ("fillet/hole-waist", Bench.fillet.hole_waist.solid),
   ("fillet/knife-edge", Bench.fillet.knife_edge.solid),
   ("fillet/l-block-inside-consumed", Bench.fillet.l_block_inside_consumed.solid),
   ("fillet/l-pocket-floor-round-as-tight-as-its-corners", Bench.fillet.l_pocket_floor_round_as_tight_as_its_corners.solid),
   ("fillet/l-prism-convex-edges", Bench.fillet.l_prism_convex_edges.solid),
+  ("fillet/lobed-plate-rims", Bench.fillet.lobed_plate_rims.solid),
   ("fillet/nearly-flat-ridge", Bench.fillet.nearly_flat_ridge.solid),
   ("fillet/notched-cube-inside-corner", Bench.fillet.notched_cube_inside_corner.solid),
   ("fillet/octahedron-all-edges", Bench.fillet.octahedron_all_edges.solid),
@@ -773,6 +785,7 @@ def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
   ("fillet/rounded-block-top-rim", Bench.fillet.rounded_block_top_rim.solid),
   ("fillet/slab-half-round", Bench.fillet.slab_half_round.solid),
   ("fillet/sliver-strip", Bench.fillet.sliver_strip.solid),
+  ("fillet/square-boss-root-mixed-corners", Bench.fillet.square_boss_root_mixed_corners.solid),
   ("geometry/ellipsoid", Bench.geometry.ellipsoid.solid),
   ("geometry/ellipsoid-half", Bench.geometry.ellipsoid_half.solid),
   ("geometry/elliptic-cylinder", Bench.geometry.elliptic_cylinder.solid),
@@ -782,6 +795,8 @@ def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
   ("geometry/hyperboloid-of-two-sheets", Bench.geometry.hyperboloid_of_two_sheets.solid),
   ("geometry/hyperboloid-ruled", Bench.geometry.hyperboloid_ruled.solid),
   ("geometry/lemon", Bench.geometry.lemon.solid),
+  ("geometry/nurbs-cone", Bench.geometry.nurbs_cone.solid),
+  ("geometry/nurbs-sphere", Bench.geometry.nurbs_sphere.solid),
   ("geometry/oblate-spheroid", Bench.geometry.oblate_spheroid.solid),
   ("geometry/paraboloid", Bench.geometry.paraboloid.solid),
   ("geometry/saddle-drum", Bench.geometry.saddle_drum.solid),
@@ -792,7 +807,10 @@ def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
   ("integration/nist-ctc-01", Bench.integration.nist_ctc_01.solid),
   ("integration/nist-ctc-03", Bench.integration.nist_ctc_03.solid),
   ("loft/square-to-octagon", Bench.loft.square_to_octagon.solid),
+  ("nurbs/drum-in-a-nurbs-sleeve", Bench.nurbs.drum_in_a_nurbs_sleeve.solid),
   ("nurbs/groin-vault", Bench.nurbs.groin_vault.solid),
+  ("nurbs/lens-of-two-nurbs-balls", Bench.nurbs.lens_of_two_nurbs_balls.solid),
+  ("nurbs/vault-tangent-plane", Bench.nurbs.vault_tangent_plane.solid),
   ("offset/ball-tipped-cone-shrunk-past-its-tip", Bench.offset.ball_tipped_cone_shrunk_past_its_tip.solid),
   ("offset/ball-tipped-cone-shrunk-twice-its-tip", Bench.offset.ball_tipped_cone_shrunk_twice_its_tip.solid),
   ("offset/barrel-shrunk", Bench.offset.barrel_shrunk.solid),
@@ -937,37 +955,10 @@ def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
   ("sweep/mitered-pipe-on-cube-edges", Bench.sweep.mitered_pipe_on_cube_edges.solid),
   ("sweep/round-cornered-pipe", Bench.sweep.round_cornered_pipe.solid),
   ("sweep/square-along-a-nearly-full-arc", Bench.sweep.square_along_a_nearly_full_arc.solid),
-  ("swept/ball-swung-across-its-own-center-line", Bench.swept.ball_swung_across_its_own_center_line.solid),
-  ("swept/ball-swung-groove", Bench.swept.ball_swung_groove.solid),
   ("swept/bar-plunged-aslant-into-plate", Bench.swept.bar_plunged_aslant_into_plate.solid),
-  ("swept/bar-swung-partway-into-ring-sector", Bench.swept.bar_swung_partway_into_ring_sector.solid),
-  ("swept/bar-turned-facing-the-axis", Bench.swept.bar_turned_facing_the_axis.solid),
   ("swept/box-slid-along-its-face", Bench.swept.box_slid_along_its_face.solid),
   ("swept/box-slid-aslant", Bench.swept.box_slid_aslant.solid),
-  ("swept/bull-nose-swung-partway-into-ring-sector", Bench.swept.bull_nose_swung_partway_into_ring_sector.solid),
-  ("swept/core-drill-pushed-aslant-through-plate", Bench.swept.core_drill_pushed_aslant_through_plate.solid),
-  ("swept/cube-spun-on-its-diagonal-inside-a-block", Bench.swept.cube_spun_on_its_diagonal_inside_a_block.solid),
-  ("swept/domed-mill-swung-partway-into-ring-sector", Bench.swept.domed_mill_swung_partway_into_ring_sector.solid),
-  ("swept/drill-pushed-through-plate", Bench.swept.drill_pushed_through_plate.solid),
-  ("swept/drill-swung-partway-into-ring-sector", Bench.swept.drill_swung_partway_into_ring_sector.solid),
-  ("swept/drum-pushed-through-plate", Bench.swept.drum_pushed_through_plate.solid),
-  ("swept/drum-swung-partway-into-ring-sector", Bench.swept.drum_swung_partway_into_ring_sector.solid),
-  ("swept/ellipsoid-pushed-aslant-through-plate", Bench.swept.ellipsoid_pushed_aslant_through_plate.solid),
-  ("swept/end-mill-slid-across-block", Bench.swept.end_mill_slid_across_block.solid),
-  ("swept/end-mill-turned-about-a-line-through-its-end", Bench.swept.end_mill_turned_about_a_line_through_its_end.solid),
-  ("swept/flat-ring-swung-partway-into-ring-sector", Bench.swept.flat_ring_swung_partway_into_ring_sector.solid),
-  ("swept/half-drum-swung-partway-into-ring-sector", Bench.swept.half_drum_swung_partway_into_ring_sector.solid),
-  ("swept/pin-swung-through-ring-sector", Bench.swept.pin_swung_through_ring_sector.solid),
-  ("swept/ring-lying-flat-turned-whole", Bench.swept.ring_lying_flat_turned_whole.solid),
-  ("swept/ring-slid-flat-past-its-hole", Bench.swept.ring_slid_flat_past_its_hole.solid),
-  ("swept/rod-spun-about-a-line-through-it", Bench.swept.rod_spun_about_a_line_through_it.solid),
-  ("swept/rounded-block-slid-aslant", Bench.swept.rounded_block_slid_aslant.solid),
-  ("swept/square-bar-on-its-edge-swung", Bench.swept.square_bar_on_its_edge_swung.solid),
   ("swept/tilted-box-pushed-aslant-through-plate", Bench.swept.tilted_box_pushed_aslant_through_plate.solid),
-  ("swept/torus-slid-through-rod", Bench.swept.torus_slid_through_rod.solid),
-  ("swept/two-beads-slid-through-rod", Bench.swept.two_beads_slid_through_rod.solid),
-  ("swept/v-bit-engraving-stopped", Bench.swept.v_bit_engraving_stopped.solid),
-  ("swept/v-wheel-slid-across-block", Bench.swept.v_wheel_slid_across_block.solid),
   ("tangent/ball-in-a-paraboloid-cup", Bench.tangent.ball_in_a_paraboloid_cup.solid),
   ("tangent/ball-in-band", Bench.tangent.ball_in_band.solid),
   ("tangent/bore-a-micron-from-the-wall", Bench.tangent.bore_a_micron_from_the_wall.solid),
@@ -1058,11 +1049,14 @@ def shapes : List (String × (Unit → LeanKernel.Res LeanKernel.Net.Shape)) := 
   ("chamfer/spline-boss-rim", Bench.chamfer.spline_boss_rim.solid),
   ("chamfer/variable-distance-edge", Bench.chamfer.variable_distance_edge.solid),
   ("chamfer/variable-distance-semicircular-rim", Bench.chamfer.variable_distance_semicircular_rim.solid),
+  ("cnc/ball-end-surface-raster", Bench.cnc.ball_end_surface_raster.solid),
   ("cnc/bull-nose-profile", Bench.cnc.bull_nose_profile.solid),
+  ("cnc/five-axis-dome", Bench.cnc.five_axis_dome.solid),
+  ("cnc/flat-end-mill-profile", Bench.cnc.flat_end_mill_profile.solid),
+  ("cnc/pocket-with-an-island", Bench.cnc.pocket_with_an_island.solid),
   ("fill/coons-patch-of-four-lines", Bench.fill.coons_patch_of_four_lines.solid),
   ("fill/coons-patch-of-four-parabolas", Bench.fill.coons_patch_of_four_parabolas.solid),
   ("fillet/bezier-dome-one-edge", Bench.fillet.bezier_dome_one_edge.solid),
-  ("fillet/boss-s-curve", Bench.fillet.boss_s_curve.solid),
   ("fillet/conic-edge", Bench.fillet.conic_edge.solid),
   ("fillet/drafted-cross-inside-corners-run-into-its-rounds", Bench.fillet.drafted_cross_inside_corners_run_into_its_rounds.solid),
   ("fillet/elliptic-boss-root", Bench.fillet.elliptic_boss_root.solid),
@@ -1070,14 +1064,11 @@ def shapes : List (String × (Unit → LeanKernel.Res LeanKernel.Net.Shape)) := 
   ("fillet/elliptic-hole-rim", Bench.fillet.elliptic_hole_rim.solid),
   ("fillet/elliptic-section-cylinder-rim", Bench.fillet.elliptic_section_cylinder_rim.solid),
   ("fillet/g2-edge", Bench.fillet.g2_edge.solid),
-  ("fillet/half-cylinder-every-edge-rounded", Bench.fillet.half_cylinder_every_edge_rounded.solid),
   ("fillet/l-block-end-mixed-corner", Bench.fillet.l_block_end_mixed_corner.solid),
-  ("fillet/lobed-plate-rims", Bench.fillet.lobed_plate_rims.solid),
   ("fillet/nurbs-cylinder-rim", Bench.fillet.nurbs_cylinder_rim.solid),
   ("fillet/parabolic-cylinder-rim", Bench.fillet.parabolic_cylinder_rim.solid),
   ("fillet/pocket-floor-round-eased-through-tighter-corners", Bench.fillet.pocket_floor_round_eased_through_tighter_corners.solid),
   ("fillet/spline-boss-rim", Bench.fillet.spline_boss_rim.solid),
-  ("fillet/square-boss-root-mixed-corners", Bench.fillet.square_boss_root_mixed_corners.solid),
   ("fillet/tee-of-two-cylinders", Bench.fillet.tee_of_two_cylinders.solid),
   ("fillet/vane-on-a-spherical-crown", Bench.fillet.vane_on_a_spherical_crown.solid),
   ("fillet/variable-radius-concave-edge", Bench.fillet.variable_radius_concave_edge.solid),
@@ -1086,10 +1077,12 @@ def shapes : List (String × (Unit → LeanKernel.Res LeanKernel.Net.Shape)) := 
   ("fillet/variable-radius-semicircular-rim", Bench.fillet.variable_radius_semicircular_rim.solid),
   ("fillet/variable-radius-to-a-point", Bench.fillet.variable_radius_to_a_point.solid),
   ("geometry/high-degree-bezier-dome", Bench.geometry.high_degree_bezier_dome.solid),
-  ("geometry/nurbs-cone", Bench.geometry.nurbs_cone.solid),
-  ("geometry/nurbs-sphere", Bench.geometry.nurbs_sphere.solid),
   ("geometry/periodic-bspline-prism", Bench.geometry.periodic_bspline_prism.solid),
   ("geometry/periodic-bspline-ring", Bench.geometry.periodic_bspline_ring.solid),
+  ("integration/benchy", Bench.integration.benchy.solid),
+  ("integration/nist-ctc-02", Bench.integration.nist_ctc_02.solid),
+  ("integration/nist-ctc-04", Bench.integration.nist_ctc_04.solid),
+  ("integration/nist-ctc-05", Bench.integration.nist_ctc_05.solid),
   ("integration/utah-teapot", Bench.integration.utah_teapot.solid),
   ("loft/slab-pinched-on-four-guides", Bench.loft.slab_pinched_on_four_guides.solid),
   ("loft/square-spire-on-four-guides", Bench.loft.square_spire_on_four_guides.solid),
@@ -1101,14 +1094,11 @@ def shapes : List (String × (Unit → LeanKernel.Res LeanKernel.Net.Shape)) := 
   ("nurbs/bspline-dome", Bench.nurbs.bspline_dome.solid),
   ("nurbs/cuspidal-patch-sliced-through-its-cusp", Bench.nurbs.cuspidal_patch_sliced_through_its_cusp.solid),
   ("nurbs/drilled-dome", Bench.nurbs.drilled_dome.solid),
-  ("nurbs/drum-in-a-nurbs-sleeve", Bench.nurbs.drum_in_a_nurbs_sleeve.solid),
   ("nurbs/flat-bspline-slabs-united", Bench.nurbs.flat_bspline_slabs_united.solid),
   ("nurbs/folded-patch-notched-at-its-rim", Bench.nurbs.folded_patch_notched_at_its_rim.solid),
-  ("nurbs/lens-of-two-nurbs-balls", Bench.nurbs.lens_of_two_nurbs_balls.solid),
   ("nurbs/patch-over-a-near-layer-pierced", Bench.nurbs.patch_over_a_near_layer_pierced.solid),
   ("nurbs/pinched-patch-sliced-beside-its-pinch", Bench.nurbs.pinched_patch_sliced_beside_its_pinch.solid),
   ("nurbs/sliced-dome", Bench.nurbs.sliced_dome.solid),
-  ("nurbs/vault-tangent-plane", Bench.nurbs.vault_tangent_plane.solid),
   ("offset/box-with-a-spheroidal-cavity-grown", Bench.offset.box_with_a_spheroidal_cavity_grown.solid),
   ("offset/box-with-a-spheroidal-cavity-shrunk", Bench.offset.box_with_a_spheroidal_cavity_shrunk.solid),
   ("offset/cylinder-cut-at-thirty-degrees-grown", Bench.offset.cylinder_cut_at_thirty_degrees_grown.solid),
@@ -1151,49 +1141,77 @@ def shapes : List (String × (Unit → LeanKernel.Res LeanKernel.Net.Shape)) := 
   ("swept/ball-on-a-leaning-stem-swung-partway", Bench.swept.ball_on_a_leaning_stem_swung_partway.solid),
   ("swept/ball-screwed-round-a-tight-helix", Bench.swept.ball_screwed_round_a_tight_helix.solid),
   ("swept/ball-screwed-round-a-tight-helix-on-a-tilted-axis", Bench.swept.ball_screwed_round_a_tight_helix_on_a_tilted_axis.solid),
+  ("swept/ball-swung-across-its-own-center-line", Bench.swept.ball_swung_across_its_own_center_line.solid),
+  ("swept/ball-swung-groove", Bench.swept.ball_swung_groove.solid),
   ("swept/ball-thread-groove", Bench.swept.ball_thread_groove.solid),
   ("swept/ball-turned-while-slid", Bench.swept.ball_turned_while_slid.solid),
   ("swept/bar-end-turned-into-a-floor", Bench.swept.bar_end_turned_into_a_floor.solid),
+  ("swept/bar-swung-partway-into-ring-sector", Bench.swept.bar_swung_partway_into_ring_sector.solid),
+  ("swept/bar-turned-facing-the-axis", Bench.swept.bar_turned_facing_the_axis.solid),
   ("swept/box-screwed-inside-a-rod", Bench.swept.box_screwed_inside_a_rod.solid),
   ("swept/box-screwed-inside-a-tilted-rod", Bench.swept.box_screwed_inside_a_tilted_rod.solid),
   ("swept/bull-nose-along-a-looping-spline", Bench.swept.bull_nose_along_a_looping_spline.solid),
   ("swept/bull-nose-along-line-arc-line", Bench.swept.bull_nose_along_line_arc_line.solid),
   ("swept/bull-nose-carried-along-a-spline", Bench.swept.bull_nose_carried_along_a_spline.solid),
   ("swept/bull-nose-pushed-in-at-a-lean", Bench.swept.bull_nose_pushed_in_at_a_lean.solid),
+  ("swept/bull-nose-swung-partway-into-ring-sector", Bench.swept.bull_nose_swung_partway_into_ring_sector.solid),
   ("swept/coil-spring-pushed-aslant-through-plate", Bench.swept.coil_spring_pushed_aslant_through_plate.solid),
   ("swept/coin-turned-about-a-line-through-its-rim", Bench.swept.coin_turned_about_a_line_through_its_rim.solid),
   ("swept/cone-point-screwed-through-rod", Bench.swept.cone_point_screwed_through_rod.solid),
   ("swept/cone-spun-about-a-line-through-it", Bench.swept.cone_spun_about_a_line_through_it.solid),
+  ("swept/core-drill-pushed-aslant-through-plate", Bench.swept.core_drill_pushed_aslant_through_plate.solid),
   ("swept/creased-bar-turned-through-ring-sector", Bench.swept.creased_bar_turned_through_ring_sector.solid),
+  ("swept/cube-spun-on-its-diagonal-inside-a-block", Bench.swept.cube_spun_on_its_diagonal_inside_a_block.solid),
+  ("swept/domed-mill-swung-partway-into-ring-sector", Bench.swept.domed_mill_swung_partway_into_ring_sector.solid),
   ("swept/drafted-slot-screwed-through-rod", Bench.swept.drafted_slot_screwed_through_rod.solid),
+  ("swept/drill-pushed-through-plate", Bench.swept.drill_pushed_through_plate.solid),
+  ("swept/drill-swung-partway-into-ring-sector", Bench.swept.drill_swung_partway_into_ring_sector.solid),
   ("swept/drum-end-screwed-through-rod", Bench.swept.drum_end_screwed_through_rod.solid),
   ("swept/drum-leaning-across-a-turn", Bench.swept.drum_leaning_across_a_turn.solid),
   ("swept/drum-leaning-to-a-screw", Bench.swept.drum_leaning_to_a_screw.solid),
   ("swept/drum-plunged-aslant-into-plate", Bench.swept.drum_plunged_aslant_into_plate.solid),
+  ("swept/drum-pushed-through-plate", Bench.swept.drum_pushed_through_plate.solid),
   ("swept/drum-screwed-across-ring-sector", Bench.swept.drum_screwed_across_ring_sector.solid),
+  ("swept/drum-swung-partway-into-ring-sector", Bench.swept.drum_swung_partway_into_ring_sector.solid),
+  ("swept/ellipsoid-pushed-aslant-through-plate", Bench.swept.ellipsoid_pushed_aslant_through_plate.solid),
+  ("swept/end-mill-slid-across-block", Bench.swept.end_mill_slid_across_block.solid),
+  ("swept/end-mill-turned-about-a-line-through-its-end", Bench.swept.end_mill_turned_about_a_line_through_its_end.solid),
   ("swept/fine-thread-with-sharp-crests", Bench.swept.fine_thread_with_sharp_crests.solid),
+  ("swept/flat-ring-swung-partway-into-ring-sector", Bench.swept.flat_ring_swung_partway_into_ring_sector.solid),
   ("swept/frustum-screwed-across-ring-sector", Bench.swept.frustum_screwed_across_ring_sector.solid),
+  ("swept/half-drum-swung-partway-into-ring-sector", Bench.swept.half_drum_swung_partway_into_ring_sector.solid),
+  ("swept/helicon-face-gear-hobbed-by-its-worm", Bench.swept.helicon_face_gear_hobbed_by_its_worm.solid),
   ("swept/hypoid-gear-cut-by-its-pinion", Bench.swept.hypoid_gear_cut_by_its_pinion.solid),
   ("swept/key-carried-along-a-spline", Bench.swept.key_carried_along_a_spline.solid),
+  ("swept/pin-swung-through-ring-sector", Bench.swept.pin_swung_through_ring_sector.solid),
   ("swept/plus-cut-wheel", Bench.swept.plus_cut_wheel.solid),
   ("swept/rack-cut-tooth-space", Bench.swept.rack_cut_tooth_space.solid),
   ("swept/ring-carried-along-a-spline", Bench.swept.ring_carried_along_a_spline.solid),
+  ("swept/ring-lying-flat-turned-whole", Bench.swept.ring_lying_flat_turned_whole.solid),
   ("swept/ring-pushed-in-at-a-lean", Bench.swept.ring_pushed_in_at_a_lean.solid),
   ("swept/ring-pushed-in-past-its-fold", Bench.swept.ring_pushed_in_past_its_fold.solid),
+  ("swept/ring-slid-flat-past-its-hole", Bench.swept.ring_slid_flat_past_its_hole.solid),
   ("swept/ring-slid-flat-short-of-its-hole", Bench.swept.ring_slid_flat_short_of_its_hole.solid),
+  ("swept/rod-spun-about-a-line-through-it", Bench.swept.rod_spun_about_a_line_through_it.solid),
+  ("swept/rounded-block-slid-aslant", Bench.swept.rounded_block_slid_aslant.solid),
   ("swept/short-bar-screwed-through-rod", Bench.swept.short_bar_screwed_through_rod.solid),
   ("swept/spheroid-wheel-screwed-through-rod", Bench.swept.spheroid_wheel_screwed_through_rod.solid),
+  ("swept/spiroid-face-gear-hobbed-by-its-worm", Bench.swept.spiroid_face_gear_hobbed_by_its_worm.solid),
   ("swept/spline-bar-screwed-through-rod", Bench.swept.spline_bar_screwed_through_rod.solid),
+  ("swept/square-bar-on-its-edge-swung", Bench.swept.square_bar_on_its_edge_swung.solid),
   ("swept/square-bar-screwed-partway-up-rod", Bench.swept.square_bar_screwed_partway_up_rod.solid),
   ("swept/square-bar-screwed-through-rod", Bench.swept.square_bar_screwed_through_rod.solid),
   ("swept/square-on-a-planet-carrier", Bench.swept.square_on_a_planet_carrier.solid),
   ("swept/square-thread-at-a-growing-lead", Bench.swept.square_thread_at_a_growing_lead.solid),
   ("swept/square-thread-with-a-run-out", Bench.swept.square_thread_with_a_run_out.solid),
   ("swept/straight-bevel-gear-cut-by-its-pinion", Bench.swept.straight_bevel_gear_cut_by_its_pinion.solid),
+  ("swept/tapered-thread-turned-once-in-mesh", Bench.swept.tapered_thread_turned_once_in_mesh.solid),
   ("swept/tetrahedron-screwed", Bench.swept.tetrahedron_screwed.solid),
   ("swept/torus-screwed-through-a-tilted-rod", Bench.swept.torus_screwed_through_a_tilted_rod.solid),
   ("swept/torus-screwed-through-rod", Bench.swept.torus_screwed_through_rod.solid),
+  ("swept/torus-slid-through-rod", Bench.swept.torus_slid_through_rod.solid),
   ("swept/torus-turned-across-block", Bench.swept.torus_turned_across_block.solid),
+  ("swept/tumbling-benchy", Bench.swept.tumbling_benchy.solid),
   ("swept/tumbling-cube", Bench.swept.tumbling_cube.solid),
   ("swept/tumbling-torus", Bench.swept.tumbling_torus.solid),
   ("swept/tumbling-torus-crossed-difference", Bench.swept.tumbling_torus_crossed_difference.solid),
@@ -1206,6 +1224,10 @@ def shapes : List (String × (Unit → LeanKernel.Res LeanKernel.Net.Shape)) := 
   ("swept/tumbling-torus-near-orthogonal", Bench.swept.tumbling_torus_near_orthogonal.solid),
   ("swept/tumbling-torus-near-orthogonal-thick", Bench.swept.tumbling_torus_near_orthogonal_thick.solid),
   ("swept/tumbling-torus-thin", Bench.swept.tumbling_torus_thin.solid),
+  ("swept/two-beads-slid-through-rod", Bench.swept.two_beads_slid_through_rod.solid),
+  ("swept/v-bit-engraving-stopped", Bench.swept.v_bit_engraving_stopped.solid),
   ("swept/v-wheel-screwed-through-rod", Bench.swept.v_wheel_screwed_through_rod.solid),
+  ("swept/v-wheel-slid-across-block", Bench.swept.v_wheel_slid_across_block.solid),
   ("swept/v-wheel-turned-once-round-rod", Bench.swept.v_wheel_turned_once_round_rod.solid),
+  ("swept/worm-wheel-hobbed-by-its-worm", Bench.swept.worm_wheel_hobbed_by_its_worm.solid),
   ("thicken/parabolic-trough", Bench.thicken.parabolic_trough.solid)]

@@ -1,9 +1,11 @@
 import cases.util
 open LeanKernel Solid Bench
+open Net (pi Pt Shape Skin Frame Path rolled)
+open scoped FloatConst
 
 namespace Bench.swept.ring_lying_flat_turned_whole
 
-def solid (_ : Unit) : Res Solid :=
-  revolvePath (5, -1) [.to (11, -1), .arc (11, 0) true (11, 1), .to (5, 1), .arc (5, 0) true (5, -1)]
+def solid (_ : Unit) : Res Net.Shape :=
+  .ok ((swing 0 360).steady (donut (pt 8 0 0) (pt 0 0 1) 3 1) true)
 
 end Bench.swept.ring_lying_flat_turned_whole

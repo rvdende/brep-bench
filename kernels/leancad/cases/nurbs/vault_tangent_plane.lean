@@ -4,9 +4,10 @@ open Net (pi Pt Shape Skin Frame Path rolled)
 
 namespace Bench.nurbs.vault_tangent_plane
 
-def solid (_ : Unit) : Res Net.Shape :=
-  let top : Skin := ⟨fun u v =>
-    let t := (2 * v - 1) * (12.0 / 15).asin; pt (24 * u - 12) (15 * t.sin) (1 + 15 * t.cos), .cyl (pt 0 0 1) (pt 1 0 0) 15⟩
-  .ok ⟨Net.under #[#[top]] 0, fun _ => 1, true⟩
+def solid (_ : Unit) : Res Solid := do
+  let vault : Spline := ⟨1, 2, #[0, 0, 1, 1], #[0, 0, 0, 1, 1, 1],
+    (#[-12, 12] : Array Surd).map fun x => #[(vec x (-12) 10, 1), (vec x 0 26, 3 / 5), (vec x 12 10, 1)]⟩
+  let whole := block (vec (-12) (-12) 0) (vec 12 12 26) ∩ (← vault.side o)
+  return whole \ block (vec (-20) (-20) 16) (vec 20 20 30)
 
 end Bench.nurbs.vault_tangent_plane

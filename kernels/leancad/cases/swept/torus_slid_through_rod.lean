@@ -1,10 +1,11 @@
 import cases.util
 open LeanKernel Solid Bench
+open Net (pi Pt Shape Skin Frame Path rolled)
+open scoped FloatConst
 
 namespace Bench.swept.torus_slid_through_rod
 
-def solid (_ : Unit) : Res Solid :=
-  -- (The slide, from wholly below the rod to wholly above it, carries the near side's circle.)
-  .ok (drill 0 0 5 0 20 \ (drill 5.5 0 2 (-1) 21 ∪ block (vec 5.5 (-2) (-1)) (vec 8 2 21)))
+def solid (_ : Unit) : Res Net.Shape :=
+  .ok (Net.rod (pt 0 0 0) (pt 0 0 20) 5 \ (Net.Motion.slide (pt 0 0 38)).steady (donut (pt 11.5 0 (-9)) (pt 0 1 0) 6 2) true)
 
 end Bench.swept.torus_slid_through_rod

@@ -6,7 +6,7 @@ open scoped FloatConst
 namespace Bench.fillet.variable_radius_concave_edge
 
 def solid (_ : Unit) : Res Net.Shape :=
-.ok (inFrame (sideways 10) (sectioned 0 10 (fun d => let r := 3 - d / 5
-  (Net.sides #[pt 0 0 0, pt 20 0 0, pt 20 4 0, pt (6 + r) 4 0, pt 6 (4 + r) 0, pt 6 12 0, pt 0 12 0]).set! 3 (arcOf (pt (6 + r) (4 + r) 0) r 270 180)) (pt 3 2 0)))
+  let r := fun (p : Pt) => 1 + p.y / 5
+  .ok ((Net.box (pt 0 0 0) (pt 20 10 4) ∪ Net.box (pt 0 0 0) (pt 6 10 12)).blended (fun p => (p.x - 6).abs < 0.01 && (p.z - 4).abs < 0.01) r r)
 
 end Bench.fillet.variable_radius_concave_edge

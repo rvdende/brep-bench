@@ -6,10 +6,7 @@ open scoped FloatConst
 namespace Bench.chamfer.elliptic_hole_rim
 
 def solid (_ : Unit) : Res Net.Shape :=
-  let l := oval 6 3
-  -- (The slope goes on past the top, the wall past the bottom.)
-  let hole := stacked #[l.map (atZ (-1)), l.map (atZ 3), l.map fun f => atZ 5 (Net.Path.beside f 2)]
-  .ok (Net.box (pt (-15) (-10) 0) (pt 15 10 4) \ ⟨hole.skins, fun p =>
-    max (max (-1 - p.z) (p.z - 5)) (ovalFar 6 3 p - max 0 (p.z - 3)), false⟩)
+  let plate := Net.box (pt (-15) (-10) 0) (pt 15 10 4) \ standing (oval 6 3) (-1) 5
+  .ok (plate.blended (fun p => p.z > 3.9 && p.x.abs < 7 && p.y.abs < 4) (fun _ => 1) (fun _ => 1) .chord)
 
 end Bench.chamfer.elliptic_hole_rim

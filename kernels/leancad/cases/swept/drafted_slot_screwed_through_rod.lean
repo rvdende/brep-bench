@@ -7,17 +7,9 @@ namespace Bench.swept.drafted_slot_screwed_through_rod
 
 def solid (_ : Unit) : Res Net.Shape :=
   let k := (3 * pi / 180).tan
-  -- Two half cones and the flat sides between them.
-  let half := fun (s : Float) => #[0.0, 1.0].map fun (e : Float) => (⟨fun u v =>
-    let x := 4 + 8 * v; let r := 1 - (12 - x) * k; let a := pi / 2 * (u + e)
-    pt x (s * (1.5 + r * a.sin)) (r * a.cos), .spline⟩ : Skin)
-  let wall := fun (s : Float) => (⟨fun u v => let x := 4 + 8 * v; pt x (3 * u - 1.5) (s * (1 - (12 - x) * k)), .spline⟩ : Skin)
-  let end_ := fun (x : Float) =>
-    let r := 1 - (12 - x) * k
-    let arc := fun (s : Float) => #[0.0, 1.0].map fun (e : Float) => (fun t => let a := pi / 2 * (t + e); pt x (s * (1.5 + r * a.sin)) (r * a.cos) : Path)
-    Net.lid (pt x 0 0) (#[Net.line (pt x (-1.5) r) (pt x 1.5 r)] ++ arc 1 ++ #[Net.line (pt x 1.5 (-r)) (pt x (-1.5) (-r))] ++ (arc (-1)).reverse.map fun f t => f (1 - t))
-  .ok (threaded 6 (-90) 1350 ⟨half 1 ++ half (-1) ++ #[wall 1, wall (-1)] ++ end_ 4 ++ end_ 12, fun p =>
-    let y := max 0 (p.y.abs - 1.5)
-    max ((y * y + p.z * p.z).sqrt - (1 - (12 - p.x) * k)) (max (4 - p.x) (p.x - 12)), false⟩)
+  -- The slot's section at each of its heights, from its tip 4 off the axis out.
+  let slot := Net.layered ⟨pt 4 0 0, pt 0 1 0, pt 0 0 1, pt 1 0 0⟩
+    (fun z => let r := 1 - (8 - z) * k; Net.belted #[((-1.5, 0), r), ((1.5, 0), r)]) 0 8
+  .ok (threaded 6 (-90) 1350 slot)
 
 end Bench.swept.drafted_slot_screwed_through_rod

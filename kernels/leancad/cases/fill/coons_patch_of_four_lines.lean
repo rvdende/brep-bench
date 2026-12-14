@@ -5,6 +5,7 @@ open Net (pi Pt Shape Skin Frame Path rolled)
 namespace Bench.fill.coons_patch_of_four_lines
 
 def solid (_ : Unit) : Res Net.Shape :=
-.ok ⟨Net.under #[#[⟨fun u v => pt (10 * u) (10 * v) (5 + 10 * u * v), .spline⟩]] 0, fun _ => 1, true⟩
+  let (a, b, c, d) := (pt 0 0 5, pt 10 0 5, pt 10 10 15, pt 0 10 5)
+  .ok (Net.below #[#[Net.coons (Net.line a b) (Net.line d c) (Net.line a d) (Net.line b c)]] 0)
 
 end Bench.fill.coons_patch_of_four_lines

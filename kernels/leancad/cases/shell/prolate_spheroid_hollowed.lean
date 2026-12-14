@@ -5,6 +5,7 @@ open scoped FloatConst
 
 namespace Bench.shell.prolate_spheroid_hollowed
 
-def solid (_ : Unit) : Res Net.Shape := .ok (spheroidShell 3 6 1)
+def solid (_ : Unit) : Res Net.Shape :=
+  .ok (spheroidal 3 6 \ (spheroidal 3 6).offset (-1))
 
 end Bench.shell.prolate_spheroid_hollowed

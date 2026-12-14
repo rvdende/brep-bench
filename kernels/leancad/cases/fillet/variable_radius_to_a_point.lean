@@ -6,7 +6,7 @@ open scoped FloatConst
 namespace Bench.fillet.variable_radius_to_a_point
 
 def solid (_ : Unit) : Res Net.Shape :=
-.ok (sectioned 0 10 (fun z => let r := 2 - z / 5
-  (Net.sides #[pt 0 0 0, pt 10 0 0, pt 10 (10 - r) 0, pt (10 - r) 10 0, pt 0 10 0]).set! 2 (arcOf (pt (10 - r) (10 - r) 0) r 0 90)) (pt 4 4 0))
+  let r := fun (p : Pt) => 2 - p.z / 5
+  .ok ((Net.box (pt 0 0 0) (pt 10 10 10)).blended (fun p => p.x > 9.9 && p.y > 9.9) r r)
 
 end Bench.fillet.variable_radius_to_a_point

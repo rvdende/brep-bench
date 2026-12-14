@@ -6,7 +6,7 @@ open scoped FloatConst
 namespace Bench.fillet.elliptic_cylinder_rim
 
 def solid (_ : Unit) : Res Net.Shape :=
-  let s := drum (oval 10 6) (ovalFar 10 6) 0 8
-  .ok (s.rounded (Net.ways (wallsOf s 4) (floorAt 8 20) 2 false) 3)
+  let tall := standing (oval 10 6) 0 12
+  .ok ((tall ∩ floorAt 8 20).rounded (Net.ways tall (floorAt 8 20) 2 false) 3)
 
 end Bench.fillet.elliptic_cylinder_rim

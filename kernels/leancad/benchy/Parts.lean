@@ -4,7 +4,6 @@ The parts of planes and round surfaces (`kernels/cadrs/src/shared/benchy/model.r
 -/
 open LeanKernel Net
 open scoped FloatConst
-deriving instance Inhabited for LeanKernel.Net.Table
 namespace Bench.Benchy
 
 
@@ -54,12 +53,12 @@ def cargoHold : Shape := Net.box (pt (-15.99783683962) (-3.997836839629) 6.5) (p
 
 /-! ### The openings -/
 
-/-- An arch of that radius about `c` over its legs 35 down, on the plane square to `inward`, slid along it. -/
+/-- An arch of that radius about `c` over its legs, which go down past the deck, on the plane square to `inward`, slid along it. -/
 def tiltedArch (c inward : Pt) (r depth : Float) : Shape :=
   let n := inward.unit; let up := (zAxis - n.smul n.z).unit; let along := (up.cross n).unit
   let at_ := fun (x z : Float) => c + along.smul x + up.smul z
-  slid #[line (at_ (-r) (-35)) (at_ r (-35)), line (at_ r (-35)) (at_ r 0), arc c along up r 0 (Net.pi / 2), arc c along up r (Net.pi / 2) Net.pi,
-    line (at_ (-r) 0) (at_ (-r) (-35))] n depth
+  slid #[line (at_ (-r) (-20)) (at_ r (-20)), line (at_ r (-20)) (at_ r 0), arc c along up r 0 (Net.pi / 2), arc c along up r (Net.pi / 2) Net.pi,
+    line (at_ (-r) 0) (at_ (-r) (-20))] n depth
 
 /-- A door's frame: the arch over legs that lean with the door's jambs. -/
 def leaningArch (c inward : Pt) (side r depth : Float) : Shape :=
@@ -68,7 +67,7 @@ def leaningArch (c inward : Pt) (side r depth : Float) : Shape :=
   let fore := (pt (-0.995376852441) (-0.05320150821483 * side) 0.07996574984009).unit
   let a := c - aft.smul r; let b := c - fore.smul r
   let down := fun (m : Pt) => let d := (n.cross m).unit; if d.z > 0 then -d else d
-  let la := a + (down aft).smul 50; let lb := b + (down fore).smul 50
+  let la := a + (down aft).smul 20; let lb := b + (down fore).smul 20
   let angle := fun (p : Pt) => let q := p - c; Float.atan2 (q.dot up) (q.dot along)
   let x := angle a; let y := angle b; let tau := 2 * Net.pi
   let turn := (x - y) - tau * ((x - y) / tau).floor
@@ -162,9 +161,13 @@ def plaquePanel : Shape :=
     let d := (q - f t).dot (out t)
     let y := max 0 (p.y.abs - 6.5); let z := max 0 (max (low + 0.5 - h) (h - low - 2.5))
     max (max (-d) (d - 0.1)) ((y * y + z * z).sqrt - 0.5), false⟩
-def plaque (_ : Unit) : Shape := (sternCutters ()).foldl (fun s l => s \ l) plaquePanel
+def plaque (_ : Unit) : Shape := plaquePanel.less (sternCutters ())
 
 /-! ### The well -/
+
+/-- The sheets that a row of them is with the side of each that a body is on, or is not. -/
+def sided (s : Shape) (l : Array Skin) (within : Bool) : Array (Skin × Float) :=
+  (l.map fun k => Task.spawn fun _ => (k, if k.looksOut s.side 1e-6 == within then -1.0 else 1.0)).map Task.get
 
 /-- One side of the well: between its wall, run on past its four sides, and the plane y = 20 over there. -/
 def wellWall (sign : Float) : Array (Array Skin) :=
@@ -198,16 +201,29 @@ def above : Shape :=
     line begin_ (sp 40 (fore 40)), line (sp 40 (fore 40)) (sp 40 60), line (sp 40 60) (sp (-40) 60), line (sp (-40) 60) (sp (-40) 8.5)] yAxis 40
 def openSharp (_ : Unit) : Shape := wellHalf 1 ∩ wellHalf (-1) ∩ above
 
-/-- Its walls rounded 1 into its floor and the ramp into the deck, a ball where the three meet. -/
-def openRound (_ : Unit) : Shape :=
+/-- Its walls rounded 1 into its floor and the ramp into the deck, a ball where the three meet. Where a pipe's bore leaves
+nothing of a wall that the ball would touch, it leans on the bore's rim there: for that the halves of it and the bores. -/
+def openRound (sharp : Shape) (halves bores : Array Shape := #[]) : Shape :=
   let walls := #[1.0, -1.0].map fun s => (wellWall s).flatten
   let floors := above.skins.extract 0 4
   let deck := floors[0]!; let rise := floors[1]!
   let up := fun (s : Skin) => if (s.normal 0.5 0.5).z > 0 then 1.0 else -1.0
   let in_ := fun (s : Skin) => let p := s.at_ 0.5 0.5; if (s.normal 0.5 0.5).y * p.y < 0 then 1.0 else -1.0
-  let jobs := walls.flatMap fun w => w.flatMap fun a => floors.map fun b => Task.spawn fun _ => spines a b (in_ a) (up b) 1
+  let on := floors.map fun b => (b, up b)
+  -- (Only the foredeck comes by a bore.)
+  let lower := on.extract 0 3; let fore := on.extract 3 4
+  let ways := (walls.mapIdx fun i w =>
+    let w := w.map fun a => (a, in_ a)
+    let rest := spinesAll w lower 1
+    let along := spinesAll fore w 1
+    match halves[i]? with
+    | none => rest ++ along
+    | some half =>
+      let lean := leaningAll fore w (bores.flatMap fun b => sided b b.skins true) 1
+      let open_ : Pt → Float := fun p => bores.foldl (fun m b => min m (b.side p)) (half.side p)
+      rest ++ rolling (along ++ lean) (fun p => -(above.side p)) (fun p => -(open_ p))).flatten
   let crease := spines deck rise (up deck) (up rise) 1
-  let s := (openSharp ()).rounded (jobs.flatMap Task.get ++ crease) 4
+  let s := sharp.rounded (ways ++ crease) 4
   -- (Where the crease's ball comes to each wall.)
   let l := crease[0]!
   walls.foldl (init := s) fun s w => Id.run do
@@ -218,32 +234,32 @@ def openRound (_ : Unit) : Shape :=
         if c.y * y > 0 && u ≥ 0 && u < 1 && v ≥ 0 && v < 1 then return s.ballCorner c p q o 1 4
     return s
 def capCell : Shape := cell #[(pt (-0.35) 0 1, 21), (pt 1 0 0, -50), (pt 1 0 0, 50), (yAxis, -30), (yAxis, 30), (zAxis, -10)] (pt 0 0 10)
-def well_ (_ : Unit) : Shape := openRound () ∩ sternLimit ∩ capCell
+def well_ (_ : Unit) : Shape := openRound (openSharp ()) ∩ sternLimit ∩ capCell
 
 /-! ### The shell -/
 
-/-- The sheets that a row of them is with the side of each that a body is on, or is not. -/
-def sided (s : Shape) (l : Array Skin) (within : Bool) : Array (Skin × Float) :=
-  (l.map fun k => Task.spawn fun _ => (k, if k.looksOut s.side 1e-6 == within then -1.0 else 1.0)).map Task.get
-
 /-- The well with its upright corners, two at the stern and one at the stem, rounded 0.6. -/
 def wellCorners (_ : Unit) : Shape :=
-  let sharp := openSharp (); let round := openRound ()
+  -- (What else closes the halves, the stern and what is over the floor lies outside the well, under its floor, over where it
+  -- is cut off or past its ends, and would only be cut with the rest.)
+  let keep := fun (s : Shape) (l : Array Skin) => (⟨l, s.side, false⟩ : Shape)
+  let halves := #[1.0, -1.0].map fun s => keep (wellHalf s) (wellWall s).flatten
+  let stop_ := keep sternLimit (sternLimit.skins.extract 1 5)
+  let sharp := halves[0]! ∩ halves[1]! ∩ keep above (above.skins.extract 0 4); let round := openRound sharp halves (hawses ())
   let rounds := round.skins.extract sharp.skins.size round.skins.size
   let star := (wellWall 1).flatten; let port := (wellWall (-1)).flatten
   let mean := fun (s : Skin) => (s.at_ 0.5 0.5)
   let near := fun (l : Array Skin) (aft : Bool) => l.filter fun s =>
     #[(0.0, 0.0), (1, 0), (0, 1), (1, 1)].any fun (u, v) => let x : Float := (s.at_ u v).x; if aft then (x < -24 : Bool) else (x > 20 : Bool)
   -- (The walls each by its own half: what is of them may be little.)
-  let halves := #[wellHalf 1, wellHalf (-1)]
   let of_ := fun (y : Float) (aft : Bool) => sided halves[if y > 0 then 0 else 1]! (near (if y > 0 then star else port) aft) true ++
     sided round (near (rounds.filter fun s => (mean s).y * y > 0) aft) true
   let bow := spinesAll (of_ 1 false) (of_ (-1) false) 0.6
-  let limit := sided sternLimit (sternLimit.skins.extract 1 5) true
+  let limit := sided stop_ stop_.skins true
   let stern := #[1.0, -1.0].flatMap fun y => spinesAll (of_ y true) limit 0.6
   -- (Cut off over the sheer and under the walls' own tops, so that the corners' rounds are whole there.)
   let cap := cell #[(pt (-0.32) 0 1, 19.9), (pt 1 0 0, -50), (pt 1 0 0, 50), (yAxis, -30), (yAxis, 30), (zAxis, -10)] (pt 0 0 10)
-  (round ∩ sternLimit).rounded (bow ++ stern) 2 ∩ cap
+  (round ∩ stop_).rounded (bow ++ stern) 2 ∩ cap
 
 /-- All that is under the rail's underside, or so far over it. -/
 def underRail (more : Float) : Shape :=
@@ -289,6 +305,8 @@ def pad (i : Nat) : Shape :=
   let inside := outlined (outline.map fun f t => let p := f t; pt (p.dot x) (p.dot z) 0)
   -- (Of each of the side's sheets, as much as the outline takes up with some to spare.)
   let rim := outline.flatMap fun f => (Array.range 17).map fun k => (foot (f (k.real / 16))).1
+  let lo := inside.foldl (fun (m : Pt) (o : Outline) => lower m o.lo) ⟨1e300, 1e300, 1e300⟩
+  let hi := inside.foldl (fun (m : Pt) (o : Outline) => upper m o.hi) ⟨-1e300, -1e300, -1e300⟩
   let parts : Array (Float × Skin) := side.filterMap fun s => Id.run do
     let mut a := 1e300; let mut b := -1e300; let mut c := 1e300; let mut d := -1e300
     for p in rim do
@@ -301,7 +319,9 @@ def pad (i : Nat) : Shape :=
   let tops := parts.map fun (k, s) => s.moved (0.3 * k)
   let low := parts.map fun (k, s) => s.moved (-0.15 * k)
   ⟨walls ++ tops ++ low, fun p =>
-    if (p - c).len > 8 then 1 else Id.run do
+    -- (No place of it is further than 0.3 from the one of the side below it, which is within the outline.)
+    let a := p.dot x; let b := p.dot z
+    if (p - c).len > 8 || a < lo.x - 0.3 || a > hi.x + 0.3 || b < lo.y - 0.3 || b > hi.y + 0.3 then 1 else Id.run do
     -- The nearest place of the side.
     let mut best := 1e300; let mut q := p; let mut n := axis
     for k in [0:side.size] do
@@ -317,28 +337,28 @@ def pad (i : Nat) : Shape :=
 
 /-- The hull cut off a little over the rail's underside. -/
 def hullUnder (_ : Unit) : Shape :=
-  let hull := hullOuter
+  let hull := hullOuter.get.get
   (⟨(hullWalls hull).push (hull.skins.filter fun k => (k.normal 0.5 0.5).unit.z.abs ≥ 0.999 && (k.at_ 0.5 0.5).z < 1)[0]!, hull.side, false⟩ : Shape) ∩ underRail 0.3
 /-- With its rail, the corner between them sharp. -/
 def hullWithRail (_ : Unit) : Shape := hullUnder () ∪ rail ()
 /-- The same rounded 0.2 into it: by a ball between the hull's walls and the rail, its underside or its own rounds. -/
 def hullShoulder (_ : Unit) : Shape :=
-  let hull := hullUnder (); let rail := rail ()
-  let l := spinesAll (sided hullOuter (hullWalls hullOuter) false) (sided rail rail.skins false) 0.2
+  let hull := hullUnder (); let rail := rail (); let outer := hullOuter.get.get
+  let l := spinesAll (sided outer (hullWalls outer) false) (sided rail rail.skins false) 0.2
   (hull ∪ rail).filled (rolling l hull.side rail.side) 0.6
 /-- The hull under its rail with its pads. -/
 def hullRailed (_ : Unit) : Shape := hullShoulder () ∪ pad 0 ∪ pad 1
 
 /-- And less its well, with the rail's inner rims still sharp. -/
-def wellTool (_ : Unit) : Shape := (hawseTools ()).foldl (· ∪ ·) (wellCorners ())
-def shellSharp (_ : Unit) : Shape := hullRailed () \ wellTool ()
+def wellTool (_ : Unit) : Shape := (hawses ()).foldl (· ∪ ·) (wellCorners ())
+def shellSharp (_ : Unit) : Shape := (hullRailed ()).less #[wellTool ()]
 
 def partStages : List (String × (Unit → Shape)) := stages ++ [
   ("cabin_room", fun _ => cabinRoom), ("chimney", fun _ => chimney), ("flue", fun _ => flue), ("coaming", fun _ => coaming),
   ("cargo", fun _ => cargoHold), ("door0", fun _ => (door 1).1), ("door1", fun _ => (door 1).2), ("door2", fun _ => (door (-1)).1), ("door3", fun _ => (door (-1)).2),
   ("back0", fun _ => backWindow.1), ("back1", fun _ => backWindow.2), ("front0", fun _ => frontWindow.1), ("front1", fun _ => frontWindow.2),
   ("console", fun _ => console), ("wheel", fun _ => wheel), ("rod_holder", fun _ => rodHolder), ("panel", fun _ => plaquePanel), ("plaque", plaque),
-  ("well_half", fun _ => wellHalf 1), ("above", fun _ => above), ("open_sharp", openSharp), ("open_round", openRound), ("open", well_), ("well_corners", wellCorners), ("pad0", fun _ => pad 0), ("pad1", fun _ => pad 1),
+  ("well_half", fun _ => wellHalf 1), ("above", fun _ => above), ("open_sharp", openSharp), ("open_round", fun _ => openRound (openSharp ())), ("open", well_), ("well_corners", wellCorners), ("pad0", fun _ => pad 0), ("pad1", fun _ => pad 1),
   ("hull_under", hullUnder), ("hull_with_rail", hullWithRail), ("hull_shoulder", hullShoulder),
   ("pads_on_rail", fun _ => hullWithRail () ∪ pad 0 ∪ pad 1),
   ("hull_railed", hullRailed), ("well_tool", wellTool), ("shell_unfilled", fun _ => (hullWithRail () ∪ pad 0 ∪ pad 1) \ wellTool ()), ("shell_sharp", shellSharp)]

@@ -36,7 +36,7 @@ def solid (_ : Unit) : Res Solid := do
     .to (412.75508, high), .arc (412.75508, corner) true (yb, corner), .to (yb, axis), .to (ya, axis)] R Q)
   let h := root 2 / 2; let cx := Q + R
   let length := (53.402246443 - (cx - R * h)) / h
-  let holes := (31.849631753, 244.62486, 139.788287874, 13.5255) :: [((20.6225 : Surd), (131.259 : Surd)), (43.0732, 153.709)].flatMap fun (x, z) =>
+  let holes := (31.8496317525803, 244.62486, 139.788287874081, 13.5255) :: [((20.6225155499747 : Surd), (131.258840610256 : Surd)), (43.0731558527373, 153.709480913018)].flatMap fun (x, z) =>
     [(225.57486 : Surd), 263.67486].map fun y => (x, y, z, (2.38125 : Surd))
   let tab ← leaningTab cx top T R 181.12486 308.12486 length 12.7 (holes.map fun (x, y, z, r) => (vec x y z, r))
   return unions [hat, cuts up clips, bend, wall, tab]

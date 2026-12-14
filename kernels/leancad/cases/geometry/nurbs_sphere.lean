@@ -4,6 +4,6 @@ open Net (pi Pt Shape Skin Frame Path rolled)
 
 namespace Bench.geometry.nurbs_sphere
 
-def solid (_ : Unit) : Res Net.Shape := .ok { Net.ball (pt 0 0 0) 5 with plain := true }
+def solid (_ : Unit) : Res Solid := (splineBall o).side o
 
 end Bench.geometry.nurbs_sphere

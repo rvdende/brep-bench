@@ -7,7 +7,7 @@ namespace Bench.integration.utah_teapot
 
 -- Newell's patches: the body's, the lid's, the spout's and the handle's, each closed by flat faces.
 def solid (_ : Unit) : Res Net.Shape :=
-  let sheet := fun (c : Array (Array Pt)) => (⟨Net.bezierNet c, .spline⟩ : Skin)
+  let sheet := fun (c : Array (Array Pt)) => (Net.bezier c : Skin)
   -- A ring's four patches, from its profile `(r, z)`; `k` is how far each row's inner points stand off.
   let ring := fun (l : Array (Float × Float)) (k : Nat → Float) => (Array.range 4).map fun q => show Array (Array Pt) from
     let turn := fun (p : Pt) => (Array.range q).foldl (fun (p : Pt) _ => pt p.y (-p.x) p.z) p

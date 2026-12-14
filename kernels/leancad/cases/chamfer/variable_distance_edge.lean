@@ -6,6 +6,6 @@ open scoped FloatConst
 namespace Bench.chamfer.variable_distance_edge
 
 def solid (_ : Unit) : Res Net.Shape :=
-.ok (column #[0, 10] 5 fun i z => #[pt 0 0 z, pt 10 0 z, pt 10 (9 - z / 5) z, pt 8 10 z, pt 0 10 z][i]!)
+  .ok ((Net.box (pt 0 0 0) (pt 10 10 10)).blended (fun p => p.x > 9.9 && p.y > 9.9) (fun p => 1 + p.z / 5) (fun _ => 2) .chord (first := (·.x > 0.5)))
 
 end Bench.chamfer.variable_distance_edge

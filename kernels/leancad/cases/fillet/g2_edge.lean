@@ -6,8 +6,6 @@ open scoped FloatConst
 namespace Bench.fillet.g2_edge
 
 def solid (_ : Unit) : Res Net.Shape :=
-  let l := #[pt 0 0 0, pt 20 0 0, pt 20 7 0, pt 17 10 0, pt 0 10 0]
-  let l := (Net.sides l).set! 2 (Net.bez #[pt 20 7 0, pt 20 8.5 0, pt 20 10 0, pt 18.5 10 0, pt 17 10 0])
-  .ok (inFrame (sideways 10) (sectioned 0 10 (fun _ => l) (pt 10 5 0)))
+  .ok ((Net.box (pt 0 0 0) (pt 20 10 10)).blended (fun p => p.x > 19.9 && p.z > 9.9) (fun _ => 3) (fun _ => 3) .even)
 
 end Bench.fillet.g2_edge

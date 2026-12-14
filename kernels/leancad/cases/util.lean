@@ -2,6 +2,9 @@
 Shapes more than one case starts from.
 -/
 import LeanKernel
+import LeanKernel.Ellipsoid
+import LeanKernel.Bodies
+import LeanKernel.Pipe
 open LeanKernel Solid
 
 namespace Bench
@@ -200,14 +203,6 @@ def domeNet (xs ys : Array Float) (z : Array (Array Float)) : Array (Array Pt) :
 def evenly (a b : Float) (n : Nat) : Array Float := (Array.range (n + 1)).map fun i => a + (b - a) * i.real / n.real
 def bezierDome : Array (Array Skin) :=
   Net.splineNet 3 3 (Net.clamped 3) (Net.clamped 3) (domeNet (evenly 0 20 3) (evenly 0 20 3) #[#[4, 6, 7, 5], #[6, 14, 12, 7], #[5, 13, 16, 8], #[3, 6, 8, 6]])
-/-- Walls through a section at each height, all its corners joined straight, between flat ends. -/
-def column (zs : Array Float) (n : Nat) (corner : Nat → Float → Pt) : Shape :=
-  let cuts := zs.zip (zs.extract 1 zs.size)
-  let side := fun (i : Nat) (t : Float) => Net.line (corner i t) (corner ((i + 1) % n) t)
-  let cap := fun (t : Float) => Net.lid ((Array.range n).foldl (fun s i => s + (corner i t).smul (1 / n.real)) (pt 0 0 0)) ((Array.range n).map fun i => side i t)
-  let closed := fun (t : Float) => (corner 0 t - corner 1 t).len < 1e-9
-  ⟨(cuts.flatMap fun (a, b) => (Array.range n).map fun i => ⟨fun u v => side i (a + (b - a) * v) u, .spline⟩) ++
-    (if closed zs[0]! then #[] else cap zs[0]!) ++ (if closed zs.back! then #[] else cap zs.back!), fun _ => 1, true⟩
 /-- A row of curves drawn straight up, with flat ends. -/
 def prism (l : Array Path) (c : Pt) (h : Float) : Shape :=
   Net.carried #[fun t => { o := pt 0 0 (h * t) }] l c
@@ -226,34 +221,16 @@ def helix (r rise a : Float) : Frame :=
   let k := rise / (2 * Net.pi)
   let x := pt a.cos a.sin 0; let z := (pt (-r * a.sin) (r * a.cos) k).unit
   ⟨pt (r * a.cos) (r * a.sin) (k * a), x, z.cross x, z⟩
-/-- A square at the foot drawn into a circle: a flat triangle to each side, part of a cone to each corner. -/
-def transition (k : Float) : Shape :=
-  let quarter := fun (i : Nat) (t : Float) => let a := Net.pi / 2 * (i.real + t); pt (15 * k * a.cos) (15 * k * a.sin) (30 * k)
-  let corner := fun (i : Nat) => #[pt (20 * k) (20 * k) 0, pt (-20 * k) (20 * k) 0, pt (-20 * k) (-20 * k) 0, pt (20 * k) (-20 * k) 0][i % 4]!
-  let four := Array.range 4
-  let cone := fun (i : Nat) => Net.ruled (fun _ => corner i) (quarter i)
-  let flat := fun (i : Nat) =>
-    let a := corner i; let b := corner (i + 1); let c := quarter i 1
-    Net.ruled (fun _ => c) (Net.line a b) (.plane a ((b - a).cross (c - a)).unit)
-  ⟨four.map cone ++ four.map flat ++ Net.lid (pt 0 0 0) (Net.sides (four.map corner)) ++ Net.lid (pt 0 0 (30 * k)) (four.map quarter), fun _ => 1, true⟩
+/-- A square at the foot drawn into a circle: what goes furthest out either way of the one is joined to what does of the other. -/
+def transition (k : Float) : Res Shape :=
+  Net.loft {} (Net.outline #[(20 * k, 20 * k), (-20 * k, 20 * k), (-20 * k, -20 * k), (20 * k, -20 * k)])
+    ((Array.range 4).map fun (i : Nat) => Net.Turned.arc (0, 0) (15 * k) (Net.pi / 2 * i.real) (Net.pi / 2 * (i + 1).real)) (30 * k) (inStep := false)
 /-- Level rectangles with a corner on this curve and the others on its images. -/
 def onGuides (l : Array Pt) : Shape :=
-  column #[0, 1] 4 fun i t =>
-    let p := Net.bez l t
-    let (a, b) := #[(1.0, 1.0), (-1, 1), (-1, -1), (1, -1)][i]!
-    pt (a * p.x) (b * p.y) p.z
+  Net.guided ((#[(1.0, 1.0), (-1, 1), (-1, -1), (1, -1)] : Array (Float × Float)).map fun ((a, b) : Float × Float) =>
+    ((fun t => let p := Net.bez l t; pt (a * p.x) (b * p.y) p.z) : Path))
 /-- The block under the bicubic dome. -/
-def domeBlock : Shape :=
-  let l : Array (Array Float) := #[#[4, 6, 7, 5], #[6, 14, 12, 7], #[5, 13, 16, 8], #[3, 6, 8, 6]]
-  let top := fun (x y : Float) => (Net.bez (l.map fun r => pt (Net.bez (r.map fun z => pt z 0 0) (y / 20)).x 0 0) (x / 20)).x
-  ⟨Net.under bezierDome 0, fun p => max (max (max (-p.x) (p.x - 20)) (max (-p.y) (p.y - 20))) (max (-p.z) (p.z - top p.x p.y)), false⟩
-/-- The barrel vault that runs along `x`, its top of radius 15. -/
-def vault (x y : Pt) : Shape :=
-  let a := (12.0 / 15).asin
-  let f : Frame := { x, y }
-  let top : Skin := ⟨fun u v => let t := (2 * v - 1) * a; f.at_ (24 * u - 12) (15 * t.sin) (1 + 15 * t.cos), .cyl (pt 0 0 1) x 15⟩
-  ⟨Net.under #[#[top]] 0, fun p => let q := f.back p
-    max (max (q.x.abs - 12) (q.y.abs - 12)) (max (-q.z) ((q.y * q.y + (q.z - 1) * (q.z - 1)).sqrt - 15)), false⟩
+def domeBlock : Shape := Net.below bezierDome 0
 /-- The least of a function from 0 to 1: the least place of many, and then about it. -/
 def leastOf (f : Float → Float) (n : Nat := 64) : Float := Id.run do
   let l := (Array.range (n + 1)).map fun i => f (i.real / n.real)
@@ -280,98 +257,23 @@ def groundTorus (f : Frame) : Shape :=
   let h := (2 * Net.pi * 5.5 / 30).atan
   let g := Frame.along (pt 11.5 0 0) (pt 0 h.cos (-h.sin))
   inFrame f (threaded 30 (-108) 348 (Net.turned g ((Array.range 2).map fun k => .arc (6, 0) 2 (Net.pi * k.real) (Net.pi * (k.real + 1)))))
-/-- The block that is part of a ring about the z axis, `h` either way. -/
+/-- The block that is part of a ring about the z axis, `h` either way: its section turned from one angle on by another. -/
 def ringPart (h from_ wide : Float) : Shape :=
-  let at_ := fun (r u z : Float) => let a := degF (from_ + wide * u); pt (r * a.cos) (r * a.sin) z
-  let wall := fun (r : Float) => (⟨fun u v => at_ r u (h * (2 * v - 1)), .cyl (pt 0 0 0) (pt 0 0 1) r⟩ : Skin)
-  let level := fun (z : Float) => (⟨fun u v => at_ (8 + 4 * v) u z, .plane (pt 0 0 z) (pt 0 0 1)⟩ : Skin)
-  let end_ := fun (u : Float) => let a := degF (from_ + wide * u)
-    (⟨fun s v => at_ (8 + 4 * s) u (h * (2 * v - 1)), .plane (pt 0 0 0) (pt (-a.sin) a.cos 0)⟩ : Skin)
-  let m := degF (from_ + wide / 2)
-  ⟨#[wall 8, wall 12, level h, level (-h), end_ 0, end_ 1], fun p =>
-    let r := (p.x * p.x + p.y * p.y).sqrt
-    let t := Float.atan2 (p.y * m.cos - p.x * m.sin) (p.x * m.cos + p.y * m.sin)
-    max (max (8 - r) (r - 12)) (max (p.z.abs - h) (r * (t.abs - degF (wide / 2)))), false⟩
+  let a := degF from_
+  Net.turnedThrough { x := pt a.cos a.sin 0, y := pt (-a.sin) a.cos 0 } (Net.outline #[(8, -h), (12, -h), (12, h), (8, h)]) (degF wide)
 /-- What a cutter draws on a screw about the z axis that far either way. -/
 def milled (rise a : Float) (tool : Shape) : Shape :=
   ({ rise, start := -(degF a), stop := degF a } : Net.Screw).sweep tool true
-/-- Curves each with places along it, how far apart those are, and the box they are all in. -/
-structure Row where
-  l : Array (Path × Array Pt × Float)
-  lo : Pt
-  hi : Pt
-def placed (l : Array Path) : Row :=
-  let l := l.map fun f =>
-    let q := (Array.range 17).map fun i => f (i.real / 16)
-    (f, q, (Array.range 16).foldl (fun m i => max m (q[i + 1]! - q[i]!).len) 0)
-  let all := l.flatMap (·.2.1)
-  let g := l.foldl (fun m x => max m x.2.2) 0; let pad := pt g g g
-  ⟨l, all.foldl Net.lower all[0]! - pad, all.foldl Net.upper all[0]! + pad⟩
-/-- The least distance to a row of curves, below zero within them: they go round in the plane of x
-and y. From well outside their box, that to the box. -/
-def inRow (r : Row) (p : Pt) : Float := Id.run do
-  let dx := max (max (r.lo.x - p.x) (p.x - r.hi.x)) 0; let dy := max (max (r.lo.y - p.y) (p.y - r.hi.y)) 0
-  let away := (dx * dx + dy * dy).sqrt
-  if away > 0.2 * (r.hi - r.lo).len then return away
-  let n := 16
-  let mut far := 1e300; let mut odd := false
-  for (f, q, step) in r.l do
-    for i in [0:n + 1] do
-      let d := (q[i]! - p).len
-      if d - step < far && d ≤ (q[i - 1]! - p).len && d ≤ (q[min n (i + 1)]! - p).len then
-        far := min far (f (Net.nearest f p (i.real / n.real)) - p).len
-    for i in [0:n] do
-      let a := q[i]!; let b := q[i + 1]!
-      if (a.y > p.y) != (b.y > p.y) then
-        -- (Where it crosses, on the curve itself, if it may be either side.)
-        let x := if p.x < min a.x b.x - step then a.x else if p.x > max a.x b.x + step then a.x else
-          (f (Net.zeroNear (fun t => (f t).y - p.y) ((i.real + (p.y - a.y) / (b.y - a.y)) / n.real) (i.real / n.real) ((i + 1).real / n.real))).x
-        if p.x < x then odd := !odd
-  return if odd then -far else far
 def splineBar (k : Float) : Shape :=
   let l := Net.closedSpans 3 (#[(3.5, 0), (4.5, -1.5), (8, -1.5), (12, -1), (12, 1), (8, 1.5), (4.5, 1.5)].map fun (x, z) => pt (x * k) (z * k) 0)
-  let row := placed l
-  let f : Frame := ⟨pt 0 (-8 * k) 0, pt 1 0 0, pt 0 0 1, pt 0 1 0⟩
-  let wall := l.map fun g => (⟨fun u v => let p := g u; f.at_ p.x p.y (16 * k * v), .spline⟩ : Skin)
-  let end_ := fun (h : Float) => Net.lid (f.at_ (8 * k) 0 h) (l.map fun g u => let p := g u; f.at_ p.x p.y h)
-  let bar : Shape := ⟨wall ++ end_ 0 ++ end_ (16 * k), fun p =>
-    let q := f.back p
-    max (inRow row (pt q.x q.y 0)) (max (-q.z) (q.z - 16 * k)), false⟩
+  let bar := Net.drawnUp ⟨pt 0 (-8 * k) 0, pt 1 0 0, pt 0 0 1, pt 0 1 0⟩ l (16 * k) (pt (8 * k) 0 0)
   Net.rod (pt 0 0 0) (pt 0 0 (20 * k)) (5 * k) \ ({ rise := 6 * k, start := degF (-90), stop := degF 1350 } : Net.Screw).sweep bar true
 
-/-- The points within `r` of a prism on a convex outline from one height to another, its curves
-each with the way out of it. -/
-def roundedPrism (l : Array (Path × Path)) (c : Pt) (z0 z1 r : Float) : Shape :=
-  let up := pt 0 0 1; let at_ := fun (f : Path) (z : Float) (t : Float) => f t + up.smul z
-  let ends := #[(z0, pt 0 0 (-1)), (z1, up)]
-  let walls := l.flatMap fun (f, n) =>
-    let g := fun t => f t + (n t).smul r
-    #[Net.ruled (at_ g z0) (at_ g z1)] ++ ends.map fun (z, w) => rolled (at_ f z) n (fun _ => w) r
-  let corners := (Array.range l.size).flatMap fun i =>
-    let (f, n) := l[i]!; let (_, m) := l[(i + 1) % l.size]!
-    let a := n 1; let b := m 0
-    if (a - b).len < 1e-9 then #[] else
-      let p := f 1
-      let arc := Net.turnTo a b
-      let g := fun u => p + (arc u).smul r
-      #[Net.ruled (at_ g z0) (at_ g z1)] ++ ends.map fun (z, w) =>
-        rolled (fun _ => p + up.smul z) arc (fun _ => w) r
-  ⟨walls ++ corners ++ ends.flatMap fun (z, w) => Net.lid (c + up.smul z + w.smul r) (l.map fun (f, _) t => f t + up.smul z + w.smul r), fun _ => 1, true⟩
-/-- The spheroid of these half axes about the z axis with its surface moved out that far. -/
-def spheroidSkins (a c d : Float) : Array Skin :=
-  (Array.range 4).flatMap fun h => (Array.range 2).map fun k => ⟨fun u v =>
-    let s := Net.pi / 2 * (h.real + u); let t := Net.pi / 2 * (k.real - 1 + v)
-    let l := ((c * t.cos) * (c * t.cos) + (a * t.sin) * (a * t.sin)).sqrt
-    let x := a * t.cos + d * c * t.cos / l
-    pt (x * s.cos) (x * s.sin) (c * t.sin + d * a * t.sin / l), .spline⟩
 /-- How far a point is outside the spheroid, below zero within. -/
 def spheroidFar (a c : Float) (p : Pt) : Float :=
   let x := (p.x * p.x + p.y * p.y).sqrt
   let d := leastOf fun t => let t := Net.pi * (t - 0.5); let q := pt (a * t.cos - x) 0 (c * t.sin - p.z); q.len
   if x * x / (a * a) + p.z * p.z / (c * c) < 1 then -d else d
-def spheroidShell (a c d : Float) : Shape :=
-  ⟨spheroidSkins a c 0 ++ spheroidSkins a c (-d), fun p => let f := spheroidFar a c p; max f (-d - f), false⟩
-
 /-- An ellipse about the z axis, in quarters. -/
 def oval (a b : Float) : Array Path := (Array.range 4).map fun k t =>
   let t := Net.pi / 2 * (k.real + t); pt (a * t.cos) (b * t.sin) 0
@@ -383,131 +285,64 @@ def stacked (rows : Array (Array Path)) (c : Pt := pt 0 0 0) : Shape :=
     Net.lid (mid rows[0]!) rows[0]! ++ Net.lid (mid rows.back!) rows.back!, fun _ => 1, true⟩
 /-- How far a place is outside an ellipse about the axis, below zero within. -/
 def ovalFar (a b : Float) (p : Pt) : Float := spheroidFar a b (pt (p.x.abs) 0 p.y)
-/-- The cylinder of radius 3 cut aslant at that angle, and all within `d` of it. -/
-def slantGrown (angle d : Float) : Shape :=
-  let k := (degF angle).tan
-  let up := (pt (-k) 0 1).unit; let down := pt 0 0 (-1)
-  let foot := (oval 3 3).map (atZ (-10)); let top := (oval 3 3).map fun f t => let p := f t; pt p.x p.y (k * p.x)
-  let way := (oval 1 1)
-  let to := fun (f g : Path) (t : Float) => f t + (g t).smul d
-  ⟨(Array.range 4).flatMap (fun i => #[
-      Net.ruled (to foot[i]! way[i]!) (to top[i]! way[i]!) (.cyl (pt 0 0 0) (pt 0 0 1) (3 + d)),
-      rolled foot[i]! way[i]! (fun _ => down) d,
-      rolled top[i]! way[i]! (fun _ => up) d]) ++
-    Net.lid (pt 0 0 (-10 - d)) (foot.map (to · fun _ => down)) ++ Net.lid (up.smul d) (top.map (to · fun _ => up)), fun _ => 1, true⟩
-/-- A curve of the half plane `(r, z)` turned about the z axis, in halves. -/
-def spun (f : Path) (form : Net.Form := .spline) : Array Skin :=
-  #[0.0, 1.0].map fun h => ⟨fun u v => let p := f v; let a := Net.pi * (h + u); pt (p.x * a.cos) (p.x * a.sin) p.z, form⟩
-/-- A cylinder about the z axis with its upper rim rounded by a quarter of an ellipse. -/
+/-- A cylinder about the z axis with its upper rim rounded by a quarter of an ellipse, `a` in across the top and `b` down. -/
 def pin (r h a b : Float) : Shape :=
-  let z := pt 0 0 1
-  ⟨spun (Net.line (pt 0 0 0) (pt r 0 0)) (.plane (pt 0 0 0) z) ++ spun (Net.line (pt r 0 0) (pt r 0 (h - b))) (.cyl (pt 0 0 0) z r) ++
-    spun (fun t => let t := Net.pi / 2 * t; pt (r - a + a * t.cos) 0 (h - b + b * t.sin)) ++ spun (Net.line (pt (r - a) 0 h) (pt 0 0 h)) (.plane (pt 0 0 h) z), fun _ => 1, true⟩
+  (Net.rod (pt 0 0 0) (pt 0 0 h) r).blended (·.z > 0.99 * h) (fun _ => a) (fun _ => b) (.conic (0.5 : Float).sqrt) (first := (·.z > 0.5))
+/-- The half of the cylinder of radius 5 where `x ≥ 0`, 6 high. -/
+def halfDrum : Shape := Net.rod (pt 0 0 0) (pt 0 0 6) 5 ∩ Net.halfSpace (pt 0 0 3) (pt (-1) 0 0) 40
+/-- From 1 at `(0, -5)` to 2 at `(0, 5)`, evenly round. -/
+def growing (p : Pt) : Float := 1.5 + Float.atan2 p.y p.x / Net.pi
 def bean : Array Path := Net.closedSpans 3 (#[(-10.0, -5.0), (0, -7), (10, -5), (12, 4), (4, 7), (0, 3), (-4, 7), (-12, 4)].map fun (x, y) => pt x y 0)
 
-/-- The section at each height from one to another, its curves in step, with flat ends seen whole from `c`. -/
-def sectioned (z0 z1 : Float) (sec : Float → Array Path) (c : Pt) : Shape :=
-  let end_ := fun (z : Float) => Net.lid (pt c.x c.y z) (((sec z).filter fun f => (f 1 - f 0).len > 1e-9).map (atZ z))
-  ⟨(Array.range (sec z0).size).map (fun i => ⟨fun u v => let z := z0 + (z1 - z0) * v; (sec z)[i]! u + pt 0 0 z, .spline⟩) ++ end_ z0 ++ end_ z1, fun _ => 1, true⟩
 /-- A frame whose sections are drawn in `(x, z)`, and go along `y` up to `l`. -/
 def sideways (l : Float) : Frame := ⟨pt 0 l 0, pt 1 0 0, pt 0 0 1, pt 0 (-1) 0⟩
-def arcOf (c : Pt) (r a b : Float) : Path := fun t => let x := degF (a + (b - a) * t); c + pt (r * x.cos) (r * x.sin) 0
-/-- A cylinder on a row of curves from the plane of x and y up, told by how far out of them a place is. -/
-def drum (l : Array Path) (far : Pt → Float) (z0 z1 : Float) : Shape :=
-  let s := stacked #[l.map (atZ z0), l.map (atZ z1)]
-  ⟨s.skins, fun p => max (far (pt p.x p.y 0)) (max (z0 - p.z) (p.z - z1)), false⟩
-/-- A flat sheet that looks up, as a body that is all below it. -/
-def floorAt (z reach : Float) : Shape := ⟨#[Net.flat (pt 0.0123 0.0217 z) (pt reach 0 0) (pt 0 reach 0)], fun p => p.z - z, false⟩
-def wallsOf (s : Shape) (n : Nat) : Shape := ⟨s.skins.extract 0 n, s.side, false⟩
-/-- How far a place is from a convex body by its faces, below zero within. -/
-def farFrom (faces : Array (Array Pt)) : Pt → Float :=
+/-- A closed row of curves, seen whole from the axis, drawn up from one height to another. -/
+def standing (l : Array Path) (z0 z1 : Float) : Shape :=
+  Net.closed (Net.carried #[fun t => { o := pt 0 0 (z0 + (z1 - z0) * t) }] l).skins
+/-- All that is below a height, its sheet that far each way. (Its middle is off the axis, where other sheets begin.) -/
+def floorAt (z reach : Float) : Shape := Net.halfSpace (pt 0.0123 0.0217 z) (pt 0 0 1) reach
+/-- A convex body's faces, each with its way out. -/
+def outward (faces : Array (Array Pt)) : Array (Array Pt × Pt) :=
   let all := faces.flatten
   let m := (all.foldl (· + ·) (pt 0 0 0)).smul (1 / all.size.real)
-  let planes := faces.map fun l => let n := ((l[1]! - l[0]!).cross (l[2]! - l[0]!)).unit; (l, if n.dot (l[0]! - m) > 0 then n else -n)
-  fun p => Id.run do
-    let deep := planes.foldl (fun d (l, n) => max d ((p - l[0]!).dot n)) (-1e300)
-    if deep ≤ 0 then return deep
-    let mut best := 1e300
-    for (l, n) in planes do
-      let d := (p - l[0]!).dot n
-      let q := p - n.smul d
-      let k := l.size
-      let mut left := true; let mut right := true
-      for i in [0:k] do
-        let a := l[i]!; let w := l[(i + 1) % k]! - a
-        if (w.cross (q - a)).dot n < 0 then left := false else right := false
-        let t := max 0 (min 1 ((p - a).dot w / w.dot w))
-        best := min best (p - (a + w.smul t)).len
-      if left || right then best := min best d.abs
-    return best
+  faces.map fun l => let n := ((l[1]! - l[0]!).cross (l[2]! - l[0]!)).unit; (l, if n.dot (l[0]! - m) > 0 then n else -n)
+/-- How far a place is from a convex body by those, below zero within. -/
+def farFrom (planes : Array (Array Pt × Pt)) (p : Pt) : Float := Id.run do
+  let deep := planes.foldl (fun d (l, n) => max d ((p - l[0]!).dot n)) (-1e300)
+  if deep ≤ 0 then return deep
+  let mut best := 1e300
+  for (l, n) in planes do
+    let d := (p - l[0]!).dot n
+    let q := p - n.smul d
+    let k := l.size
+    let mut left := true; let mut right := true
+    for i in [0:k] do
+      let a := l[i]!; let w := l[(i + 1) % k]! - a
+      if (w.cross (q - a)).dot n < 0 then left := false else right := false
+      let t := max 0 (min 1 ((p - a).dot w / w.dot w))
+      best := min best (p - (a + w.smul t)).len
+    if left || right then best := min best d.abs
+  return best
 /-- A block that leans in by `lean` for each of its height, shrunk by `r` and grown again: half sides at its foot. -/
 def leaningBlock (a b h lean r : Float) : Shape :=
   let k := r * (1 + lean * lean).sqrt
-  let at_ := fun (x y z : Float) => pt (x * (a - lean * z - k)) (y * (b - lean * z - k)) z
-  let ring := #[(-1.0, -1.0), (1, -1), (1, 1), (-1, 1)]
-  let low := ring.map fun (x, y) => at_ x y r; let high := ring.map fun (x, y) => at_ x y (h - r)
-  let up := pt 0 0 1; let four := Array.range 4
-  let way := four.map fun i => ((low[(i + 1) % 4]! - low[i]!).cross (high[i]! - low[i]!)).unit
-  let quad := fun (l : Array Pt) (n : Pt) => let l := l.map (· + n.smul r); Net.ruled (Net.line l[0]! l[1]!) (Net.line l[3]! l[2]!) (.plane l[0]! n)
-  let edge := fun (p q n m : Pt) => rolled (Net.line p q) (fun _ => n) (fun _ => m) r
-  let faces := #[low, high] ++ four.map fun i => #[low[i]!, low[(i + 1) % 4]!, high[(i + 1) % 4]!, high[i]!]
-  let far := farFrom faces
-  ⟨#[quad low (-up), quad high up] ++ four.flatMap (fun i =>
-      let j := (i + 1) % 4; let n := way[i]!; let m := way[j]!
-      let arc := Net.turnTo n m
-      #[quad #[low[i]!, low[j]!, high[j]!, high[i]!] n, edge low[i]! low[j]! n (-up), edge high[i]! high[j]! n up, edge low[j]! high[j]! n m,
-        rolled (fun _ => low[j]!) arc (fun _ => -up) r, rolled (fun _ => high[j]!) arc (fun _ => up) r]),
-    fun p => far p - r, false⟩
+  let ring := fun (z : Float) => (#[(-1.0, -1.0), (1, -1), (1, 1), (-1, 1)] : Array (Float × Float)).map fun ((x, y) : Float × Float) =>
+    pt (x * (a - lean * z - k)) (y * (b - lean * z - k)) z
+  (Net.between (ring r) (ring (h - r))).offset r
 
-/-- A patch by its poles, over a part of its numbers. -/
-def patchPart (net : Array (Array Pt)) (u0 v0 : Float) : Skin :=
-  ⟨fun u v => Net.bezierNet net (u0 + (1 - u0) * u) (v0 + (1 - v0) * v), .spline⟩
-/-- The block from the floor up to a patch, over a rectangle of x and y: `at_` has the patch's numbers over a place. -/
-def blockUnder (net : Array (Array Pt)) (u0 v0 x0 y0 : Float) (at_ : Float → Float → Float × Float) : Shape :=
-  ⟨Net.under #[#[patchPart net u0 v0]] 0, fun p =>
-    let (x, y) := (min 1 (max x0 p.x), min 1 (max y0 p.y))
-    let (u, v) := at_ x y
-    max (max (max (x0 - p.x) (p.x - 1)) (max (y0 - p.y) (p.y - 1))) (max (-p.z) (p.z - (Net.bezierNet net u v).z)), false⟩
+/-- The block from the floor up to a patch, over a part of the patch's numbers, up to their ends. -/
+def blockUnder (net : Array (Array Pt)) (u0 v0 : Float) : Shape :=
+  Net.below #[#[(Net.bezier net).over u0 v0 1 1]] 0
 /-- Poles in rows straight along y from 0 to 1, a tenth higher there. -/
 def ridge (xs zs : Array Float) : Array (Array Pt) := xs.zipWith (fun x z => #[pt x 0 z, pt x 1 (z + 0.1)]) zs
-/-- The numbers of such a patch over a place, where its x is the square of 2u - 1. -/
-def overSquare (x y : Float) : Float × Float := ((1 + x.sqrt) / 2, y)
-
 /-- A right-handed thread's ridge about the z axis between two radii: its middle at height `z0` over the x axis, `half r`
 to each side of it along the axis at a radius; drawn over some half turns from the `from_`th. -/
 def threadRidge (pitch ra rb z0 : Float) (half : Float → Float) (from_ : Int) (turns : Nat) : Shape :=
-  let part := fun (i : Nat) (f : Float → Float × Float) => (⟨fun u v =>
-    let a := Net.pi * (Float.ofInt from_ + i.real + u); let (r, z) := f v
-    pt (r * a.cos) (r * a.sin) (z0 + pitch * a / (2 * Net.pi) + z), .spline⟩ : Skin)
-  let at_ := fun (v : Float) => ra + (rb - ra) * v
-  let turns := (Array.range turns).flatMap fun i => #[
-    part i fun v => (rb, half rb * (2 * v - 1)), part i fun v => (at_ v, half (at_ v)),
-    part i fun v => (at_ v, -(half (at_ v))), part i fun v => (ra, half ra * (2 * v - 1))]
-  ⟨turns, fun p =>
-    let r := (p.x * p.x + p.y * p.y).sqrt
-    let t := (p.z - z0) / pitch - Float.atan2 p.y p.x / (2 * Net.pi); let t := (t - t.round).abs * pitch
-    max (max (ra - r) (r - rb)) ((t - half r) * 0.8), false⟩
+  let start := Net.pi * Float.ofInt from_
+  ({ rise := pitch, start, stop := start + Net.pi * turns.real } : Net.Screw).thread
+    (Net.outline #[(ra, z0 - half ra), (rb, z0 - half rb), (rb, z0 + half rb), (ra, z0 + half ra)])
 /-- Turned about the z axis from an outline in `(r, z)`. -/
 def lathed (l : Array (Float × Float)) : Shape := Net.turned {} (Net.outline l)
-
-/-- What a mill of radius `R`, its end's corner rounded to `c`, passes through from `z0` to `z1` as its upright axis runs
-along level curves, one after another: the walls to each side of each, and the mill where it starts and stops. -/
-def milledAlong (l : Array Path) (R c z0 z1 : Float) : Shape :=
-  let up := pt 0 0 1
-  let walls := l.flatMap fun f => #[1.0, -1.0].flatMap fun s =>
-    let at_ := fun (u w z : Float) => let p := f u + (Path.out f up u).smul (s * w); pt p.x p.y z
-    #[(⟨fun u v => at_ u R (z0 + c + (z1 - z0 - c) * v), .spline⟩ : Skin),
-      ⟨fun u v => let t := Net.pi / 2 * v; at_ u (R - c + c * t.sin) (z0 + c - c * t.cos), .spline⟩]
-  let all := l.flatMap fun f => (Array.range 33).map fun i => f (i.real / 32)
-  let lo := all.foldl Net.lower all[0]!; let hi := all.foldl Net.upper all[0]!; let m := (lo + hi).smul 0.5
-  let floor := Net.flat (pt (m.x + 0.0123) (m.y + 0.0217) z0) (pt (hi.x - m.x + 2 * R) 0 0) (pt 0 (hi.y - m.y + 2 * R) 0)
-  let mill := fun (o : Pt) => (Net.turned { o := pt o.x o.y z0 } #[.arc (R - c, c) c (-Net.pi / 2) 0, .line (R, c) (R, z1 - z0)]).skins
-  ⟨walls.push floor ++ mill (l[0]! 0) ++ mill (l.back! 1), fun p =>
-    let q := pt p.x p.y 0
-    let far := l.foldl (fun m f => min m (leastOf fun t => let d := f t - q; (d.x * d.x + d.y * d.y).sqrt)) 1e300
-    let h := p.z - z0
-    if h > z1 - z0 then h - (z1 - z0) else if h ≥ c then far - R else if far ≤ R - c then -h
-    else ((far - R + c) * (far - R + c) + (h - c) * (h - c)).sqrt - c, false⟩
 
 /-! ### Bodies carried along -/
 
@@ -564,16 +399,6 @@ def pushedRing (lean : Float) : Shape :=
   let m := Net.Motion.slide (pt 0 0 (-8))
   let ring := Net.turned { o := pt 0 0 4, x := pt a.z 0 (-a.x), y := pt 0 1 0, z := a } ((Array.range 4).map fun k => .arc (3, 0) 1 (Net.pi * (k.real / 2 + 0.13)) (Net.pi * (k.real / 2 + 0.63))) f
   Net.box (pt (-8) (-8) (-8)) (pt 8 8 0) \ m.drawn ring (m.tube (ringAt f 3) 1 1) 1
-/-- All within `r` of a level curve that bends on no less. -/
-def tubed (f : Path) (r : Float) (parts : Nat) : Shape :=
-  let way := fun (t : Float) => (f.rate t).unit
-  let wall := (Array.range parts).flatMap fun k => (Array.range 4).map fun i => (⟨fun u v =>
-    let t := (k.real + u) / parts.real; let a := Net.pi * ((i.real + v) / 2 + 0.21); let w := way t
-    f t + (pt (-w.y) w.x 0).smul (r * a.cos) + pt 0 0 (r * a.sin), .spline⟩ : Skin)
-  let wall := (wall.map fun s => Net.netted s.at_ (r * 1e-9)).flatten
-  let end_ := fun (t : Float) => let w := way t
-    (Net.turned ⟨f t, pt (-w.y) w.x 0, pt 0 0 1, w⟩ ((Array.range 2).map fun k => .arc (0, 0) r (Net.pi * (k.real / 2 - 0.5)) (Net.pi * (k.real / 2))) ).skins
-  ⟨wall ++ end_ 0 ++ end_ 1, fun p => leastOf (fun t => (f t - p).len) - r, false⟩
 /-- The rack's pitch line rolled on a circle of radius 20 about the y axis, 60° either way. -/
 def rolling : Net.Motion :=
   let y := pt 0 1 0
@@ -581,12 +406,66 @@ def rolling : Net.Motion :=
   let a := fun (t : Float) => Net.pi / 3 * (2 * t - 1)
   ⟨fun t p => Net.Motion.turn (pt 0 0 0) y (a t) (p + pt 0 0 (20 * a t)), fun t p => Net.Motion.turn (pt 0 0 0) y (-a t) p - pt 0 0 (20 * a t)⟩
 def plusTool : Shape :=
-  let arm := fun (x y : Float) => Net.box (pt (-x) (-y) (-10)) (pt x y 0)
-  let s := arm 30 4 ∪ arm 4 30
-  let l := #[(30.0, -4.0), (30, 4), (4, 4), (4, 30), (-4, 30), (-4, 4), (-30, 4), (-30, -4), (-4, -4), (-4, -30), (4, -30), (4, -4)]
-  let at_ := fun (z : Float) (i : Nat) => let (x, y) := l[i % 12]!; pt x y z
-  ⟨(Array.range 12).map (fun i => let n := ((at_ 0 (i + 1)) - at_ 0 i).cross (pt 0 0 1)
-      Net.ruled (Net.line (at_ (-10) i) (at_ (-10) (i + 1))) (Net.line (at_ 0 i) (at_ 0 (i + 1))) (.plane (at_ 0 i) n.unit)) ++
-    #[-10.0, 0].flatMap fun z => Net.lid (pt 0 0 z) ((Array.range 12).map fun i => Net.line (at_ z i) (at_ z (i + 1))), s.side, false⟩
+  Net.extruded {} (Net.outline #[(30, -4), (30, 4), (4, 4), (4, 30), (-4, 30), (-4, 4), (-30, 4), (-30, -4), (-4, -4), (-4, -30), (4, -30), (4, -4)]) (-10) 0
+
+/-! ### A worm and the gears it cuts -/
+
+/-- A worm's thread on the line through `(0, y, z)` along x from `x0` to `x1`, of module 2 and one start: 2.5 out and in
+from its pitch cone, of radius `r0` at x = 0 and wider by `k` for each length along, its sides 20° from square to the axis. -/
+def worm (y z r0 k x0 x1 : Float) : Net.Thread :=
+  let corner := fun (u side : Float) => let x := side * (Net.pi / 2 - u * (degF 20).tan); (r0 + k * x + u, x)
+  { frame := { o := pt 0 y z, x := pt 0 1 0, y := pt 0 0 1, z := pt 1 0 0 }
+    outline := Net.outline #[corner 2.5 1, corner (-2.5) 1, corner (-2.5) (-1), corner 2.5 (-1)]
+    rise := 2 * Net.pi, widen := k, start := x0, stop := x1 }
+/-- One turn of the worm seen from its gear: turned about its own axis, and then a 30th as far back about the gear's, z. -/
+def mesh (y z : Float) : Net.Motion :=
+  (Net.Motion.turning (pt 0 y z) (pt 1 0 0) 0 (2 * Net.pi)).andThen (Net.Motion.turning (pt 0 0 0) (pt 0 0 1) 0 (-2 * Net.pi / 30))
+/-! What is swept, and how. -/
+/-- A turn about the z axis, in degrees. -/
+def swing (a b : Float) : Net.Motion := Net.Motion.turning (pt 0 0 0) (pt 0 0 1) (degF a) (degF b)
+/-- A ring of a tube of radius `r`, its middle `R` from the axis through `o` along `z`. -/
+def donut (o z : Pt) (R r : Float) : Shape :=
+  Net.turned (Frame.along o z) ((Array.range 2).map fun k => .arc (R, 0) r (Net.pi * k.real) (Net.pi * (k.real + 1)))
+/-- A row of poles `(r, z)` with its degree and knots, turned about the z axis through a place as a spline: round by
+the nine poles of a circle. -/
+def turnedSpline (c : P3) (d : Nat) (ks : Array Rat) (l : Array (P2 × Surd)) : Spline :=
+  let h := root 2 / 2
+  let round : Array (P2 × Surd) := #[((1, 0), 1), ((1, 1), h), ((0, 1), 1), ((-1, 1), h), ((-1, 0), 1), ((-1, -1), h), ((0, -1), 1), ((1, -1), h), ((1, 0), 1)]
+  ⟨2, d, #[0, 0, 0, 1/4, 1/4, 1/2, 1/2, 3/4, 3/4, 1, 1, 1], ks,
+    round.map fun ((x, y), w) => l.map fun ((r, z), k) => (c + vec (r * x) (r * y) z, w * k)⟩
+/-- The ball of radius 5 about a place as one spline, its poles those of two quarters of a circle up the axis. -/
+def splineBall (c : P3) : Spline :=
+  let h := root 2 / 2
+  turnedSpline c 2 #[0, 0, 0, 1/2, 1/2, 1, 1, 1] #[((0, -5), 1), ((5, -5), h), ((5, 0), 1), ((5, 5), h), ((0, 5), 1)]
+/-- The spheroid of these half axes about the z axis. -/
+def spheroidal (a c : Float) : Shape := Net.ellipsoid {} a a c
+/-- The elliptic cylinder of these half axes, 10 high. -/
+def ovalDrum (a b : Float) : Shape := standing (oval a b) 0 10
+/-- The cylinder of radius 3 from z = -10 up to where a plane through the origin, leaning that far, cuts it. -/
+def slantCut (angle : Float) : Shape :=
+  Net.rod (pt 0 0 (-10)) (pt 0 0 8) 3 ∩ Net.halfSpace (pt 0 0 0) (pt (-(degF angle).sin) 0 (degF angle).cos) 40
+
+/-- What a mill of radius `R`, its end's corner rounded to `c`, passes through from `z0` to `z1` as its upright axis runs
+along level curves, one after another: the walls to each side of each, and the mill where it starts and stops. -/
+def milledAlong (l : Array Path) (R c z0 z1 : Float) : Shape :=
+  let up := pt 0 0 1
+  let walls := l.flatMap fun f => #[1.0, -1.0].flatMap fun s =>
+    let at_ := fun (u w z : Float) => let p := f u + (Path.out f up u).smul (s * w); pt p.x p.y z
+    #[(⟨fun u v => at_ u R (z0 + c + (z1 - z0 - c) * v), .spline⟩ : Skin),
+      ⟨fun u v => let t := Net.pi / 2 * v; at_ u (R - c + c * t.sin) (z0 + c - c * t.cos), .spline⟩]
+  let all := l.flatMap fun f => (Array.range 33).map fun i => f (i.real / 32)
+  let lo := all.foldl Net.lower all[0]!; let hi := all.foldl Net.upper all[0]!; let m := (lo + hi).smul 0.5
+  let floor := Net.flat (pt (m.x + 0.0123) (m.y + 0.0217) z0) (pt (hi.x - m.x + 2 * R) 0 0) (pt 0 (hi.y - m.y + 2 * R) 0)
+  let mill := fun (o : Pt) => (Net.turned { o := pt o.x o.y z0 } #[.arc (R - c, c) c (-Net.pi / 2) 0, .line (R, c) (R, z1 - z0)]).skins
+  ⟨walls.push floor ++ mill (l[0]! 0) ++ mill (l.back! 1), fun p =>
+    let q := pt p.x p.y 0
+    let far := l.foldl (fun m f => min m (leastOf fun t => let d := f t - q; (d.x * d.x + d.y * d.y).sqrt)) 1e300
+    let h := p.z - z0
+    if h > z1 - z0 then h - (z1 - z0) else if h ≥ c then far - R else if far ≤ R - c then -h
+    else ((far - R + c) * (far - R + c) + (h - c) * (h - c)).sqrt - c, false⟩
+
+def patchPart (net : Array (Array Pt)) (u0 v0 : Float) : Skin :=
+  let s := Net.bezier net
+  ⟨fun u v => s.at_ (u0 + (1 - u0) * u) (v0 + (1 - v0) * v), .spline⟩
 
 end Bench

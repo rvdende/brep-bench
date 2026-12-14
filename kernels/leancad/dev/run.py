@@ -2,7 +2,7 @@
 import sys,glob,os,json,tomllib,subprocess,re,time,threading,collections,signal
 signal.signal(signal.SIGINT,signal.SIG_DFL)  # Ctrl-C ends it at once, and not after the cases still to come
 from concurrent.futures import ThreadPoolExecutor
-B=os.path.abspath(__file__+'/../../../..')+'/'; K=B+'kernels/leancad/'; S=K+'dev/out/'
+B=os.path.abspath(__file__+'/../../../..')+'/'; K=B+'kernels/leancad/'; S=os.environ.get('OUT',K+'dev/out/')
 os.makedirs(S,exist_ok=True)
 ids=re.findall(r'^  \("([^"]+)"',open(K+'registry.lean').read(),re.M)
 verbose='-a' in sys.argv; w=[a for a in sys.argv[1:] if a!='-a']
@@ -11,7 +11,7 @@ def one(c):
     p=S+c.replace('/','_')+'.step'
     if os.path.exists(p): os.remove(p)
     t=time.time()
-    try: r=subprocess.run([K+'.lake/build/bin/brep-bench-leancad',c,'/dev/null',p],capture_output=True,text=True,timeout=60)
+    try: r=subprocess.run([os.environ.get('BIN',K+'.lake/build/bin/brep-bench-leancad'),c,'/dev/null',p],capture_output=True,text=True,timeout=60)
     except subprocess.TimeoutExpired: return (c,'timeout','')
     t=time.time()-t
     try: a=json.loads(r.stdout)

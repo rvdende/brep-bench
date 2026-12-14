@@ -6,7 +6,6 @@ open scoped FloatConst
 namespace Bench.offset.elliptic_cylinder_shrunk
 
 def solid (_ : Unit) : Res Net.Shape :=
-  let l := (oval 5 3).map (Net.Path.beside · (-1))
-  .ok (stacked #[l.map (atZ 1), l.map (atZ 9)])
+  .ok ((ovalDrum 5 3).offset (-1))
 
 end Bench.offset.elliptic_cylinder_shrunk

@@ -1,6 +1,5 @@
 import benchy.Tools
 import benchy.Nets
-import benchy.Bridges
 import benchy.Letters
 /-!
 The hull (`kernels/cadrs/src/shared/benchy/hull.rs`) and the parts drawn straight from the tables.
@@ -15,8 +14,9 @@ def sideNet : Array (Array Skin) := nurbsNet 3 3 (tree hullU).values (tree hullV
 /-- The transom, ruled between the sides' stern ends. -/
 def transom : Array Skin := (sideNet[0]!).map fun s => ⟨fun u v => let p := s.at_ 0 v; (across p).mix p u, .spline⟩
 
-/-- The two sides, the transom, the keel and the top. -/
-def hullSharp : Shape :=
+/-- The two sides, the transom, the keel and the top. (What takes time to make is made once it is asked for: as a plain
+constant it would be made whenever the program starts, for whatever case.) -/
+def hullSharp : Thunk (Task Shape) := Thunk.mk fun _ => Task.spawn fun _ =>
   let side := sideNet.flatten
   let walls := side ++ side.map mirror ++ transom
   let cover := fun (z : Float) => flat (pt 0.7 0.3 z) (pt 33 2.1 0) (pt (-1.3) 20 0)
@@ -32,8 +32,8 @@ def upright (row : Array Skin) : Array Skin :=
   row.mapIdx fun i s => part s 0 1 (if i = 0 then -0.15 else 0) (if i + 1 = row.size then 1.15 else 1)
 
 /-- The hull with its stem and its two transom corners rounded 2. -/
-def hullOuter : Shape :=
-  let s := hullSharp
+def hullOuter : Thunk (Task Shape) := Thunk.mk fun _ => Task.spawn fun _ =>
+  let s := hullSharp.get.get
   let inward := fun (k : Skin) (o : Pt) => let n := k.normal 0.5 0.5; if n.dot (o - k.at_ 0.5 0.5) > 0 then 1.0 else -1.0
   let pairs := fun (a b : Array Skin) (o : Pt) => (a.flatMap fun x => b.map fun y =>
     Task.spawn fun _ => spines x y (inward x o) (inward y o) 2).flatMap Task.get
@@ -113,10 +113,11 @@ def railTop (x0 x1 : Float) : Array Path :=
 def railUnder (x0 x1 : Float) : Array Path :=
   contour (sheerR + 1.7) 2.7026905107585595 3 (sp 11.538404141692 18.415722719741) 1.5 15.8259329378074 x0 x1
 
-def aftSpace : Shape := Net.box (pt (-32) (-18) 5) (pt 6 18 33)
+/-- The plane x = 6, aft of which the rail is as wide as its outline: as much of it as the rail's section there takes up. -/
+def aftPlane : Skin := flat (pt 6 0.3 16) (pt 0 17 0.9) (pt 0 (-0.4) 9)
 
 /-- The bow's support: the body between the rail's two profiles run on above the one and below the other. -/
-def bowSupport : Shape :=
+def bowSupport : Thunk (Task Shape) := Thunk.mk fun _ => Task.spawn fun _ =>
   let sec := fun (knots up down : String) (more : Float) (t : Float) =>
     let ks := (tree knots).values
     let poles := (tree up).poles.zipWith (fun a b => (⟨a.p + (b.p - a.p).smul t, 1⟩ : Pole)) (tree down).poles
@@ -135,14 +136,21 @@ def bowSupport : Shape :=
   let end_ := fun (l : Array Path) => Net.lid (l.foldl (fun s f => s + (f 0.5).smul (1 / l.size.real)) ⟨0, 0, 0⟩) l
   closed (walls ++ end_ a ++ end_ b)
 
-/-- What is inside a great cylinder by the bow, and all aft of x = 6. -/
+/-- A great cylinder by the bow. -/
 def carrier (c : Pt) (from_ : Float := -0.08) : Skin :=
   let w := pt 0 (if c.y > 0 then -1 else 1) 0; let x := if c.y > 0 then foredeck.cross w else w.cross foredeck
   let x := if x.x < 0 then -x else x
   ⟨fun u v => let a := from_ + (0.52 - from_) * u; c + w.smul (79.2 * a.cos) + x.smul (79.2 * a.sin) + foredeck.smul (40 * v - 20), .cyl c foredeck 79.2⟩
 def starCarrier : Pt := pt 0.5250219254374002 63.32482544083301 18.245162074951487
 def portCarrier : Pt := pt (-1.604318518721385) (-63.00761345551) 17.662476605839352
-def behind (c : Pt) : Shape := aftSpace ∪ (⟨#[carrier c], fun p => let d := p - c; (d - foredeck.smul (d.dot foredeck)).len - 79.2, false⟩ : Shape)
+def greatCylinder (c : Pt) : Shape := ⟨#[carrier c], fun p => let d := p - c; (d - foredeck.smul (d.dot foredeck)).len - 79.2, false⟩
+/-- A body cut to what is aft of x = 6 or within all of some others, by the sheets told. (As one cut: the sheets of what is
+aft are there once, and none is left out for lying far from the others.) -/
+def cutBow (s : Shape) (within_ : Array Shape) (sheets : Array Skin) : Shape :=
+  ⟨s.skins ++ sheets, fun p =>
+    -- (The others are asked only where they can tell.)
+    let d := s.side p; let x := p.x - 6
+    if x ≤ d then d else max d (min x (within_.foldl (fun (m : Float) (b : Shape) => max m (b.side p)) (-1e300))), false⟩
 
 /-- The rail's outside, its plate and its sides by the bow: the curves of its outline, and of its top and underside. -/
 def railX0 : Float := -29.17649931161
@@ -156,20 +164,23 @@ def railPlate : Shape :=
   slid (top ++ under ++ #[line (stop top.back!) (stop under.back!), line (start under[0]!) (start top[0]!)]) yAxis 40
 
 /-- The bow's support by its walls alone: its ends are over the rail and under it, its back aft of x = 6. -/
-def bowWalls : Shape :=
-  let s := bowSupport
+def bowWalls : Thunk (Task Shape) := Thunk.mk fun _ => Task.spawn fun _ =>
+  let s := bowSupport.get.get
   { s with skins := s.skins.filter fun k => let n := (k.normal 0.5 0.5).unit; n.z.abs < 0.5 }
 /-- The rail as a band, sharp; and with its rims rounded, the lower ones after its port side is cut. -/
-def railRaw : Shape := railOutside ∩ railPlate ∩ behind starCarrier ∩ (aftSpace ∪ bowWalls) ∩ behind portCarrier
+def railRaw (_ : Unit) : Shape :=
+  let l := #[greatCylinder starCarrier, bowWalls.get.get, greatCylinder portCarrier]
+  cutBow (railOutside ∩ railPlate) l (#[aftPlane] ++ l.flatMap (·.skins))
 def rail (_ : Unit) : Shape :=
-  let support := bowWalls
-  let sharp := railOutside ∩ railPlate ∩ behind starCarrier ∩ (aftSpace ∪ support)
+  let support := bowWalls.get.get
+  let within_ := #[greatCylinder starCarrier, support]
+  let sharp := cutBow (railOutside ∩ railPlate) within_ (#[aftPlane] ++ within_.flatMap (·.skins))
   let star := carrier starCarrier 0.06; let port := carrier portCarrier 0.08
   let sides := railOutside.skins.extract 0 6 ++ railOutside.skins.extract 7 8
   -- (A sheet's side the body is on, by the body's sheets looking out.)
   let way := fun (s : Shape) (k : Skin) => if k.looksOut s.side 1e-5 then -1.0 else 1.0
   let walls := (support.skins.map fun k => (k, way support k))
-  let walls := walls.push (star, way (behind starCarrier) star)
+  let walls := walls.push (star, way (greatCylinder starCarrier) star)
   let rims := fun (faces : Array Skin) (walls : Array (Skin × Float)) =>
     (spinesAll walls (faces.map fun f => (f, way railPlate f)) 0.2).filterMap fun s =>
       -- (What holds it in by the bow does so from x = 6 on.)
@@ -177,46 +188,26 @@ def rail (_ : Unit) : Shape :=
   let all := fun (faces : Array Skin) =>
     spinesAll (sides.map fun k => (k, way railOutside k)) (faces.map fun f => (f, way railPlate f)) 0.2
   let upper := sharp.rounded (all (railPlate.skins.extract 0 5) ++ rims (railPlate.skins.extract 0 5) walls) 0.6
-  let cut := upper ∩ behind portCarrier
-  cut.rounded (all (railPlate.skins.extract 5 10) ++ rims (railPlate.skins.extract 5 10) (walls.push (port, way (behind portCarrier) port))) 0.6
+  let cut := cutBow upper #[greatCylinder portCarrier] #[carrier portCarrier]
+  cut.rounded (all (railPlate.skins.extract 5 10) ++ rims (railPlate.skins.extract 5 10) (walls.push (port, way (greatCylinder portCarrier) port))) 0.6
 
-/-! ### The bridges over the hawse pipes -/
+/-! ### The hawse pipes -/
 
-/-- What is over a bridge, 3 square to the foredeck, and a strip 1 wide inboard of its foot; its
-surface run on by `more` past the edge it has on the pipe's bore. -/
-def bridge (t : Tree) (more : Float := 0) : Shape :=
-  let l := t.items
-  let rows := l[1]!.items.map Tree.poles
-  let net := (Array.range (rows[0]!).size).map fun i => rows.map (·[i]!)
-  let s := nurbsNet 3 2 l[0]!.values #[0, 0, 0, 1, 1, 1] net
-  let up := (pt (-0.2872068857610172) 0 0.9578685738510571).smul 3
-  let inward := pt 0 (if ((net[0]!)[0]!).p.y < 0 then 1 else -1) 0
-  let top := s.map fun row => if more == 0 then row[0]! else part row[0]! 0 1 0 (1 + more)
-  let raise := fun (f : Path) => ruled f (fun t => f t + up)
-  let foot := top.map fun k => (fun t => k.at_ t 0 : Path)
-  let high := fun (k : Skin) => (⟨fun u v => k.at_ u v + up, .spline⟩ : Skin)
-  let floor := foot.map fun f => ruled f fun t => f t + inward
-  closed (top ++ top.map high ++ floor ++ floor.map high ++ foot.map (fun f => raise fun t => f t + inward) ++ top.map (fun k => raise fun t => k.at_ t 1) ++
-    #[raise (top[0]!.at_ 0 ·), raise (top.back!.at_ 1 ·), raise (floor[0]!.at_ 0 ·), raise (floor.back!.at_ 1 ·)])
-def bridgeTools (_ : Unit) : Array Shape := (tree bridges).items.map bridge
-/-- With the pipes' bores. -/
-def hawseTools (_ : Unit) : Array Shape := ((tree bridges).items.map (bridge · 0.05)).mapIdx fun i b =>
-  let s := if i = 0 then -1.0 else 1.0
+/-- Their bores, to port and to starboard. -/
+def hawses (_ : Unit) : Array Shape := #[-1.0, 1.0].map fun s =>
   let axis := pt 0.7071067811866493 (0.6984011233336535 * s) (-0.11061587104094556)
   let c := pt 24.198656672801327 (4.574626653109219 * s) 20.86803163687767
-  b ∪ Net.rod (c - axis.smul 3) (c + axis.smul 3) 2
+  Net.rod (c - axis.smul 3) (c + axis.smul 3) 2
 
 /-- The parts by the names `BENCHY_STAGE` has for them in cadrs's recipe. -/
 def stages : List (String × (Unit → Shape)) := [
-  ("hull_sharp", fun _ => hullSharp),
-  ("hull", fun _ => hullOuter),
+  ("hull_sharp", fun _ => hullSharp.get.get),
+  ("hull", fun _ => hullOuter.get.get),
   ("stern_limit", fun _ => sternLimit),
-  ("bow_support", fun _ => bowSupport),
+  ("bow_support", fun _ => bowSupport.get.get),
   ("rail", rail),
-  ("rail_raw", fun _ => railRaw),
-  ("bridge0", fun _ => (bridgeTools ())[0]!),
-  ("bridge1", fun _ => (bridgeTools ())[1]!),
-  ("bridge_bore", fun _ => (hawseTools ())[1]!),
+  ("rail_raw", railRaw),
+  ("hawse", fun _ => (hawses ())[1]!),
   ("keel_glyph", fun _ => (keelCutters ())[0]!),
   ("stern_glyph", fun _ => (sternCutters ())[0]!),
   ("wall_glyph", fun _ => (wallCutters ())[0]!)]

@@ -5,6 +5,7 @@ open scoped FloatConst
 
 namespace Bench.offset.slant_cut_cylinder_grown_by_four
 
-def solid (_ : Unit) : Res Net.Shape := .ok (slantGrown 45 4)
+def solid (_ : Unit) : Res Net.Shape :=
+  .ok ((slantCut 45).offset 4)
 
 end Bench.offset.slant_cut_cylinder_grown_by_four
