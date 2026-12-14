@@ -9,7 +9,7 @@ compiler.extract_closed = false
 [[require]]
 name = "leancad"
 git = "https://github.com/netrondev/leancad"
-rev = "9aaf1f4992cb8fbcfe4cd0881f37c6e0971b7589"
+rev = "8d32e72e7e351dbc7909931c474781e2f4a47338"
 
 [[lean_lib]]
 name = "cases"
