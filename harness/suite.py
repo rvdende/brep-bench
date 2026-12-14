@@ -33,6 +33,8 @@ def read_case(path):
                    if meta.get("settled", True) else None),
         # how near a result's measures must be to pass, where the case says (else run.py's EXACT)
         "tolerance": meta.get("tolerance"),
+        # how many seconds its run may take, where the case says (else run.py's TIMEOUT)
+        "timeout": seconds(meta, path),
         # a challenge's: the case a kernel must pass before it is run on this one (SPEC.md, "A
         # challenge"); None for a case open to every kernel
         "requires": meta.get("requires"),
@@ -41,6 +43,16 @@ def read_case(path):
         # a parameterized case's numbers, formulas, probes and secret set (params.Family), or None
         "family": family(cid, meta, path),
     }
+
+
+def seconds(meta, path):
+    """A case's own time limit in seconds, or None where it gives none."""
+    limit = meta.get("timeout")
+    if limit is None:
+        return None
+    if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not 0 < limit < float("inf"):
+        raise ValueError(f"{path}: its timeout is {limit!r}, not a number of seconds")
+    return limit
 
 
 def family(cid, meta, path):

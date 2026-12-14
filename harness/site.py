@@ -408,6 +408,9 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
         out.append("<p><strong>A challenge.</strong> This case is open only to a kernel that passes "
                    f"<a href='{up}cases/{e(need)}.html'>{e(need)}</a>, which builds the solid it "
                    f"starts from as it did there; for the rest it is locked. {who}</p>")
+    if c.get("timeout"):
+        out.append(f"<p><strong>Its own time limit.</strong> A run of this case may take "
+                   f"{c['timeout']:g} s.</p>")
     # a reference shape (SPEC.md): each result's likeness to it, shown beside its lines
     ref_path, mesh_path = likeness.reference(c), likeness.reference_mesh(c)
     ref = likeness.triangles(mesh_path) if mesh_path else None

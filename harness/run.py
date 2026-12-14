@@ -299,6 +299,16 @@ def own_time(stdout, code, most):
     return float(seconds) if math.isfinite(seconds) and 0 <= seconds <= most else None
 
 
+# How long a runner may take over a case that gives no limit of its own (`timeout` in its header).
+TIMEOUT = 60
+
+
+def limit_of(case, timeout):
+    """The seconds a run of `case` may take: `timeout` if one was asked for (`--timeout`), else
+    the case's own, else TIMEOUT."""
+    return timeout or case.get("timeout") or TIMEOUT
+
+
 def execute(argv, timeout, core=None, numbers=None):
     """Run `argv` until it exits or `timeout` seconds pass, and say how it ran (`Ran`). With `core`,
     the process and every thread it starts may run on that core only; with `numbers`, a
@@ -593,7 +603,7 @@ def graded(case, ran, out_stl, keep, timeout):
     """A run graded on the runner's own reply and triangles, as a kernel with no STEP is:
     (outcome, why, reply, mesh)."""
     if ran.code is None:
-        return "timeout", f"over {timeout} s", None, None
+        return "timeout", f"over {timeout:g} s", None, None
     if ran.code != 0:
         return "crashed", why_crashed(ran.stderr, ran.code), None, None
     reply = said(ran)
@@ -728,16 +738,16 @@ def startup(k, timeout, one_core=None):
     with tempfile.TemporaryDirectory() as tmp:
         started = argv(k["command"], NO_CASE, os.path.join(tmp, "none.stl"),
                        os.path.join(tmp, "none.step") if k.get("step") is True else None)
-        if execute(started, min(timeout, 60)).code is None:
+        if execute(started, min(timeout or TIMEOUT, 60)).code is None:
             return None
-        runs = [execute(started, min(timeout, 60)) for _ in range(STARTS)]
+        runs = [execute(started, min(timeout or TIMEOUT, 60)) for _ in range(STARTS)]
         if any(r.code is None for r in runs):
             return None
         out = {"seconds": round(median(r.seconds for r in runs), TIME_PLACES),
                "cpu_seconds": rounded(median(r.cpu for r in runs), TIME_PLACES),
                "peak_mb": rounded(median(r.peak_mb for r in runs), 1)}
         if one_core is not None:
-            pinned = [execute(started, min(timeout, 60), one_core) for _ in range(STARTS)]
+            pinned = [execute(started, min(timeout or TIMEOUT, 60), one_core) for _ in range(STARTS)]
             out["one_core_seconds"] = round(median(r.seconds for r in pinned), TIME_PLACES)
     return out
 
@@ -881,6 +891,7 @@ def run_cases(k, chosen, timeout, one_core, jobs, cache):
     `secret_tally`); their triangles and STEP files are not kept, and a secret instance's STEP is
     measured outside `cache`."""
     writes_step = k.get("step") is True
+    limit = {c["id"]: limit_of(c, timeout) for c in chosen}
     work = tempfile.mkdtemp(prefix="brep-bench-")
     first, more = [], []
     try:
@@ -896,16 +907,17 @@ def run_cases(k, chosen, timeout, one_core, jobs, cache):
             if not implemented(k, c):
                 got = First("missing", "no implementation", None, None, None, None, None)
             else:
-                got = first_run(k["command"], c, timeout, keep, kept_step, writes_step, work)
+                got = first_run(k["command"], c, limit[c["id"]], keep, kept_step, writes_step, work)
                 for tier, name, ic in instances(c):
                     # nothing of an instance is kept: its files are written in `work`
                     scratch = os.path.join(work, ic["key"].replace("/", "--"))
                     more.append((c["id"], tier, name, ic, scratch,
-                                 first_run(k["command"], ic, timeout, scratch + ".stl",
+                                 first_run(k["command"], ic, limit[c["id"]], scratch + ".stl",
                                            scratch + STEP_SUFFIX, writes_step, work)))
             one = UNPINNED
             if one_core is not None and (got.outcome in BUILT or got.pending):
-                one = one_core_seconds(k["command"], c, timeout, one_core, writes_step)
+                one = one_core_seconds(k["command"], c, limit[c["id"]], one_core,
+                                       writes_step)
             first.append((c, keep, got, one))
             if got.pending:
                 print(f"{k['name']:<14} {'ran':<8} {c['id']:<44} {cost_of(got.ran)} its STEP to be "
@@ -925,14 +937,14 @@ def run_cases(k, chosen, timeout, one_core, jobs, cache):
         for c, keep, got, one in first:
             outcome, why, reply, mesh = got.outcome, got.why, got.reply, got.mesh
             if got.pending:
-                outcome, why, reply, mesh = settle(k["command"], c, timeout, keep, got.made,
+                outcome, why, reply, mesh = settle(k["command"], c, limit[c["id"]], keep, got.made,
                                                    got.pending, measured[got.pending])
             rows.append(row_of(c, outcome, why, reply, mesh, got.ran, got.made, one))
             print(f"{k['name']:<14} {outcome:<8} {c['id']:<44} {cost_of(got.ran)} {why[:70]}"
                   f"{step_said(rows[-1])}", flush=True)
             ran = [m for m in more if m[0] == c["id"]]
             if ran:
-                rows[-1].update(instance_rows(k, c, ran, timeout, measured))
+                rows[-1].update(instance_rows(k, c, ran, limit[c["id"]], measured))
         return rows
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -1116,7 +1128,9 @@ def main():
     ap.add_argument("--case", default="", help="run the cases whose id starts with this")
     ap.add_argument("--plan", help="run what this plan from changed.py names, and fold it into "
                     "the last results")
-    ap.add_argument("--timeout", type=float, default=60)
+    ap.add_argument("--timeout", type=float,
+                    help="how many seconds a run may take, of every case, also one that gives its "
+                    f"own in its header (default: that, else {TIMEOUT})")
     ap.add_argument("--mass-timeout", type=float, default=MASS_TIMEOUT,
                     help="how long harness/mass/ may take over one STEP file before the "
                     "runner's own measures are graded instead (default %(default)g s)")

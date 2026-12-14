@@ -4,6 +4,7 @@ tags = ["swept", "solid-sweep", "tumble", "general-motion", "spline", "challenge
 origin = "the tumbling cube and torus (swept/tumbling-cube, swept/tumbling-torus) with #3DBenchy (integration/benchy) as the body"
 requires = "integration/benchy"
 tolerance = 2e-5
+timeout = 300
 settled = false
 +++
 

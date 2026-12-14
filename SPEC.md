@@ -1,4 +1,4 @@
-# brep-bench specification, version 1.21
+# brep-bench specification, version 1.22
 
 brep-bench works like Rosetta Code. Each **case** describes a solid in plain words and gives its
 volume and area as closed forms. Each **kernel** has its own **implementation** of each case,
@@ -66,6 +66,8 @@ and its `[inertia]`, its inertia tensor about the centroid, of unit density (the
 inertia negated, as `harness/mass/` gives it), each a `value` and an `exact`; they are graded
 like the volume and the area. And it may give its own `tolerance`, in place of the 1e-6 below,
 where its answer cannot be known closer (a reference shape's file, stated to an uncertainty).
+And it may give its own `timeout`, the seconds a run may take, in place of the 60 s below, where
+the solid itself is far more work than the rest of the suite: `swept/tumbling-benchy` has 300.
 
 The description is Markdown, which the case's page renders (`harness/markdown.py`): paragraphs,
 **bold** and *emphasis*, `code`, lists, tables, links, and math in LaTeX, `$P_{ij}$` in a line and
@@ -478,7 +480,7 @@ Each case and kernel get one outcome. The outcomes, best first:
 | **refused** | the runner answered `refused` |
 | **wrong** | it answered `ok`, but some condition of a pass fails; the reason is recorded |
 | **crashed** | it exited non-zero, or printed no JSON |
-| **timeout** | it ran past the time limit (60 s by default) |
+| **timeout** | it ran past the time limit (60 s, or the case's own `timeout`) |
 | **missing** | the kernel has no implementation of the case; not ranked |
 
 An unsettled case has no answer to meet, so a sound result is graded **built** instead of pass:
@@ -543,6 +545,8 @@ One entry per kernel:
 
 ## Versions
 
+- **1.22:** a case may give its own time limit, `timeout` in its header, in place of the 60 s every
+  other has; `swept/tumbling-benchy` has 300 s. Grading is otherwise unchanged.
 - **1.21:** a case may be parameterized: stated over numbers, with its measures as formulas of
   them, and graded at its public numbers as any case is, and beside that at probes generated from
   its header and at a secret set drawn from a seed the board does not show ("A parameterized
