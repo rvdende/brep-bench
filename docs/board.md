@@ -29,6 +29,10 @@ descending, then back to the order drawn, with blank cells last. It has:
   cases whose STEP is not a closed B-rep and why, its parameterized cases across their numbers
   (its public outcome, its probes and its secret set counted, and the probes it got wrong where
   its public outcome is not), and its times and memory.
+- **A badge for each kernel,** `badges/NAME.svg`, for its own README: how many cases it passes, how
+  many failed (wrong, crashed or timed out) if any did, which turns it from green to red, and its
+  mean time, the overview's. It is drawn again whenever the site is:
+  `[![brep-bench](https://brepbench.org/badges/NAME.svg)](https://brepbench.org/kernel.html?k=NAME)`
 - **A performance page:** every run's time, CPU time or peak memory as a log-scale dot plot, each
   the solid built and written as STEP, not meshed or measured, where its kernel writes STEP; a
   summary per kernel; kernels compared pairwise, as geometric-mean ratios over the cases both

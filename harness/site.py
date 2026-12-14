@@ -5,6 +5,8 @@
 - the board's pages, harness/web/ copied, the addresses of their scripts and of board.json
   versioned: the overview (index.html), the explorer of every case (explore.html) and a kernel's
   page (kernel.html?k=NAME), which read board.json;
+- a badge for each kernel with results (badges/NAME.svg), for its own README: how many cases it
+  passes and its mean time;
 - a page for each case (cases/<case>.html), written here: its description (Markdown with LaTeX
   math, harness/markdown.py), its closed forms, its drawing, a table of every kernel's entry at a
   glance (outcome, errors, time and lines of code), and the entry picked (#k=NAME in the address picks one): its result in 3D, its time, its notes,
@@ -1949,6 +1951,41 @@ picked(first && { ...first.dataset });
 </script>"""
 
 
+def mean_time(result, cases):
+    """The geometric mean of a kernel's own time over the cases it passes or builds, as the
+    overview has it (overview.js's meanTime); None where its runner was not timed alone."""
+    rows = [row for cid, row in result["rows"].items() if cid in cases
+            and row["outcome"] in ("pass", "built") and row.get("own_seconds") is not None]
+    # no less than the harness tells apart (board.js's timeFloor)
+    return statistics.geometric_mean(
+        max(row["own_seconds"], 1e-9 if row.get("time_places", 3) >= 9 else 1e-6)
+        for row in rows) if rows else None
+
+
+def badge(result, cases):
+    """A kernel's results as a small SVG, for its README: how many of the cases it passes, how many
+    failed (wrong, crashed or timed out) if any did, which makes it red, and its mean time."""
+    outcomes = [result["rows"].get(cid, {}).get("outcome", "missing") for cid in cases]
+    failed = sum(mark(o) == "failed" for o in outcomes)
+    time = mean_time(result, cases)
+    label = "brep-bench"
+    text = " · ".join([f"{outcomes.count('pass')} of {len(cases)} pass"]
+                      + ([f"{failed} failed"] if failed else [])
+                      + ([seconds_text(time)] if time is not None else []))
+    # the widths are reckoned, and textLength holds whatever font there is to them
+    a, b = (round(6.1 * len(t)) for t in (label, text))
+    said = html.escape(f"{label}: {text}")
+    return (f"<svg xmlns='http://www.w3.org/2000/svg' width='{a + b + 24}' height='20' role='img' "
+            f"aria-label='{said}'><title>{said}</title>"
+            f"<clipPath id='r'><rect width='{a + b + 24}' height='20' rx='3'/></clipPath>"
+            f"<g clip-path='url(#r)'><rect width='{a + 12}' height='20' fill='#555'/>"
+            f"<rect x='{a + 12}' width='{b + 12}' height='20' "
+            f"fill='{'#b93a32' if failed else '#2b7d43'}'/></g>"
+            "<g fill='#fff' font-family='Verdana,DejaVu Sans,sans-serif' font-size='11'>"
+            f"<text x='6' y='14' textLength='{a}'>{label}</text>"
+            f"<text x='{a + 18}' y='14' textLength='{b}'>{html.escape(text)}</text></g></svg>\n")
+
+
 def web(data):
     """Copy harness/web/ into site/, each address of a script, of the style sheet or of
     board.json given a version (`?v=` and a hash of harness/web/'s files and of `data`,
@@ -1998,6 +2035,10 @@ def main():
     with open(os.path.join(SITE, "board.json"), "wb") as f:
         f.write(data)
     v = web(data)
+    os.makedirs(os.path.join(SITE, "badges"), exist_ok=True)
+    for r in results:
+        with open(os.path.join(SITE, "badges", r["kernel"] + ".svg"), "w", encoding="utf-8") as f:
+            f.write(badge(r, cases))
     ids = sorted(cases)
     for i, cid in enumerate(ids):
         category = cid.rpartition("/")[0]
