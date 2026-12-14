@@ -110,15 +110,32 @@ img.thumb { width: 64px; height: 64px; object-fit: contain; border-radius: 4px;
 .sheet .up { align-self: end; }
 #viewer { width: 100%; height: min(70vh, 560px); border: 1px solid var(--line);
           border-radius: 6px; background: var(--card); touch-action: none; }
-/* the viewer's spinner, centred over its canvas while the solid loads */
+/* What the viewer is doing, centred over its canvas while the solid loads: a ring that fills as
+   far as the work has come (a download's bytes, say), its percentage in it, or turns where how
+   far is not known (.turning); and under it the task and its numbers, on the canvas's own color,
+   so they read over a solid drawn before.  The words wait a moment before they show: a solid
+   quick to load flashes none. */
 .stage { position: relative; }
-.spinner { position: absolute; top: 50%; left: 50%; width: 40px; height: 40px;
-           margin: -20px 0 0 -20px; border-radius: 50%; border: 3px solid var(--line);
-           border-top-color: var(--accent); animation: spin 0.8s linear infinite;
-           pointer-events: none; }
-.spinner[hidden] { display: none; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+.loading { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6px;
+           align-items: center; justify-content: center; padding: 12px; text-align: center;
+           pointer-events: none; font-variant-numeric: tabular-nums; }
+.loading[hidden] { display: none; }
+.gauge { position: relative; width: 56px; height: 56px; border-radius: 50%;
+         background: var(--card); }
+.gauge svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.gauge circle { fill: none; stroke: var(--line); stroke-width: 3; }
+.gauge .bar { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 0 100;
+              transition: stroke-dasharray 0.15s linear; }
+.turning .gauge svg { animation: spin 0.8s linear infinite; }
+.turning .gauge .bar { stroke-dasharray: 25 100; transition: none; }
+.percent { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.8em; }
+.task, .loading .detail { padding: 0 10px; border-radius: 999px; background: var(--card);
+                          min-height: 1.5em; animation: appear 0.2s 0.35s both; }
+.loading .detail { font-size: 0.85em; color: var(--muted); }
+.task:empty, .loading .detail:empty { visibility: hidden; }
+@keyframes spin { to { transform: rotate(270deg); } }
+@keyframes appear { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .turning .gauge svg { animation-duration: 2.4s; } }
 .pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .pick button, .chip { font: inherit; padding: 4px 12px; border-radius: 999px; cursor: pointer;
                border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
