@@ -80,10 +80,20 @@ def ballTipped : Res Solid :=
 def roundedHemisphere : Res Solid :=
   let x := root 15
   revolvePath (0, 0) [.to (x, 0), .arc (x, 1) true (5 * x / 4, 1.25), .arc (0, 0) true (0, 5)]
-/-- A solid whose floor, bend and wall are the bent flange's sheet. -/
-def flange : Res Solid := do
-  (extrudePath (-10, 0) [.to (0, 0), .arc (0, 2) true (2, 2), .to (2, 12), .to (-10, 12)] (-8) 0).upright
-def flangeSheet (s : Surf) : Bool := s.kind = "cylinder" || facing (-zAxis) 0 s || facing (vec 1 0 0) 2 s
+
+/-! Sheets. -/
+/-- Every point between two heights. -/
+def slice (lo hi : Surd) : Solid := halfSpace (-zAxis) (-lo) ∩ halfSpace zAxis hi
+def halfPipe : Sheet := ⟨drill 0 0 5 (-1) 11, slice 0 10 ∩ halfSpace (vec 0 (-1) 0) 0⟩
+/-- The floor and the wall from the crease along y. -/
+def bracket : Sheet := ⟨halfSpace (-zAxis) 0 ∩ halfSpace (vec (-1) 0 0) 0, block (vec (-1) 0 (-1)) (vec 10 8 10)⟩
+/-- The floor and the walls, run on past the open top. -/
+def openBox : Sheet := ⟨block o (vec 10 10 11), slice (-1) 10⟩
+def openCup (R r h : Surd) : Res Sheet := do return ⟨← cup R r (h + 1), slice (-1) h⟩
+/-- The floor, the bend and the wall, run on past their ends. -/
+def flange : Res Sheet := do
+  let bent ← (extrudePath (-11, 0) [.to (0, 0), .arc (0, 2) true (2, 2), .to (2, 13), .to (-11, 13)] (-9) 1).upright
+  return ⟨bent, block (vec (-10) 0 (-1)) (vec 3 8 12)⟩
 
 /-! Edges and faces picked. -/
 abbrev Faces := Surf → Bool

@@ -3,6 +3,6 @@ open LeanKernel Solid Bench
 
 namespace Bench.thicken.spherical_cap
 
-def solid (_ : Unit) : Res Solid := .ok ((ball o 12 \ ball o 10) ∩ prim [(.cone o zAxis (ratio 16 9), false)] none)
+def solid (_ : Unit) : Res Solid := Sheet.thickened ⟨ball o 10, halfSpace (-zAxis) (-6)⟩ 2 0
 
 end Bench.thicken.spherical_cap

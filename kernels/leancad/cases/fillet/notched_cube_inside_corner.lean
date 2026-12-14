@@ -3,8 +3,8 @@ open LeanKernel Solid Bench
 
 namespace Bench.fillet.notched_cube_inside_corner
 
-def solid (_ : Unit) : Res Solid := do
-  -- The notch is every point within 3 of where its ball's centre may reach.
-  return cube 20 \ (← (block (vec 13 13 13) (vec 30 30 30)).grown 3)
+def solid (_ : Unit) : Res Solid :=
+  let inside := fun (p : P3) => ([p.x, p.y, p.z].filter (· = 10)).length ≥ 2
+  (cube 20 \ block (vec 10 10 10) (vec 21 21 21)).filleted inside 3
 
 end Bench.fillet.notched_cube_inside_corner
