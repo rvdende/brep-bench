@@ -495,6 +495,11 @@ def cosd (a : Rat) : Surd := (degrees a).1
 def sind (a : Rat) : Surd := (degrees a).2
 def tand (a : Rat) : Surd := sind a / cosd a
 def cotd (a : Rat) : Surd := cosd a / sind a
+/-- The ring sector the swung tools cut: 8 to 12 from the z axis, 1 either side of z = 0, from 0° to 60°. -/
+def ringBlock : Solid := (revolve [(8, -1), (12, -1), (12, 1), (8, 1)]).sector (cosd 60) (sind 60)
+/-- What is left of it by a turned tool upright 10 from its axis, swung about it from −140° to 30°: its outline up its one side. -/
+def swungIn (start : P2) (legs : List Leg) : Res Solid := do
+  return ringBlock \ (← carried start legs (vec (10 * cosd (-140)) (10 * sind (-140)) 0) [.round (0, 0) true (10 * cosd 30, 10 * sind 30)])
 /-- A turned tool's outline with a flat foot and head: up its side `r` from the foot to `h`. -/
 def drum (r h : Surd) : List Leg := [.to (r, 0), .to (r, h), .to (0, h)]
 
