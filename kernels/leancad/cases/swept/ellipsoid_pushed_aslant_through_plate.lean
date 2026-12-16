@@ -1,12 +1,9 @@
 import cases.util
 open LeanKernel Solid Bench
-open Net (pi Pt Shape Skin Frame Path rolled)
-open scoped FloatConst
 
 namespace Bench.swept.ellipsoid_pushed_aslant_through_plate
 
-def solid (_ : Unit) : Res Net.Shape :=
-  .ok (Net.box (pt (-15) (-15) 0) (pt 15 15 4) \
-    (Net.Motion.slide (pt 4 3 12)).steady (Net.ellipsoid { o := pt (-2) (-1.5) (-4) } 3 2 1.5) true)
+def solid (_ : Unit) : Res Solid :=
+  do return block (vec (-15) (-15) 0) (vec 15 15 4) \ (← (prim [(.egg (vec (-2) (-1.5) (-4)) (vec 3 0 0) (vec 0 2 0) (vec 0 0 1.5), false)] none).slid (vec 4 3 12))
 
 end Bench.swept.ellipsoid_pushed_aslant_through_plate
