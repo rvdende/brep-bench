@@ -1,14 +1,12 @@
 import cases.util
 open LeanKernel Solid Bench
-open Net (pi Pt Shape Skin Frame Path rolled)
-open scoped FloatConst
 
 namespace Bench.fillet.l_block_end_mixed_corner
 
-def solid (_ : Unit) : Res Net.Shape :=
-  let l := Net.extruded (sideways 10) (Net.rounded #[((0, 0), 0), ((20, 0), 0), ((20, 6), 0), ((6, 6), 2), ((6, 20), 0), ((0, 20), 0)]) 0 10
-  -- The inner of its end's edges: the two about the rounded corner, and that corner's.
-  let inner := Net.ways l (Net.halfSpace (pt 10 0 10) (pt 0 (-1) 0) 22) 2 false fun p => p.x > 3 && p.z > 3 && p.x < 17 && p.z < 17
-  .ok (l.rounded inner 3)
+def solid (_ : Unit) : Res Solid :=
+  do
+    -- (Drawn in the xz plane, along y from 0 to 10.)
+    let l ← (extrudePath (0, 0) [.to (20, 0), .to (20, 6), .to (8, 6), .arc (8, 8) false (6, 8), .to (6, 20), .to (0, 20)] (-10) 0).upright
+    l.filleted (fun p => p.y = 0 && (p.z = 6 || p.x = 6 || (p.x - 8) * (p.x - 8) + (p.z - 8) * (p.z - 8) = 4)) 2
 
 end Bench.fillet.l_block_end_mixed_corner

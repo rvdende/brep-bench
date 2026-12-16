@@ -1,13 +1,13 @@
 import cases.util
 open LeanKernel Solid Bench
-open Net (pi Pt Shape Skin Frame Path rolled)
-open scoped FloatConst
 
 namespace Bench.swept.v_wheel_slid_across_block
 
-def solid (_ : Unit) : Res Net.Shape :=
-  let h := 3 * (degF 30).tan
-  let wheel := Net.turned (.along (pt (-8) 0 14) (pt 0 1 0)) #[.line (6, 0) (3, h), .line (3, h) (3, -h), .line (3, -h) (6, 0)]
-  .ok (Net.box (pt 0 (-5) 0) (pt 20 5 10) \ (Net.Motion.slide (pt 36 0 0)).steady wheel true)
+def solid (_ : Unit) : Res Solid :=
+  do
+    let h := 3 * tand 30
+    -- (Drawn with its axis up, and laid down.)
+    let groove ← carried (0, -h) [.to (3, -h), .to (6, 0), .to (3, h), .to (0, h)] (vec (-8) 14 0) [.to (vec 28 14 0)]
+    return block (vec 0 (-5) 0) (vec 20 5 10) \ (← groove.upright)
 
 end Bench.swept.v_wheel_slid_across_block

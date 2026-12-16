@@ -1,12 +1,12 @@
 import cases.util
 open LeanKernel Solid Bench
-open Net (pi Pt Shape Skin Frame Path rolled)
-open scoped FloatConst
 
 namespace Bench.swept.drum_pushed_through_plate
 
-def solid (_ : Unit) : Res Net.Shape :=
-  .ok (Net.box (pt 0 (-5) 0) (pt 20 5 4) \
-    (Net.Motion.slide (pt 0 0 16)).steady (Net.rod (pt 6 0 (-5)) (pt 14 0 (-5)) 2) true)
+def solid (_ : Unit) : Res Solid :=
+  do
+    -- (Drawn with its axis up, and laid down.)
+    let slot ← (← carried (0, 0) (drum 2 8) (vec 0 (-5) 6) [.to (vec 0 11 6)]).placed o (vec 0 (-1) 0) (vec 0 0 1) (vec (-1) 0 0)
+    return block (vec (-20) (-5) 0) (vec 0 5 4) \ slot
 
 end Bench.swept.drum_pushed_through_plate

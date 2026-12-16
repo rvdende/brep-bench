@@ -486,4 +486,16 @@ def patchPart (net : Array (Array Pt)) (u0 v0 : Float) : Skin :=
   let s := Net.bezier net
   ⟨fun u v => s.at_ (u0 + (1 - u0) * u) (v0 + (1 - v0) * v), .spline⟩
 
+
+/-- A square root the kernel finds exactly. -/
+def sqrt (x : Surd) : Surd := (x.root?).getD 0
+scoped prefix:max "√" => sqrt
+/-- Of an angle in degrees, as the kernel takes it. -/
+def cosd (a : Rat) : Surd := (degrees a).1
+def sind (a : Rat) : Surd := (degrees a).2
+def tand (a : Rat) : Surd := sind a / cosd a
+def cotd (a : Rat) : Surd := cosd a / sind a
+/-- A turned tool's outline with a flat foot and head: up its side `r` from the foot to `h`. -/
+def drum (r h : Surd) : List Leg := [.to (r, 0), .to (r, h), .to (0, h)]
+
 end Bench
