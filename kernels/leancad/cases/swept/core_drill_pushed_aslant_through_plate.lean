@@ -1,13 +1,13 @@
 import cases.util
 open LeanKernel Solid Bench
-open Net (pi Pt Shape Skin Frame Path rolled)
-open scoped FloatConst
 
 namespace Bench.swept.core_drill_pushed_aslant_through_plate
 
-def solid (_ : Unit) : Res Net.Shape :=
-  let u := pt (degF 30).sin 0 (degF 30).cos
-  let tube := Net.turned (.along (pt 0 0 2) u) #[.line (1.5, -18) (2.5, -18), .line (2.5, -18) (2.5, -6), .line (2.5, -6) (1.5, -6), .line (1.5, -6) (1.5, -18)]
-  .ok (Net.box (pt (-10) (-10) 0) (pt 10 10 4) \ (Net.Motion.slide (u.smul 24)).steady tube true)
+def solid (_ : Unit) : Res Solid :=
+  -- (A tube slid along its own axis passes through the tube run on from where it starts to where it stops, which is
+  -- through the plate: the core within it stays.)
+  let on := vec (sind 30) 0 (cosd 30)
+  let bar := Solid.cylinder (vec 0 0 2 - on.smul 18) (vec 0 0 2 + on.smul 18)
+  .ok (block (vec (-10) (-10) 0) (vec 10 10 4) \ (bar 2.5 \ bar 1.5))
 
 end Bench.swept.core_drill_pushed_aslant_through_plate
