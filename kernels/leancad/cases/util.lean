@@ -158,6 +158,7 @@ def saddleDrum : Solid :=
 def shorter (start : P2) (legs : List Leg) : List Leg :=
   (legs.foldl (init := (start, ([] : List Leg))) fun (a, l) g => match g with
     | .to p => (p, .to p :: l)
+    | .bend b w p => (p, .bend b w p :: l)
     | .arc c _ p => (p, .arc c (((a.1 - c.1) * (p.2 - c.2) - (a.2 - c.2) * (p.1 - c.1)).sign > 0) p :: l)).2.reverse
 def outlined (start : P2) (legs : List Leg) (lo hi : Surd) : Solid := extrudePath start (shorter start legs) lo hi
 /-- Drawn in y and z, and out along x; and in x and z, and out along y. -/
@@ -221,6 +222,23 @@ def helix (r rise a : Float) : Frame :=
   let k := rise / (2 * Net.pi)
   let x := pt a.cos a.sin 0; let z := (pt (-r * a.sin) (r * a.cos) k).unit
   ⟨pt (r * a.cos) (r * a.sin) (k * a), x, z.cross x, z⟩
+/-- All that is between a square of side `40 k` and a disc of radius `15 k` level above its middle, `30 k` up: walls from the square's
+sides to where the disc is nearest to them, and at the corners leaning cones. -/
+def squareToRound (k : Surd) : Solid :=
+  let turn := fun (p : P3) => vec (-p.y) p.x p.z
+  let half := fun (p q r s : P3) => let n := (q - p).cross (r - p); ((.plane n (n.dot p), decide ((n.dot (s - p)).sign > 0)) : Surf × Bool)
+  let o := vec 0 0 0
+  let up := vec 0 0 (30 * k)
+  let round := fun (a : P3) => (a, turn a, turn (turn a), turn (turn (turn a)))
+  let (a, b, c, d) := round (vec (20 * k) (20 * k) 0)
+  let (p, q, r, s) := round (up + vec (15 * k) 0 0)
+  let level := [((.plane (vec 0 0 1) (30 * k), false) : Surf × Bool), (.plane (vec 0 0 1) 0, true)]
+  let frame := prim ([half d a p o, half a b q o, half b c r o, half c d s o] ++ level) (some ⟨(-up' k, -up' k, 0), (up' k, up' k, up' k)⟩)
+  -- (At each corner what is beyond its two places on the disc, but for the cone.)
+  let cut := fun (a p q : P3) => let (s, f) := half a p q up
+    prim [(s, !f)] none \ prim [(.horn a (p - up) (q - up) (up - a), false)] none
+  frame \ (cut a p q ∪ cut b q r ∪ cut c r s ∪ cut d s p)
+where up' (k : Surd) : Rat := (Iv.ofSurd (40 * k)).hi
 /-- A square at the foot drawn into a circle: what goes furthest out either way of the one is joined to what does of the other. -/
 def transition (k : Float) : Res Shape :=
   Net.loft {} (Net.outline #[(20 * k, 20 * k), (-20 * k, 20 * k), (-20 * k, -20 * k), (20 * k, -20 * k)])

@@ -1,14 +1,11 @@
 import cases.util
 open LeanKernel Solid Bench
-open Net (pi Pt Shape Skin Frame Path rolled)
-open scoped FloatConst
 
 namespace Bench.fillet.elliptic_hole_rim
 
-def solid (_ : Unit) : Res Net.Shape :=
-  let bored := Net.box (pt (-15) (-10) 0) (pt 15 10 8) \ standing (oval 6 3) (-1) 9
-  -- (The hole's rim, not the block's.)
-  let rim := Net.ways bored (floorAt 4 20) 1 false fun p => p.x.abs < 10 && p.y.abs < 8
-  .ok ((bored ∩ floorAt 4 20).rounded rim 1.5)
+def solid (_ : Unit) : Res Solid :=
+  let plate := block (vec (-15) (-10) 0) (vec 15 10 4) \ prim [(.tube (vec 0 0 0) (vec 6 0 0) (vec 0 3 0), false), (.plane (vec 0 0 1) 5, false), (.plane (-(vec 0 0 1)) 1, false)]
+    (some ⟨(-6, -3, -1), (6, 3, 5)⟩)
+  plate.filleted (fun p => p.z == 4 && p.x.abs.lt 7 && p.y.abs.lt 4) 1
 
 end Bench.fillet.elliptic_hole_rim

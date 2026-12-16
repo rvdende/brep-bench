@@ -11,7 +11,7 @@ def one(c):
     p=S+c.replace('/','_')+'.step'
     if os.path.exists(p): os.remove(p)
     t=time.time()
-    try: r=subprocess.run([os.environ.get('BIN',K+'.lake/build/bin/brep-bench-leancad'),c,'/dev/null',p],capture_output=True,text=True,timeout=60)
+    try: r=subprocess.run([os.environ.get('BIN',K+'.lake/build/bin/brep-bench-leancad'),c,'/dev/null',p],capture_output=True,text=True,timeout=float(os.environ.get('TIMEOUT',60)))
     except subprocess.TimeoutExpired: return (c,'timeout','')
     t=time.time()-t
     try: a=json.loads(r.stdout)

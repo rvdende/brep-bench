@@ -1,12 +1,11 @@
 import cases.util
 open LeanKernel Solid Bench
-open Net (pi Pt Shape Skin Frame Path rolled)
-open scoped FloatConst
 
 namespace Bench.nurbs.folded_patch_notched_at_its_rim
 
-def solid (_ : Unit) : Res Net.Shape :=
-  let block := blockUnder (ridge #[1, 0, -1/3, 0, 1] #[0.8, 0.2, 0.8, 0.2, 0.8]) 0.65 0
-  .ok (block \ Net.box (pt 0.05 (-1) (-1)) (pt 0.5 0.5 3))
+def solid (_ : Unit) : Res Solid := 
+  let q := fun (a b : Surd) => a / b
+  let patch := prim [(.trough (vec 0 0 (q 1 2)) (vec 1 0 0) (vec 0 (q (-3) 101) (q 30 101)), true)] none
+  .ok ((Solid.block (vec (q 9 100) 0 0) (vec 1 1 2) ∩ patch) \ Solid.block (vec (q 1 20) (-1) (-1)) (vec (q 1 2) (q 1 2) 3))
 
 end Bench.nurbs.folded_patch_notched_at_its_rim

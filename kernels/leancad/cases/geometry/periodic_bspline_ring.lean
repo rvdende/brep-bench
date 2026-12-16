@@ -1,9 +1,10 @@
 import cases.util
 open LeanKernel Solid Bench
-open Net (pi Pt Shape Skin Frame Path rolled)
 
 namespace Bench.geometry.periodic_bspline_ring
 
-def solid (_ : Unit) : Res Net.Shape := .ok (Net.spun {} (Net.closedSpans 2 #[pt 13 0 3, pt 7 0 3, pt 7 0 (-3), pt 13 0 (-3)]))
+def solid (_ : Unit) : Res Solid := 
+  let (p, q, r, s) := (((13, 3) : P2), ((7, 3) : P2), ((7, -3) : P2), ((13, -3) : P2))
+  revolvePath (10, 3) [.bend q 1 (7, 0), .bend r 1 (10, -3), .bend s 1 (13, 0), .bend p 1 (10, 3)]
 
 end Bench.geometry.periodic_bspline_ring

@@ -1,11 +1,12 @@
 import cases.util
 open LeanKernel Solid Bench
-open Net (pi Pt Shape Skin Frame Path rolled)
-open scoped FloatConst
 
 namespace Bench.shell.prolate_spheroid_hollowed
 
-def solid (_ : Unit) : Res Net.Shape :=
-  .ok (spheroidal 3 6 \ (spheroidal 3 6).offset (-1))
+def round_ (a c : Surd) : Solid :=
+  let r := up a
+  prim [(.quad (vec 0 0 0) (vec 0 0 1) (a * a) 0 (-(a * a) / (c * c)), false)] (some ⟨(-r, -r, -(up c)), (r, r, up c)⟩)
+
+def solid (_ : Unit) : Res Solid := do return round_ 3 6 \ (← (round_ 3 6).shrunk 1)
 
 end Bench.shell.prolate_spheroid_hollowed

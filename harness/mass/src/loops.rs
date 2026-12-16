@@ -147,7 +147,7 @@ impl Path {
 
 /// The edge's curve from t0 to t1 on the surface `s`: its sampled path in (u, v), followed
 /// continuously, refined where it turns fast; split where it passes through a singular point of
-/// the surface. The paths, each with its reference path.
+/// the surface, and straight for the last hair to one. The paths, each with its reference path.
 fn follow(
     s: &Arc<Surface>,
     curve: &Arc<Curve>,
@@ -201,9 +201,8 @@ fn follow(
     bounds.push(t1);
     let mut pieces: Vec<Path> = Vec::new();
     for w in bounds.windows(2) {
-        let p = piece(s, curve, w[0], w[1], scale, seed)?;
-        seed = Some(p.end());
-        pieces.push(p);
+        pieces.extend(piece(s, curve, w[0], w[1], scale, seed)?);
+        seed = pieces.last().map(|p| p.end());
     }
     Ok(pieces)
 }
@@ -214,7 +213,8 @@ fn at_singular(sing: &[Sing], q: V3, scale: f64) -> Option<(usize, f64)> {
         .map(|x| (x.axis, x.val))
 }
 
-/// One piece of an edge, through no singular point but perhaps at its ends.
+/// One piece of an edge, through no singular point but perhaps at its ends: the way to its limit at
+/// such an end is a straight path of its own.
 fn piece(
     s: &Arc<Surface>,
     curve: &Arc<Curve>,
@@ -222,7 +222,7 @@ fn piece(
     t1: f64,
     scale: f64,
     seed: Option<Uv>,
-) -> R<Path> {
+) -> R<Vec<Path>> {
     let sing = s.singular();
     let periods = s.periods;
     // a sample a piece of the curve (fast turns are refined below), at least 16
@@ -399,7 +399,14 @@ fn piece(
             k += 1;
         }
     }
-    // an end at a singular point: the limit along the curve, the singular parameter exact
+    // an end at a singular point: the limit along the curve, the singular parameter exact. The path
+    // goes straight to it from a hair off, where it was last read: nearer by, the surface is
+    // narrower than a curve is off it (a writer's tolerance), and a point of the curve inverted
+    // there lands anywhere across it. An integral along the curve itself would follow it there and
+    // leave it at another place than the limit, which the loop goes on from; straight, it is off
+    // by no more than the surface there, a hair wide and long.
+    let mut tails: [Option<Path>; 2] = [None, None];
+    let mut range = [t0, t1];
     for (first, end) in [(true, ends[0]), (false, ends[1])] {
         let Some((axis, val)) = end else { continue };
         let last = pts.len() - 1;
@@ -430,15 +437,28 @@ fn piece(
         );
         let mut lim = [2.0 * a.0 - b.0, 2.0 * a.1 - b.1];
         lim[axis] = nearest(val, lim[axis], periods[axis])?;
-        pts[i] = (t, (lim[0], lim[1]));
+        let lim = (lim[0], lim[1]);
+        // (samples nearer by than that go)
+        pts.retain(|p| (p.0 - t).abs() > h.abs());
+        if first {
+            pts.insert(0, (t + h, a));
+            range[0] = t + h;
+            tails[0] = Some(Path::straight(lim, a));
+        } else {
+            pts.push((t + h, a));
+            range[1] = t + h;
+            tails[1] = Some(Path::straight(a, lim));
+        }
     }
-    Ok(Path {
+    let [before, after] = tails;
+    let path = Path {
         c: Some(curve.clone()),
-        t0,
-        t1,
+        t0: range[0],
+        t1: range[1],
         line: None,
         rf: pts,
-    })
+    };
+    Ok(before.into_iter().chain([path]).chain(after).collect())
 }
 
 fn closed_edge(m: &Model, sv: &Val, ev: &Val) -> R<bool> {
@@ -486,7 +506,7 @@ fn poly_paths(s: &Arc<Surface>, pts: &[V3], scale: f64) -> R<Vec<Path>> {
             continue;
         }
         let c = Arc::new(Curve::line(*a, sub(b, *a)));
-        paths.push(piece(s, &c, 0.0, 1.0, scale, None)?);
+        paths.extend(piece(s, &c, 0.0, 1.0, scale, None)?);
     }
     Ok(paths)
 }
@@ -521,6 +541,8 @@ pub fn face_loops(m: &Model, f: &Val, s: &Arc<Surface>, scale: f64) -> R<Vec<Loo
             paths = poly_paths(s, &pts, scale)?;
         } else if la.is("EDGE_LOOP") {
             paths = Vec::new();
+            // each edge's curve, and from where to where along it the bound runs
+            let mut runs = Vec::new();
             let mut last: Option<Val> = None;
             let mut first_vertex: Option<Val> = None;
             for oe in la.at(1)?.items()? {
@@ -556,19 +578,23 @@ pub fn face_loops(m: &Model, f: &Val, s: &Arc<Surface>, scale: f64) -> R<Vec<Loo
                 if eo != orient {
                     (ts, te) = (te, ts);
                 }
-                let seed = paths.last().map(|p: &Path| p.end());
-                paths.extend(follow(s, &curve, ts, te, scale, seed)?);
+                runs.push((curve, ts, te));
             }
             if let (Some(last), Some(first)) = (&last, &first_vertex) {
                 if norm(sub(m.point(last)?, m.point(first)?)) > 1e-6 * scale {
                     return Err(Err::Invalid("a loop whose edges do not close".into()));
                 }
             }
-            if paths.is_empty() {
+            if runs.is_empty() {
                 continue; // a loop of points only
             }
+            // in the order the bound runs, each from where the one before it ends
             if !orient {
-                paths.reverse();
+                runs.reverse();
+            }
+            for (curve, ts, te) in &runs {
+                let seed = paths.last().map(|p: &Path| p.end());
+                paths.extend(follow(s, curve, *ts, *te, scale, seed)?);
             }
         } else {
             return unsupported(format!("a loop {}", la.named()));
@@ -779,7 +805,7 @@ mod tests {
             )
             .unwrap(),
         ));
-        let path = piece(&s, &curve, 0.4, 0.02, 1.0, Some((-0.8, 0.4))).unwrap();
+        let path = &piece(&s, &curve, 0.4, 0.02, 1.0, Some((-0.8, 0.4))).unwrap()[0];
         for &(t, (u, v)) in &path.rf {
             let off = norm(sub(s.ev(u, v).unwrap().0, curve.point(t).unwrap()));
             assert!(
@@ -808,7 +834,7 @@ mod tests {
             )
             .unwrap(),
         ));
-        let path = piece(&s, &curve, 0.0, 0.4, 1.0, Some((0.0, 0.0))).unwrap();
+        let path = &piece(&s, &curve, 0.0, 0.4, 1.0, Some((0.0, 0.0))).unwrap()[0];
         assert_eq!(path.rf[0].1, (0.0, 0.0));
         for &(t, (u, v)) in &path.rf {
             let off = norm(sub(s.ev(u, v).unwrap().0, curve.point(t).unwrap()));

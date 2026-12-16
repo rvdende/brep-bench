@@ -1,11 +1,8 @@
 import cases.util
 open LeanKernel Solid Bench
-open Net (pi Pt Shape Skin Frame Path rolled)
-open scoped FloatConst
 
 namespace Bench.fillet.elliptic_section_cylinder_rim
 
-def solid (_ : Unit) : Res Net.Shape :=
-  .ok (pin 5 10 1 3)
+def solid (_ : Unit) : Res Solid := (Solid.cylinder (vec 0 0 0) (vec 0 0 10) (5)).blended (fun p => p.z == (10 : Surd)) (fun | .plane .. => true | _ => false) (.two (1) (3)) (Surd.ofRat (1 / 2))
 
 end Bench.fillet.elliptic_section_cylinder_rim

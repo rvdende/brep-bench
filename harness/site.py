@@ -482,14 +482,15 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
         if row and (row.get("step") or {}).get("faces") and kept:
             keep_file(stl[:-len(".stl")] + kept[0],
                       os.path.join(SITE, "meshes", name, cid + kept[0]))
-            step_href = f"{up}meshes/{e(name)}/{e(cid)}{kept[0]}"
+            step_href = versioned(f"{up}meshes/{e(name)}/{e(cid)}{kept[0]}",
+                                  stl[:-len(".stl")] + kept[0])
             step_mb = os.path.getsize(stl[:-len(".stl")] + kept[0]) / 1e6
         # its triangles, copied into the site only where it has no STEP file there: GitHub Pages
         # publishes at most 1 GB, and the triangles of every result came to some 6 GB
         href = mb = None
         if has_stl and not step_href:
             keep_file(stl, os.path.join(SITE, "meshes", name, cid + ".stl"))
-            href = f"{up}meshes/{e(name)}/{e(cid)}.stl"
+            href = versioned(f"{up}meshes/{e(name)}/{e(cid)}.stl", stl)
             mb = os.path.getsize(stl) / 1e6
         src = source(registry.get(name, {}), cid)
         code = None
@@ -1090,6 +1091,13 @@ MEANS = {
 
 def mb_of(size):
     return size_text(size / 1e6)
+
+
+def versioned(href, path):
+    """The address of the file at `path`, with a hash of what is in it: a browser that kept the
+    last run's solid under the same name would go on showing that one."""
+    with open(path, "rb") as f:
+        return f"{href}?v={hashlib.file_digest(f, 'sha256').hexdigest()[:12]}"
 
 
 def download(href, mb, name="download"):

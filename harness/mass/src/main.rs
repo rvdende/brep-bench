@@ -1056,6 +1056,67 @@ mod tests {
         assert!(out.ends_with(&format!("\"solids\": {}, \"faces\": {}}}", n, 6 * n)), "{}", out);
     }
 
+    /// A leaf between a line and a parabola, y from 0 to x (1 - x), with a place 1 over its middle
+    /// joined to it: a third of its height times the leaf's sixth. The leaf is one B-spline from tip
+    /// to tip, and the curve of its straight edge is 5e-10 to a side of it, as a writer's may be:
+    /// within that of a tip the leaf is narrower, and a point of the curve lies at any place across
+    /// it. Its faces' bounds are written both ways round.
+    #[test]
+    fn a_leaf_whose_edge_is_a_hair_off_at_its_tips() {
+        for turned in [false, true] {
+            let face = |n: usize, surface: usize, same: &str, edges: [(usize, bool); 3]| -> String {
+                let mut edges: Vec<_> = edges.into_iter().filter(|e| e.0 != 0).collect();
+                if turned {
+                    edges.reverse();
+                }
+                let mut s = String::new();
+                for (i, (e, fwd)) in edges.iter().enumerate() {
+                    let way = if *fwd != turned { "T" } else { "F" };
+                    s += &format!("#{}=ORIENTED_EDGE('',*,*,#{e},.{way}.);\n", n + i);
+                }
+                let list: Vec<String> = (0..edges.len()).map(|i| format!("#{}", n + i)).collect();
+                let bound = if turned { "F" } else { "T" };
+                s + &format!(
+                    "#{}=EDGE_LOOP('',({}));\n#{}=FACE_OUTER_BOUND('',#{},.{bound}.);\n\
+                     #{}=ADVANCED_FACE('',(#{}),#{surface},.{same}.);\n",
+                    n + 5,
+                    list.join(","),
+                    n + 6,
+                    n + 5,
+                    n + 7,
+                    n + 6
+                )
+            };
+            let text = String::from("ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n")
+                + "#1=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.));\n\
+                   #10=CARTESIAN_POINT('',(0.,0.,0.));\n#11=CARTESIAN_POINT('',(1.,0.,0.));\n\
+                   #12=CARTESIAN_POINT('',(0.5,0.,1.));\n#13=CARTESIAN_POINT('',(0.5,0.,0.));\n\
+                   #14=CARTESIAN_POINT('',(0.5,0.5,0.));\n#15=CARTESIAN_POINT('',(0.,5.E-10,0.));\n\
+                   #16=CARTESIAN_POINT('',(1.,5.E-10,0.));\n\
+                   #20=VERTEX_POINT('',#10);\n#21=VERTEX_POINT('',#11);\n#22=VERTEX_POINT('',#12);\n\
+                   #30=B_SPLINE_CURVE_WITH_KNOTS('',1,(#15,#16),.UNSPECIFIED.,.F.,.F.,(2,2),(0.,1.),.UNSPECIFIED.);\n\
+                   #31=B_SPLINE_CURVE_WITH_KNOTS('',2,(#10,#14,#11),.UNSPECIFIED.,.F.,.F.,(3,3),(0.,1.),.UNSPECIFIED.);\n\
+                   #32=B_SPLINE_CURVE_WITH_KNOTS('',1,(#10,#12),.UNSPECIFIED.,.F.,.F.,(2,2),(0.,1.),.UNSPECIFIED.);\n\
+                   #33=B_SPLINE_CURVE_WITH_KNOTS('',1,(#11,#12),.UNSPECIFIED.,.F.,.F.,(2,2),(0.,1.),.UNSPECIFIED.);\n\
+                   #40=EDGE_CURVE('',#20,#21,#30,.T.);\n#41=EDGE_CURVE('',#20,#21,#31,.T.);\n\
+                   #42=EDGE_CURVE('',#20,#22,#32,.T.);\n#43=EDGE_CURVE('',#21,#22,#33,.T.);\n\
+                   #50=B_SPLINE_SURFACE_WITH_KNOTS('',2,1,((#10,#10),(#13,#14),(#11,#11)),.UNSPECIFIED.,\
+                   .F.,.F.,.F.,(3,3),(2,2),(0.,1.),(0.,1.),.UNSPECIFIED.);\n\
+                   #51=DIRECTION('',(0.,-1.,0.));\n#52=DIRECTION('',(1.,0.,0.));\n\
+                   #53=AXIS2_PLACEMENT_3D('',#10,#51,#52);\n#54=PLANE('',#53);\n\
+                   #55=B_SPLINE_SURFACE_WITH_KNOTS('',2,1,((#10,#12),(#14,#12),(#11,#12)),.UNSPECIFIED.,\
+                   .F.,.F.,.F.,(3,3),(2,2),(0.,1.),(0.,1.),.UNSPECIFIED.);\n"
+                + &face(60, 50, "F", [(41, true), (40, false), (0, false)])
+                + &face(70, 54, "T", [(40, true), (43, true), (42, false)])
+                + &face(80, 55, "F", [(41, false), (42, true), (43, false)])
+                + "#90=CLOSED_SHELL('',(#67,#77,#87));\n#91=MANIFOLD_SOLID_BREP('',#90);\n\
+                   ENDSEC;\nEND-ISO-10303-21;\n";
+            let (out, said) = answer(&text, 1);
+            assert!(said.is_empty(), "{:?}", said);
+            assert!((number(&out, "\"volume\": ") - 1.0 / 18.0).abs() < 1e-8, "{}", out);
+        }
+    }
+
     /// A part defined once and placed twice is two solids, each where it is placed, whichever way
     /// round the relationship names the part and the assembly. (The frame turns the part's x to
     /// y, its y to z and its z to x, so that its centre stays half way along each.)

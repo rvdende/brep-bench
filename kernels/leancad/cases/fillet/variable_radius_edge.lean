@@ -1,12 +1,8 @@
 import cases.util
 open LeanKernel Solid Bench
-open Net (pi Pt Shape Skin Frame Path rolled)
-open scoped FloatConst
 
 namespace Bench.fillet.variable_radius_edge
 
-def solid (_ : Unit) : Res Net.Shape :=
-  let r := fun (p : Pt) => 1 + p.z / 10
-  .ok ((Net.box (pt 0 0 0) (pt 10 10 10)).blended (fun p => p.x > 9.9 && p.y > 9.9) r r)
+def solid (_ : Unit) : Res Solid := (block (vec 0 0 0) (vec 10 10 10)).eased (fun p => p.x == 10 && p.y == 10) fun p => 1 + p.z / 10
 
 end Bench.fillet.variable_radius_edge
