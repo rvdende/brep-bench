@@ -1,5 +1,6 @@
 //! What the implementations of one category of cases share, beyond `crate::bench`: one module
 //! per category.
+pub mod benchy;
 pub mod boolean;
 pub mod chamfer;
 pub mod cnc;
@@ -9,6 +10,7 @@ pub mod feature;
 pub mod fill;
 pub mod fillet;
 pub mod geometry;
+pub mod integration;
 pub mod loft;
 pub mod nurbs;
 pub mod offset;
@@ -21,3 +23,4 @@ pub mod sweep;
 pub mod swept;
 pub mod tangent;
 pub mod thicken;
+pub mod thread;

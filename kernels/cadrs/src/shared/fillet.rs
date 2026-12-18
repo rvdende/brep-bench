@@ -51,7 +51,7 @@ pub fn fillet_linear(
     let info = k.edges(body)?.into_iter().find(|e| e.id == edge).ok_or("the edge is gone")?;
     // the law runs from the edge's start to its end
     let radii = if starts_here(&info.start) { vec![(0.0, from), (1.0, to)] } else { vec![(0.0, to), (1.0, from)] };
-    fillet_variable(k, body, &[FilletLaw { edge, radii }])
+    fillet_variable(k, body, &[FilletLaw { edge, radii, by_length: false }])
 }
 
 /// The half of the cylinder of `radius` on the z axis from z = 0 to `height` on the side x ≥ 0:

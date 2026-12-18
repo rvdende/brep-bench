@@ -23,7 +23,7 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 /// The tapered worm's thread on the line through `at` along x, from x = `from` to `to`: built
 /// about the z axis (the pitch radius 6 + z·tan 5° at height z), then turned by 90° about the
 /// y axis and moved to `at`, as the helicon's cylindrical thread is (`shared::swept::worm_thread`).
-fn tapered_thread(k: &mut DefaultKernel, at: P3, from: f64, to: f64) -> Result<BodyId, Refusal> {
+pub fn tapered_thread(k: &mut DefaultKernel, at: P3, from: f64, to: f64) -> Result<BodyId, Refusal> {
     let (tan5, tan20) = (5f64.to_radians().tan(), 20f64.to_radians().tan());
     let pitch = |z: f64| 6.0 + z * tan5;
     let w = |u: f64| FRAC_PI_2 - u * tan20;

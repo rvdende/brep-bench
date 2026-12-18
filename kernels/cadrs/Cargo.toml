@@ -9,7 +9,7 @@ publish = false
 # cadrs's kernel (the crate cadrs_kernel) is not on crates.io, so it comes from cadrs's
 # repository at one commit: the board says which, and moving to another is a change made here.
 [dependencies]
-cadrs_kernel = { git = "https://github.com/rvdende/cadrs", rev = "066602cbecb2aae0a485f542329df5c8a3af7f21" }
+cadrs_kernel = { git = "https://github.com/netrondev/cadrs", rev = "147d0e849a8ee4f84c6b99c999903655a0f09eac" }
 nalgebra = "0.35"
 
 # The runner is built once and run once per case: whole-program optimisation for its speed,

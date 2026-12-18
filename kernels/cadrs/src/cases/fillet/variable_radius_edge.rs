@@ -20,5 +20,5 @@ pub fn build(k: &mut DefaultKernel) -> Result<BodyId, Refusal> {
     } else {
         vec![(0.0, 2.0), (1.0, 1.0)]
     };
-    fillet_variable(k, cube, &[FilletLaw { edge, radii }])
+    fillet_variable(k, cube, &[FilletLaw { edge, radii, by_length: false }])
 }
