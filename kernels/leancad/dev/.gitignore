@@ -1,6 +1,12 @@
-# Only the scripts are kept; the logs, probes and outputs of runs are not.
+# Only the runner is kept; the logs, probes and outputs of runs are not.
 *
 !.gitignore
 !official.sh
 !publish.sh
 !tick.sh
+!go.sh
+!whole.sh
+!run.py
+!mk.py
+!compare.py
+!pk.json
