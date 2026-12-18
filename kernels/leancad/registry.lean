@@ -17,14 +17,17 @@ import cases.boolean.half_cylinder_boss_tangent
 import cases.boolean.half_torus
 import cases.boolean.hemisphere
 import cases.boolean.indexed_pattern
+import cases.boolean.lever_bored_again_flush
 import cases.boolean.linked_tori
 import cases.boolean.napkin_ring
 import cases.boolean.nested_shells
 import cases.boolean.offset_hole_sphere
+import cases.boolean.pin_fin_heat_sink
 import cases.boolean.plate_cross_drilled_through_its_holes
 import cases.boolean.reuleaux_tetrahedron
 import cases.boolean.ring_of_balls
 import cases.boolean.skew_cylinders_united
+import cases.boolean.slotted_panel
 import cases.boolean.sphere_lens
 import cases.boolean.sphere_pocket
 import cases.boolean.spheres_union
@@ -55,6 +58,7 @@ import cases.chamfer.capped_frustum_rim_distance_2_angle_45
 import cases.chamfer.cube_all_edges
 import cases.chamfer.cube_all_edges_mitered
 import cases.chamfer.cylinder_rim_to_point
+import cases.chamfer.edge_chamfer_across_a_bore
 import cases.chamfer.elliptic_cylinder_rim
 import cases.chamfer.elliptic_hole_rim
 import cases.chamfer.half_round_groove_knife_edges
@@ -68,6 +72,7 @@ import cases.chamfer.lens_rim_two_distances
 import cases.chamfer.narrow_sector_rim_distance_2_angle_45
 import cases.chamfer.octahedron_all_edges
 import cases.chamfer.octahedron_all_edges_mitered
+import cases.chamfer.rounded_l_plate_top_rim
 import cases.chamfer.sector_rim_distance_angle
 import cases.chamfer.spherical_sector_rim_distance_1_angle_45
 import cases.chamfer.spherical_sector_rim_distance_2_angle_60
@@ -106,6 +111,7 @@ import cases.edit.blind_bore_floor_bevel_deleted
 import cases.edit.blind_bore_floor_round_deleted
 import cases.edit.block_bevel_deleted
 import cases.edit.block_edge_round_deleted
+import cases.edit.block_end_moved_into_its_hole
 import cases.edit.block_top_moved_up
 import cases.edit.block_two_rounds_deleted
 import cases.edit.boss_deleted
@@ -126,6 +132,7 @@ import cases.edit.frustum_rim_bevel_deleted
 import cases.edit.frustum_rim_round_deleted
 import cases.edit.frustum_ring_groove_deleted
 import cases.edit.half_torus_both_rims_rounds_deleted
+import cases.edit.half_torus_flat_moved_down
 import cases.edit.half_torus_outer_rim_round_deleted
 import cases.edit.hemisphere_rim_round_deleted
 import cases.edit.hole_both_rim_rounds_deleted
@@ -167,6 +174,7 @@ import cases.fillet.conic_edge
 import cases.fillet.cylinder_rim
 import cases.fillet.cylinder_rim_to_dome
 import cases.fillet.drafted_cross_inside_corners_run_into_its_rounds
+import cases.fillet.edge_round_across_a_square_hole
 import cases.fillet.elliptic_boss_root
 import cases.fillet.elliptic_cylinder_rim
 import cases.fillet.elliptic_hole_rim
@@ -319,6 +327,8 @@ import cases.offset.turned_post_shrunk_twice_past_its_round
 import cases.offset.u_shaped_plate_grown
 import cases.offset.wide_hole_plate_grown_by_its_hole
 import cases.offset.windowed_plate_grown_past_its_corners
+import cases.parts.clevis
+import cases.parts.enclosure_with_corner_posts
 import cases.parts.flange
 import cases.parts.knurled_cap_threaded_inside
 import cases.parts.pin_lug
@@ -384,10 +394,12 @@ import cases.shell.hemisphere_shelled_outward_open_at_its_dome
 import cases.shell.hemisphere_shelled_outward_open_at_its_dome_by_a_half
 import cases.shell.hemisphere_shelled_outward_open_at_its_dome_by_two
 import cases.shell.hole_skin_merging_wall
+import cases.shell.hopper_open_at_both_ends
 import cases.shell.l_block_open_at_its_step_outward_sharp
 import cases.shell.l_block_open_at_its_step_sharp
 import cases.shell.l_block_open_top
 import cases.shell.l_block_open_top_sharp
+import cases.shell.l_tray_with_a_rounded_floor
 import cases.shell.oblate_spheroid_hollowed
 import cases.shell.prolate_spheroid_hollowed
 import cases.shell.puck_bottom_rounded_shelled_open_past_its_round
@@ -631,14 +643,17 @@ def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
   ("boolean/half-torus", Bench.boolean.half_torus.solid),
   ("boolean/hemisphere", Bench.boolean.hemisphere.solid),
   ("boolean/indexed-pattern", Bench.boolean.indexed_pattern.solid),
+  ("boolean/lever-bored-again-flush", Bench.boolean.lever_bored_again_flush.solid),
   ("boolean/linked-tori", Bench.boolean.linked_tori.solid),
   ("boolean/napkin-ring", Bench.boolean.napkin_ring.solid),
   ("boolean/nested-shells", Bench.boolean.nested_shells.solid),
   ("boolean/offset-hole-sphere", Bench.boolean.offset_hole_sphere.solid),
+  ("boolean/pin-fin-heat-sink", Bench.boolean.pin_fin_heat_sink.solid),
   ("boolean/plate-cross-drilled-through-its-holes", Bench.boolean.plate_cross_drilled_through_its_holes.solid),
   ("boolean/reuleaux-tetrahedron", Bench.boolean.reuleaux_tetrahedron.solid),
   ("boolean/ring-of-balls", Bench.boolean.ring_of_balls.solid),
   ("boolean/skew-cylinders-united", Bench.boolean.skew_cylinders_united.solid),
+  ("boolean/slotted-panel", Bench.boolean.slotted_panel.solid),
   ("boolean/sphere-lens", Bench.boolean.sphere_lens.solid),
   ("boolean/sphere-pocket", Bench.boolean.sphere_pocket.solid),
   ("boolean/spheres-union", Bench.boolean.spheres_union.solid),
@@ -668,6 +683,7 @@ def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
   ("chamfer/cube-all-edges", Bench.chamfer.cube_all_edges.solid),
   ("chamfer/cube-all-edges-mitered", Bench.chamfer.cube_all_edges_mitered.solid),
   ("chamfer/cylinder-rim-to-point", Bench.chamfer.cylinder_rim_to_point.solid),
+  ("chamfer/edge-chamfer-across-a-bore", Bench.chamfer.edge_chamfer_across_a_bore.solid),
   ("chamfer/elliptic-cylinder-rim", Bench.chamfer.elliptic_cylinder_rim.solid),
   ("chamfer/elliptic-hole-rim", Bench.chamfer.elliptic_hole_rim.solid),
   ("chamfer/half-round-groove-knife-edges", Bench.chamfer.half_round_groove_knife_edges.solid),
@@ -681,6 +697,7 @@ def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
   ("chamfer/narrow-sector-rim-distance-2-angle-45", Bench.chamfer.narrow_sector_rim_distance_2_angle_45.solid),
   ("chamfer/octahedron-all-edges", Bench.chamfer.octahedron_all_edges.solid),
   ("chamfer/octahedron-all-edges-mitered", Bench.chamfer.octahedron_all_edges_mitered.solid),
+  ("chamfer/rounded-l-plate-top-rim", Bench.chamfer.rounded_l_plate_top_rim.solid),
   ("chamfer/spherical-sector-rim-distance-1-angle-45", Bench.chamfer.spherical_sector_rim_distance_1_angle_45.solid),
   ("chamfer/spherical-sector-rim-distance-2-angle-60", Bench.chamfer.spherical_sector_rim_distance_2_angle_60.solid),
   ("chamfer/spherical-sector-rim-distance-3-angle-30", Bench.chamfer.spherical_sector_rim_distance_3_angle_30.solid),
@@ -714,6 +731,7 @@ def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
   ("edit/blind-bore-floor-round-deleted", Bench.edit.blind_bore_floor_round_deleted.solid),
   ("edit/block-bevel-deleted", Bench.edit.block_bevel_deleted.solid),
   ("edit/block-edge-round-deleted", Bench.edit.block_edge_round_deleted.solid),
+  ("edit/block-end-moved-into-its-hole", Bench.edit.block_end_moved_into_its_hole.solid),
   ("edit/block-top-moved-up", Bench.edit.block_top_moved_up.solid),
   ("edit/block-two-rounds-deleted", Bench.edit.block_two_rounds_deleted.solid),
   ("edit/boss-deleted", Bench.edit.boss_deleted.solid),
@@ -734,6 +752,7 @@ def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
   ("edit/frustum-rim-round-deleted", Bench.edit.frustum_rim_round_deleted.solid),
   ("edit/frustum-ring-groove-deleted", Bench.edit.frustum_ring_groove_deleted.solid),
   ("edit/half-torus-both-rims-rounds-deleted", Bench.edit.half_torus_both_rims_rounds_deleted.solid),
+  ("edit/half-torus-flat-moved-down", Bench.edit.half_torus_flat_moved_down.solid),
   ("edit/half-torus-outer-rim-round-deleted", Bench.edit.half_torus_outer_rim_round_deleted.solid),
   ("edit/hemisphere-rim-round-deleted", Bench.edit.hemisphere_rim_round_deleted.solid),
   ("edit/hole-both-rim-rounds-deleted", Bench.edit.hole_both_rim_rounds_deleted.solid),
@@ -772,6 +791,7 @@ def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
   ("fillet/conic-edge", Bench.fillet.conic_edge.solid),
   ("fillet/cylinder-rim", Bench.fillet.cylinder_rim.solid),
   ("fillet/cylinder-rim-to-dome", Bench.fillet.cylinder_rim_to_dome.solid),
+  ("fillet/edge-round-across-a-square-hole", Bench.fillet.edge_round_across_a_square_hole.solid),
   ("fillet/elliptic-boss-root", Bench.fillet.elliptic_boss_root.solid),
   ("fillet/elliptic-cylinder-rim", Bench.fillet.elliptic_cylinder_rim.solid),
   ("fillet/elliptic-hole-rim", Bench.fillet.elliptic_hole_rim.solid),
@@ -900,6 +920,8 @@ def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
   ("offset/u-shaped-plate-grown", Bench.offset.u_shaped_plate_grown.solid),
   ("offset/wide-hole-plate-grown-by-its-hole", Bench.offset.wide_hole_plate_grown_by_its_hole.solid),
   ("offset/windowed-plate-grown-past-its-corners", Bench.offset.windowed_plate_grown_past_its_corners.solid),
+  ("parts/clevis", Bench.parts.clevis.solid),
+  ("parts/enclosure-with-corner-posts", Bench.parts.enclosure_with_corner_posts.solid),
   ("parts/flange", Bench.parts.flange.solid),
   ("parts/pin-lug", Bench.parts.pin_lug.solid),
   ("parts/pocketed-tray", Bench.parts.pocketed_tray.solid),
@@ -958,10 +980,12 @@ def registry : List (String × (Unit → LeanKernel.Res LeanKernel.Solid)) := [
   ("shell/hemisphere-shelled-outward-open-at-its-dome-by-a-half", Bench.shell.hemisphere_shelled_outward_open_at_its_dome_by_a_half.solid),
   ("shell/hemisphere-shelled-outward-open-at-its-dome-by-two", Bench.shell.hemisphere_shelled_outward_open_at_its_dome_by_two.solid),
   ("shell/hole-skin-merging-wall", Bench.shell.hole_skin_merging_wall.solid),
+  ("shell/hopper-open-at-both-ends", Bench.shell.hopper_open_at_both_ends.solid),
   ("shell/l-block-open-at-its-step-outward-sharp", Bench.shell.l_block_open_at_its_step_outward_sharp.solid),
   ("shell/l-block-open-at-its-step-sharp", Bench.shell.l_block_open_at_its_step_sharp.solid),
   ("shell/l-block-open-top", Bench.shell.l_block_open_top.solid),
   ("shell/l-block-open-top-sharp", Bench.shell.l_block_open_top_sharp.solid),
+  ("shell/l-tray-with-a-rounded-floor", Bench.shell.l_tray_with_a_rounded_floor.solid),
   ("shell/oblate-spheroid-hollowed", Bench.shell.oblate_spheroid_hollowed.solid),
   ("shell/prolate-spheroid-hollowed", Bench.shell.prolate_spheroid_hollowed.solid),
   ("shell/puck-bottom-rounded-shelled-open-past-its-round", Bench.shell.puck_bottom_rounded_shelled_open_past_its_round.solid),

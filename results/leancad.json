@@ -2,12 +2,12 @@
  "kernel": "leancad",
  "version": "leancad 0.1.0",
  "measured": "exact",
- "run": "2026-12-16T14:42:40Z",
+ "run": "2026-12-17T16:29:42Z",
  "host": {
   "cpu": "AMD Ryzen 5 7600X 6-Core Processor",
   "cores": 12,
   "system": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
-  "least_mb": 2.7
+  "least_mb": 2.8
  },
  "startup": {
   "seconds": 0.012777641,
@@ -22,7 +22,7 @@
   ]
  },
  "tally": {
-  "pass": 595,
+  "pass": 607,
   "built": 16,
   "missing": 1
  },
@@ -1169,6 +1169,67 @@
    }
   },
   {
+   "case": "boolean/lever-bored-again-flush",
+   "outcome": "pass",
+   "why": "",
+   "seconds": 0.044256485,
+   "cpu_seconds": 0.114686,
+   "time_places": 9,
+   "peak_mb": 32.4,
+   "own_seconds": 0.030073347,
+   "own_cpu_seconds": null,
+   "measured": "step",
+   "volume": 7862.236018933363,
+   "area": 4161.746156278338,
+   "faces": 9,
+   "mesh": null,
+   "centroid": [
+    9.312448327721363,
+    -7.246636623117575e-16,
+    10.0
+   ],
+   "inertia": [
+    [
+     476434.36012257705,
+     -1.7762821332793568e-11,
+     -5.820766091346741e-11
+    ],
+    [
+     -1.7762821332793564e-11,
+     1851336.7103398559,
+     4.384238822545351e-14
+    ],
+    [
+     -5.820766091346741e-11,
+     4.384238822545351e-14,
+     1945406.3911930271
+    ]
+   ],
+   "step": {
+    "schema": "AUTOMOTIVE_DESIGN",
+    "form": "advanced",
+    "solids": 1,
+    "shells": 1,
+    "faces": 9,
+    "loops": 14,
+    "edges": 16,
+    "vertices": 12,
+    "surfaces": {
+     "plane": 7,
+     "cylinder": 2
+    },
+    "curves": {
+     "line": 10,
+     "circle": 6
+    },
+    "triangles": 0,
+    "unpaired": 0,
+    "bytes": 9264,
+    "gzipped": 2163,
+    "kept": true
+   }
+  },
+  {
    "case": "boolean/linked-tori",
    "outcome": "pass",
    "why": "",
@@ -1403,6 +1464,65 @@
     "unpaired": 0,
     "bytes": 30220,
     "gzipped": 8919,
+    "kept": true
+   }
+  },
+  {
+   "case": "boolean/pin-fin-heat-sink",
+   "outcome": "pass",
+   "why": "",
+   "seconds": 7.615762759,
+   "cpu_seconds": 11.286181,
+   "time_places": 9,
+   "peak_mb": 41.5,
+   "own_seconds": 7.59935494,
+   "own_cpu_seconds": null,
+   "measured": "step",
+   "volume": 15600.000000000087,
+   "area": 17600.0,
+   "faces": 756,
+   "mesh": null,
+   "centroid": [
+    29.999999999999996,
+    20.0,
+    4.692307692307705
+   ],
+   "inertia": [
+    [
+     2317723.076923074,
+     8.731149137020111e-11,
+     7.807662209066024e-11
+    ],
+    [
+     8.731149137020111e-11,
+     4917723.076923071,
+     2.9103830456733704e-11
+    ],
+    [
+     7.807662209066025e-11,
+     2.9103830456733704e-11,
+     6747999.999999997
+    ]
+   ],
+   "step": {
+    "schema": "AUTOMOTIVE_DESIGN",
+    "form": "advanced",
+    "solids": 1,
+    "shells": 1,
+    "faces": 756,
+    "loops": 906,
+    "edges": 1812,
+    "vertices": 1208,
+    "surfaces": {
+     "plane": 756
+    },
+    "curves": {
+     "line": 1812
+    },
+    "triangles": 0,
+    "unpaired": 0,
+    "bytes": 626167,
+    "gzipped": 99993,
     "kept": true
    }
   },
@@ -1644,6 +1764,67 @@
     "unpaired": 0,
     "bytes": 31128,
     "gzipped": 11652,
+    "kept": true
+   }
+  },
+  {
+   "case": "boolean/slotted-panel",
+   "outcome": "pass",
+   "why": "",
+   "seconds": 8.871348685,
+   "cpu_seconds": 38.577002,
+   "time_places": 9,
+   "peak_mb": 46.5,
+   "own_seconds": 8.846866041,
+   "own_cpu_seconds": null,
+   "measured": "step",
+   "volume": 57560.49592094757,
+   "area": 49549.16802635044,
+   "faces": 438,
+   "mesh": null,
+   "centroid": [
+    100.0,
+    60.00000000000001,
+    1.5
+   ],
+   "inertia": [
+    [
+     72563350.95197135,
+     5.122274160385133e-09,
+     -2.6193447411060333e-10
+    ],
+    [
+     5.122274160385133e-09,
+     195840897.02543435,
+     1.1152316619733027e-12
+    ],
+    [
+     -2.6193447411060333e-10,
+     1.1152316619733027e-12,
+     268317907.2335243
+    ]
+   ],
+   "step": {
+    "schema": "AUTOMOTIVE_DESIGN",
+    "form": "advanced",
+    "solids": 1,
+    "shells": 1,
+    "faces": 438,
+    "loops": 654,
+    "edges": 1308,
+    "vertices": 872,
+    "surfaces": {
+     "plane": 222,
+     "cylinder": 216
+    },
+    "curves": {
+     "line": 876,
+     "circle": 432
+    },
+    "triangles": 0,
+    "unpaired": 0,
+    "bytes": 496402,
+    "gzipped": 79201,
     "kept": true
    }
   },
@@ -3464,6 +3645,68 @@
    }
   },
   {
+   "case": "chamfer/edge-chamfer-across-a-bore",
+   "outcome": "pass",
+   "why": "",
+   "seconds": 0.042508244,
+   "cpu_seconds": 0.099805,
+   "time_places": 9,
+   "peak_mb": 32.4,
+   "own_seconds": 0.02761985,
+   "own_cpu_seconds": null,
+   "measured": "step",
+   "volume": 22516.203310513094,
+   "area": 5432.39617130795,
+   "faces": 8,
+   "mesh": null,
+   "centroid": [
+    20.0,
+    15.68669000816821,
+    9.823665959403499
+   ],
+   "inertia": [
+    [
+     2349501.979596802,
+     -0.0,
+     1.3278622645884752e-10
+    ],
+    [
+     -0.0,
+     3861542.019773499,
+     -55633.260948645206
+    ],
+    [
+     1.3278622645884752e-10,
+     -55633.260948645206,
+     4746698.158223879
+    ]
+   ],
+   "step": {
+    "schema": "AUTOMOTIVE_DESIGN",
+    "form": "advanced",
+    "solids": 1,
+    "shells": 1,
+    "faces": 8,
+    "loops": 10,
+    "edges": 19,
+    "vertices": 13,
+    "surfaces": {
+     "plane": 7,
+     "cylinder": 1
+    },
+    "curves": {
+     "line": 16,
+     "circle": 2,
+     "ellipse": 1
+    },
+    "triangles": 0,
+    "unpaired": 0,
+    "bytes": 9006,
+    "gzipped": 2257,
+    "kept": true
+   }
+  },
+  {
    "case": "chamfer/elliptic-cylinder-rim",
    "outcome": "pass",
    "why": "",
@@ -4248,6 +4491,68 @@
     "unpaired": 0,
     "bytes": 23852,
     "gzipped": 4526,
+    "kept": true
+   }
+  },
+  {
+   "case": "chamfer/rounded-l-plate-top-rim",
+   "outcome": "pass",
+   "why": "",
+   "seconds": 0.321166301,
+   "cpu_seconds": 1.218334,
+   "time_places": 9,
+   "peak_mb": 35.1,
+   "own_seconds": 0.298787497,
+   "own_cpu_seconds": null,
+   "measured": "step",
+   "volume": 18576.607596878806,
+   "area": 5178.131875581208,
+   "faces": 26,
+   "mesh": null,
+   "centroid": [
+    24.921050824243267,
+    14.925671729012521,
+    5.895034039154562
+   ],
+   "inertia": [
+    [
+     2134976.365080907,
+     1361756.4603572197,
+     1869.8435466710253
+    ],
+    [
+     1361756.4603572197,
+     5763262.052489152,
+     1403.0159400609518
+    ],
+    [
+     1869.8435466710253,
+     1403.0159400609518,
+     7464975.814933931
+    ]
+   ],
+   "step": {
+    "schema": "AUTOMOTIVE_DESIGN",
+    "form": "advanced",
+    "solids": 1,
+    "shells": 1,
+    "faces": 26,
+    "loops": 26,
+    "edges": 60,
+    "vertices": 36,
+    "surfaces": {
+     "plane": 14,
+     "cylinder": 6,
+     "cone": 6
+    },
+    "curves": {
+     "line": 42,
+     "circle": 18
+    },
+    "triangles": 0,
+    "unpaired": 0,
+    "bytes": 25606,
+    "gzipped": 5007,
     "kept": true
    }
   },
@@ -6970,6 +7275,67 @@
    }
   },
   {
+   "case": "edit/block-end-moved-into-its-hole",
+   "outcome": "pass",
+   "why": "",
+   "seconds": 0.098074655,
+   "cpu_seconds": 0.188966,
+   "time_places": 9,
+   "peak_mb": 31.4,
+   "own_seconds": 0.069845639,
+   "own_cpu_seconds": null,
+   "measured": "step",
+   "volume": 8201.831643717262,
+   "area": 2824.642762917076,
+   "faces": 8,
+   "mesh": null,
+   "centroid": [
+    13.691638012934915,
+    15.0,
+    5.0
+   ],
+   "inertia": [
+    [
+     697430.8251028571,
+     -0.0,
+     -0.0
+    ],
+    [
+     -0.0,
+     583966.655304027,
+     8.155951925259566e-15
+    ],
+    [
+     -0.0,
+     8.155951925259566e-15,
+     1144700.2863449296
+    ]
+   ],
+   "step": {
+    "schema": "AUTOMOTIVE_DESIGN",
+    "form": "advanced",
+    "solids": 1,
+    "shells": 1,
+    "faces": 8,
+    "loops": 8,
+    "edges": 18,
+    "vertices": 12,
+    "surfaces": {
+     "plane": 7,
+     "cylinder": 1
+    },
+    "curves": {
+     "line": 16,
+     "circle": 2
+    },
+    "triangles": 0,
+    "unpaired": 0,
+    "bytes": 7868,
+    "gzipped": 2053,
+    "kept": true
+   }
+  },
+  {
    "case": "edit/block-top-moved-up",
    "outcome": "pass",
    "why": "",
@@ -8167,6 +8533,66 @@
     "unpaired": 0,
     "bytes": 2976,
     "gzipped": 1068,
+    "kept": true
+   }
+  },
+  {
+   "case": "edit/half-torus-flat-moved-down",
+   "outcome": "pass",
+   "why": "",
+   "seconds": 0.039476083,
+   "cpu_seconds": 0.03952,
+   "time_places": 9,
+   "peak_mb": 22.7,
+   "own_seconds": 0.020168151,
+   "own_cpu_seconds": null,
+   "measured": "step",
+   "volume": 2540.827452981942,
+   "area": 1488.0696501990765,
+   "faces": 2,
+   "mesh": null,
+   "centroid": [
+    3.5795217054410195e-16,
+    -6.264162984521784e-16,
+    0.6853072166003651
+   ],
+   "inertia": [
+    [
+     149950.42223464412,
+     6.366462912410497e-12,
+     -1.1957061209610719e-12
+    ],
+    [
+     6.366462912410497e-12,
+     149950.42223464415,
+     -2.0002404462963015e-12
+    ],
+    [
+     -1.1957061209610719e-12,
+     -2.0002404462963015e-12,
+     287184.54581847496
+    ]
+   ],
+   "step": {
+    "schema": "AUTOMOTIVE_DESIGN",
+    "form": "advanced",
+    "solids": 1,
+    "shells": 1,
+    "faces": 2,
+    "loops": 4,
+    "edges": 2,
+    "vertices": 2,
+    "surfaces": {
+     "torus": 1,
+     "plane": 1
+    },
+    "curves": {
+     "circle": 2
+    },
+    "triangles": 0,
+    "unpaired": 0,
+    "bytes": 3073,
+    "gzipped": 1107,
     "kept": true
    }
   },
@@ -10653,6 +11079,67 @@
    }
   },
   {
+   "case": "fillet/edge-round-across-a-square-hole",
+   "outcome": "pass",
+   "why": "",
+   "seconds": 0.050238536,
+   "cpu_seconds": 0.148775,
+   "time_places": 9,
+   "peak_mb": 32.7,
+   "own_seconds": 0.033582131,
+   "own_cpu_seconds": null,
+   "measured": "step",
+   "volume": 22426.338397515643,
+   "area": 5574.448685780661,
+   "faces": 11,
+   "mesh": null,
+   "centroid": [
+    20.0,
+    15.693668321105978,
+    9.88721685048308
+   ],
+   "inertia": [
+    [
+     2357768.2535374165,
+     -0.0,
+     1.7325874068774283e-10
+    ],
+    [
+     -0.0,
+     3886938.409722897,
+     -36316.26637443608
+    ],
+    [
+     1.7325874068774283e-10,
+     -36316.26637443608,
+     4774933.29900952
+    ]
+   ],
+   "step": {
+    "schema": "AUTOMOTIVE_DESIGN",
+    "form": "advanced",
+    "solids": 1,
+    "shells": 1,
+    "faces": 11,
+    "loops": 12,
+    "edges": 30,
+    "vertices": 20,
+    "surfaces": {
+     "plane": 10,
+     "cylinder": 1
+    },
+    "curves": {
+     "line": 26,
+     "circle": 4
+    },
+    "triangles": 0,
+    "unpaired": 0,
+    "bytes": 12191,
+    "gzipped": 2781,
+    "kept": true
+   }
+  },
+  {
    "case": "fillet/elliptic-boss-root",
    "outcome": "pass",
    "why": "",
@@ -12202,11 +12689,11 @@
    "case": "fillet/rectangular-pyramid-all-edges",
    "outcome": "pass",
    "why": "",
-   "seconds": 0.877088256,
-   "cpu_seconds": 6.454739,
+   "seconds": 13.892247776,
+   "cpu_seconds": 32.961684,
    "time_places": 9,
-   "peak_mb": 37.2,
-   "own_seconds": 0.862996315,
+   "peak_mb": 41.4,
+   "own_seconds": 13.877873948,
    "own_cpu_seconds": null,
    "measured": "step",
    "volume": 848.6909721602239,
@@ -20733,6 +21220,128 @@
    }
   },
   {
+   "case": "parts/clevis",
+   "outcome": "pass",
+   "why": "",
+   "seconds": 0.062203255,
+   "cpu_seconds": 0.14463,
+   "time_places": 9,
+   "peak_mb": 33.5,
+   "own_seconds": 0.045687026,
+   "own_cpu_seconds": null,
+   "measured": "step",
+   "volume": 15787.858256624637,
+   "area": 6715.999879422585,
+   "faces": 16,
+   "mesh": null,
+   "centroid": [
+    0.0,
+    1.8362302946853305e-16,
+    13.813383940613381
+   ],
+   "inertia": [
+    [
+     2974745.1161351837,
+     -0.0,
+     -1.4551915228366852e-11
+    ],
+    [
+     -0.0,
+     3915211.598019877,
+     -1.6726275015507312e-10
+    ],
+    [
+     -1.4551915228366852e-11,
+     -1.6726275015507312e-10,
+     2469653.705228246
+    ]
+   ],
+   "step": {
+    "schema": "AUTOMOTIVE_DESIGN",
+    "form": "advanced",
+    "solids": 1,
+    "shells": 1,
+    "faces": 16,
+    "loops": 22,
+    "edges": 40,
+    "vertices": 28,
+    "surfaces": {
+     "plane": 12,
+     "cylinder": 4
+    },
+    "curves": {
+     "line": 32,
+     "circle": 8
+    },
+    "triangles": 0,
+    "unpaired": 0,
+    "bytes": 17233,
+    "gzipped": 3480,
+    "kept": true
+   }
+  },
+  {
+   "case": "parts/enclosure-with-corner-posts",
+   "outcome": "pass",
+   "why": "",
+   "seconds": 0.19081991,
+   "cpu_seconds": 1.390517,
+   "time_places": 9,
+   "peak_mb": 34.5,
+   "own_seconds": 0.177172302,
+   "own_cpu_seconds": null,
+   "measured": "step",
+   "volume": 22471.698689822104,
+   "area": 20916.495318060544,
+   "faces": 35,
+   "mesh": null,
+   "centroid": [
+    -1.6998615904263615e-15,
+    -1.4772606678705285e-15,
+    8.66283407235092
+   ],
+   "inertia": [
+    [
+     8922717.508115686,
+     -2.3283064365386963e-09,
+     2.6294373093388773e-11
+    ],
+    [
+     -2.3283064365386963e-09,
+     19109077.96652428,
+     3.8250215183499135e-11
+    ],
+    [
+     2.6294373093388773e-11,
+     3.8250215183499135e-11,
+     25375510.696315445
+    ]
+   ],
+   "step": {
+    "schema": "AUTOMOTIVE_DESIGN",
+    "form": "advanced",
+    "solids": 1,
+    "shells": 1,
+    "faces": 35,
+    "loops": 44,
+    "edges": 72,
+    "vertices": 48,
+    "surfaces": {
+     "plane": 19,
+     "cylinder": 16
+    },
+    "curves": {
+     "line": 40,
+     "circle": 32
+    },
+    "triangles": 0,
+    "unpaired": 0,
+    "bytes": 30446,
+    "gzipped": 5621,
+    "kept": true
+   }
+  },
+  {
    "case": "parts/flange",
    "outcome": "pass",
    "why": "",
@@ -24661,6 +25270,65 @@
    }
   },
   {
+   "case": "shell/hopper-open-at-both-ends",
+   "outcome": "pass",
+   "why": "",
+   "seconds": 0.118003016,
+   "cpu_seconds": 0.356508,
+   "time_places": 9,
+   "peak_mb": 32.4,
+   "own_seconds": 0.099235135,
+   "own_cpu_seconds": null,
+   "measured": "step",
+   "volume": 7193.0651975492465,
+   "area": 7672.602877385869,
+   "faces": 10,
+   "mesh": null,
+   "centroid": [
+    -2.0230478702354655e-15,
+    0.0,
+    13.265239446745387
+   ],
+   "inertia": [
+    [
+     1388861.6365376052,
+     -1.2369127944111824e-10,
+     1.12555579882677e-10
+    ],
+    [
+     -1.2369127944111824e-10,
+     1741931.8942157752,
+     -0.0
+    ],
+    [
+     1.12555579882677e-10,
+     -0.0,
+     2095127.2881634098
+    ]
+   ],
+   "step": {
+    "schema": "AUTOMOTIVE_DESIGN",
+    "form": "advanced",
+    "solids": 1,
+    "shells": 1,
+    "faces": 10,
+    "loops": 12,
+    "edges": 24,
+    "vertices": 16,
+    "surfaces": {
+     "plane": 10
+    },
+    "curves": {
+     "line": 24
+    },
+    "triangles": 0,
+    "unpaired": 0,
+    "bytes": 13248,
+    "gzipped": 2949,
+    "kept": true
+   }
+  },
+  {
    "case": "shell/l-block-open-at-its-step-outward-sharp",
    "outcome": "pass",
    "why": "",
@@ -24895,6 +25563,68 @@
     "unpaired": 0,
     "bytes": 15108,
     "gzipped": 3162,
+    "kept": true
+   }
+  },
+  {
+   "case": "shell/l-tray-with-a-rounded-floor",
+   "outcome": "pass",
+   "why": "",
+   "seconds": 1.230431322,
+   "cpu_seconds": 8.946783,
+   "time_places": 9,
+   "peak_mb": 43.4,
+   "own_seconds": 1.216525364,
+   "own_cpu_seconds": null,
+   "measured": "step",
+   "volume": 9191.53875572154,
+   "area": 9561.59774512445,
+   "faces": 51,
+   "mesh": null,
+   "centroid": [
+    25.530532132050347,
+    15.374453396399062,
+    8.112590131604227
+   ],
+   "inertia": [
+    [
+     1708494.671978583,
+     776719.2252709266,
+     -20508.714405811726
+    ],
+    [
+     776719.2252709266,
+     3722863.2652981607,
+     -15192.128961534007
+    ],
+    [
+     -20508.714405811712,
+     -15192.128961534007,
+     4705683.609684564
+    ]
+   ],
+   "step": {
+    "schema": "AUTOMOTIVE_DESIGN",
+    "form": "advanced",
+    "solids": 1,
+    "shells": 1,
+    "faces": 51,
+    "loops": 52,
+    "edges": 120,
+    "vertices": 72,
+    "surfaces": {
+     "cylinder": 24,
+     "plane": 15,
+     "torus": 12
+    },
+    "curves": {
+     "line": 60,
+     "circle": 60
+    },
+    "triangles": 0,
+    "unpaired": 0,
+    "bytes": 49685,
+    "gzipped": 8747,
     "kept": true
    }
   },
